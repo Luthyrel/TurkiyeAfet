@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -9,6 +10,7 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
     private const string PrototypeScenePath = "Assets/Scenes/DepremPrototip.unity";
     private const string PreviewRootName = "Oyun Haritası - Düzenleme Önizlemesi";
     private const string PlacementRootName = "Sahneye Yerleştirilen Harita Varlıkları";
+    private const string SavedPreviewFolder = "Assets/MapAuthoring/GeneratedPreviews";
     private const string EarthquakeTerrainRootName = "Deprem Haritası";
     private const string SelectedDisasterKey = "TurkiyeAfet.MapAuthoring.SelectedDisaster";
     private const string PreviewDisasterKey = "TurkiyeAfet.MapAuthoring.PreviewDisaster";
@@ -93,7 +95,8 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
                 "1. Afeti seçip önizlemeyi oluştur.\n" +
                 "2. Asseti Project'ten Scene'e sürükle, konumlandır ve yerleşim alanına al.\n" +
                 "3. Önizlemeyi düzenle, ardından Play Mode ve Build için kaydet düğmesine bas.\n\n" +
-                "Kaydedilen önizleme, aynı afet seçildiğinde Play Mode ve build sırasında kullanılır.",
+                "Kaydedilen önizleme afet türüne göre saklanır. Önizlemeyi kaldırıp yeniden oluşturduğunda düzenlenmiş kayıt geri açılır; kayıt yoksa varsayılan harita üretilir.\n" +
+                "Aynı kayıt Play Mode ve build sırasında da kullanılır.",
                 MessageType.Info);
 
             GameObject placementRoot = FindPlacementRoot();
@@ -123,10 +126,30 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         GameObject oldPreview = GameObject.Find(PreviewRootName);
         if (oldPreview != null && !EditorUtility.DisplayDialog(
                 "Önizlemeyi değiştir",
-                "Mevcut önizlemeyi değiştirmek, üzerindeki konum ve materyal düzenlemelerini kaldırır. Devam etmeden önce Play Mode ve Build için kaydet.",
+                "Mevcut düzenlenmiş önizleme kaydedilip seçilen afetin kayıtlı önizlemesi açılacak. Kayıt yoksa varsayılan önizleme oluşturulacak.",
                 "Değiştir",
                 "İptal"))
             return;
+
+        if (oldPreview != null)
+        {
+            PrototypeMapPreviewInfo oldInfo = oldPreview.GetComponent<PrototypeMapPreviewInfo>();
+            GameManager.DisasterType oldDisaster = oldInfo != null
+                ? oldInfo.DisasterType : GameManager.DisasterType.Earthquake;
+            if (!SavePreviewSnapshot(oldPreview, oldDisaster))
+                return;
+        }
+
+        SetEarthquakeTerrainActive(disasterIndex == (int)GameManager.DisasterType.Earthquake, true);
+        if (TryRestoreSavedPreview((GameManager.DisasterType)disasterIndex, oldPreview, bootstrap))
+        {
+            EditorPrefs.SetInt(PreviewDisasterKey, disasterIndex);
+            GameObject restoredPlacementRoot = FindPlacementRoot();
+            if (restoredPlacementRoot != null)
+                Selection.activeGameObject = restoredPlacementRoot;
+            SceneView.lastActiveSceneView?.Repaint();
+            return;
+        }
 
         isGeneratingPreview = true;
         bool generated;
@@ -167,6 +190,8 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         if (previewInfo == null)
             previewInfo = Undo.AddComponent<PrototypeMapPreviewInfo>(preview);
         previewInfo.DisasterType = disasterType;
+        if (!SavePreviewSnapshot(preview, disasterType))
+            return;
         EditorUtility.SetDirty(previewInfo);
         EditorUtility.SetDirty(preview);
 
@@ -206,11 +231,199 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         GameObject preview = GameObject.Find(PreviewRootName);
         if (preview != null)
         {
+            PrototypeMapPreviewInfo previewInfo = preview.GetComponent<PrototypeMapPreviewInfo>();
+            GameManager.DisasterType disasterType = previewInfo != null
+                ? previewInfo.DisasterType : GameManager.DisasterType.Earthquake;
+            if (!SavePreviewSnapshot(preview, disasterType))
+                return;
+
             Undo.DestroyObjectImmediate(preview);
             EditorPrefs.DeleteKey(PreviewDisasterKey);
             SetEarthquakeTerrainActive(false, true);
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         }
+    }
+
+    private static string GetSavedPreviewPath(GameManager.DisasterType disasterType)
+    {
+        return SavedPreviewFolder + "/" + disasterType + "Preview.prefab";
+    }
+
+    private static void EnsureSavedPreviewFolder()
+    {
+        if (!AssetDatabase.IsValidFolder("Assets/MapAuthoring"))
+            AssetDatabase.CreateFolder("Assets", "MapAuthoring");
+        if (!AssetDatabase.IsValidFolder(SavedPreviewFolder))
+            AssetDatabase.CreateFolder("Assets/MapAuthoring", "GeneratedPreviews");
+    }
+
+    private static bool SavePreviewSnapshot(GameObject preview, GameManager.DisasterType disasterType)
+    {
+        if (preview == null)
+            return false;
+
+        EnsureSavedPreviewFolder();
+        if (!SaveTransientPreviewMeshes(preview, disasterType))
+            return false;
+
+        preview.tag = "Untagged";
+        PrototypeMapPreviewInfo previewInfo = preview.GetComponent<PrototypeMapPreviewInfo>();
+        if (previewInfo == null)
+            previewInfo = Undo.AddComponent<PrototypeMapPreviewInfo>(preview);
+        previewInfo.DisasterType = disasterType;
+        EditorUtility.SetDirty(previewInfo);
+        EditorUtility.SetDirty(preview);
+
+        string path = GetSavedPreviewPath(disasterType);
+        PrefabUtility.SaveAsPrefabAssetAndConnect(
+            preview, path, InteractionMode.AutomatedAction, out bool success);
+        if (!success)
+        {
+            Debug.LogError("Harita önizlemesi kalıcı kayda alınamadı: " + path);
+            EditorUtility.DisplayDialog(
+                "Harita kaydedilemedi",
+                "Düzenlenmiş önizleme kalıcı kayda alınamadı. Güvenliğiniz için mevcut önizleme silinmedi.",
+                "Tamam");
+            return false;
+        }
+
+        AssetDatabase.SaveAssets();
+        return true;
+    }
+
+    private static bool SaveTransientPreviewMeshes(GameObject preview, GameManager.DisasterType disasterType)
+    {
+        Dictionary<Mesh, Mesh> savedMeshes = new Dictionary<Mesh, Mesh>();
+        int meshAssetIndex = 0;
+
+        MeshFilter[] meshFilters = preview.GetComponentsInChildren<MeshFilter>(true);
+        for (int i = 0; i < meshFilters.Length; i++)
+        {
+            MeshFilter meshFilter = meshFilters[i];
+            Mesh sourceMesh = meshFilter.sharedMesh;
+            if (sourceMesh == null)
+                continue;
+
+            Mesh savedMesh = SavePreviewMeshAsset(sourceMesh, disasterType, savedMeshes, ref meshAssetIndex);
+            if (savedMesh == null)
+                return false;
+
+            meshFilter.sharedMesh = savedMesh;
+            MeshCollider meshCollider = meshFilter.GetComponent<MeshCollider>();
+            if (meshCollider != null && meshCollider.sharedMesh == sourceMesh)
+                meshCollider.sharedMesh = savedMesh;
+        }
+
+        MeshCollider[] meshColliders = preview.GetComponentsInChildren<MeshCollider>(true);
+        for (int i = 0; i < meshColliders.Length; i++)
+        {
+            MeshCollider meshCollider = meshColliders[i];
+            Mesh sourceMesh = meshCollider.sharedMesh;
+            if (sourceMesh == null)
+                continue;
+
+            Mesh savedMesh = SavePreviewMeshAsset(sourceMesh, disasterType, savedMeshes, ref meshAssetIndex);
+            if (savedMesh == null)
+                return false;
+            meshCollider.sharedMesh = savedMesh;
+        }
+
+        AssetDatabase.SaveAssets();
+        return true;
+    }
+
+    private static Mesh SavePreviewMeshAsset(
+        Mesh sourceMesh,
+        GameManager.DisasterType disasterType,
+        Dictionary<Mesh, Mesh> savedMeshes,
+        ref int meshAssetIndex)
+    {
+        if (AssetDatabase.Contains(sourceMesh))
+            return sourceMesh;
+        if (savedMeshes.TryGetValue(sourceMesh, out Mesh existingSavedMesh))
+            return existingSavedMesh;
+
+        string meshName = MakePreviewAssetFileName(sourceMesh.name);
+        string path = SavedPreviewFolder + "/" + disasterType + "_Mesh_"
+            + meshAssetIndex.ToString("D4") + "_" + meshName + ".asset";
+        meshAssetIndex++;
+
+        Mesh savedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (savedMesh == null)
+        {
+            savedMesh = Instantiate(sourceMesh);
+            savedMesh.name = sourceMesh.name;
+            AssetDatabase.CreateAsset(savedMesh, path);
+        }
+        else
+        {
+            EditorUtility.CopySerialized(sourceMesh, savedMesh);
+            savedMesh.name = sourceMesh.name;
+            EditorUtility.SetDirty(savedMesh);
+        }
+
+        savedMeshes.Add(sourceMesh, savedMesh);
+        return savedMesh;
+    }
+
+    private static string MakePreviewAssetFileName(string name)
+    {
+        char[] invalidCharacters = Path.GetInvalidFileNameChars();
+        for (int i = 0; i < invalidCharacters.Length; i++)
+            name = name.Replace(invalidCharacters[i], '_');
+        return string.IsNullOrWhiteSpace(name) ? "PreviewMesh" : name;
+    }
+
+    private static bool TryRestoreSavedPreview(
+        GameManager.DisasterType disasterType, GameObject oldPreview, PrototypeBootstrap bootstrap)
+    {
+        string path = GetSavedPreviewPath(disasterType);
+        GameObject savedPreview = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (savedPreview == null)
+            return false;
+
+        if (HasMissingRenderableMesh(savedPreview)
+            && bootstrap.RegenerateMapEditingPreviewFromSavedPrefabForEditor(disasterType, savedPreview))
+        {
+            GameObject refreshedPreview = GameObject.Find(PreviewRootName);
+            if (refreshedPreview == null)
+                return false;
+
+            SavePreviewSnapshot(refreshedPreview, disasterType);
+            return true;
+        }
+
+        GameObject restoredPreview = PrefabUtility.InstantiatePrefab(
+            savedPreview, SceneManager.GetActiveScene()) as GameObject;
+        if (restoredPreview == null)
+            return false;
+
+        if (oldPreview != null)
+            Undo.DestroyObjectImmediate(oldPreview);
+
+        restoredPreview.name = PreviewRootName;
+        restoredPreview.tag = "Untagged";
+        PrototypeMapPreviewInfo previewInfo = restoredPreview.GetComponent<PrototypeMapPreviewInfo>();
+        if (previewInfo == null)
+            previewInfo = Undo.AddComponent<PrototypeMapPreviewInfo>(restoredPreview);
+        previewInfo.DisasterType = disasterType;
+        Undo.RegisterCreatedObjectUndo(restoredPreview, "Kaydedilmiş harita önizlemesini yükle");
+        EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+        return true;
+    }
+
+    private static bool HasMissingRenderableMesh(GameObject preview)
+    {
+        MeshFilter[] meshFilters = preview.GetComponentsInChildren<MeshFilter>(true);
+        for (int i = 0; i < meshFilters.Length; i++)
+        {
+            MeshFilter meshFilter = meshFilters[i];
+            Renderer renderer = meshFilter.GetComponent<Renderer>();
+            if (meshFilter.sharedMesh == null && renderer != null && renderer.enabled)
+                return true;
+        }
+
+        return false;
     }
 
     private static void SetEarthquakeTerrainActive(bool active, bool moveUnderEarthquakeRoot)

@@ -627,6 +627,68 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         }
     }
 
+    public bool RegenerateMapEditingPreviewFromSavedPrefabForEditor(
+        GameManager.DisasterType disasterType, GameObject savedPreviewPrefab)
+    {
+        if (savedPreviewPrefab == null || EditorApplication.isPlaying)
+            return false;
+
+        Scene scene = SceneManager.GetActiveScene();
+        GameObject sourcePreview = PrefabUtility.InstantiatePrefab(savedPreviewPrefab, scene) as GameObject;
+        if (sourcePreview == null)
+            return false;
+
+        sourcePreview.name = "Kaydedilmiş Harita Önizlemesi - Geçici Kaynak";
+        Dictionary<string, AuthoredMapObjectState> authoredMap = new Dictionary<string, AuthoredMapObjectState>();
+        for (int i = 0; i < sourcePreview.transform.childCount; i++)
+            CaptureAuthoredMapObject(sourcePreview.transform.GetChild(i), "", authoredMap);
+
+        if (!GenerateMapEditingPreviewForEditor(disasterType))
+        {
+            DestroyImmediate(sourcePreview);
+            return false;
+        }
+
+        GameObject rebuiltPreview = GameObject.Find("Oyun Haritası - Düzenleme Önizlemesi");
+        if (rebuiltPreview == null)
+        {
+            DestroyImmediate(sourcePreview);
+            return false;
+        }
+
+        HashSet<string> matchedRoots = new HashSet<string>();
+        for (int i = 0; i < rebuiltPreview.transform.childCount; i++)
+        {
+            Transform rebuiltRoot = rebuiltPreview.transform.GetChild(i);
+            string rootKey = GetAuthoredMapSegment(rebuiltRoot, rebuiltPreview.transform);
+            if (!authoredMap.ContainsKey(rootKey))
+                continue;
+
+            ApplyAuthoredMapObject(rebuiltRoot, "", authoredMap, rootKey);
+            matchedRoots.Add(rootKey);
+        }
+
+        Dictionary<string, int> sourceRootOrdinals = new Dictionary<string, int>();
+        for (int i = 0; i < sourcePreview.transform.childCount; i++)
+        {
+            Transform sourceRoot = sourcePreview.transform.GetChild(i);
+            sourceRootOrdinals.TryGetValue(sourceRoot.name, out int ordinal);
+            sourceRootOrdinals[sourceRoot.name] = ordinal + 1;
+            string rootKey = sourceRoot.name.Replace("/", "_") + "#" + ordinal;
+            if (matchedRoots.Contains(rootKey))
+                continue;
+
+            Transform clonedRoot = Instantiate(sourceRoot.gameObject, rebuiltPreview.transform, false).transform;
+            clonedRoot.name = sourceRoot.name;
+            ApplyAuthoredMapObject(clonedRoot, "", authoredMap, rootKey);
+        }
+
+        DestroyImmediate(sourcePreview);
+        EditorUtility.SetDirty(rebuiltPreview);
+        EditorSceneManager.MarkSceneDirty(scene);
+        return true;
+    }
+
     private static void SaveMapPreviewMaterials(GameObject previewRoot)
     {
         const string parentFolder = "Assets/MapAuthoring";
