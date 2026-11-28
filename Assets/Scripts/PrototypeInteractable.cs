@@ -29,7 +29,11 @@ public enum PrototypeAction
     TornadoPreparation,
     InspectTornadoHazard,
     CallForTornadoHelp,
-    AssistTornadoResident
+    AssistTornadoResident,
+    InspectAvalancheWarnings,
+    ReviewAvalancheRoute,
+    CallForAvalancheHelp,
+    ToggleAvalancheDoor
 }
 
 public sealed class PrototypeInteractable : MonoBehaviour
@@ -53,6 +57,9 @@ public sealed class PrototypeInteractable : MonoBehaviour
     private Transform tornadoDoorPivot;
     private Collider tornadoDoorCollider;
     private bool tornadoDoorOpen;
+    private Transform[] avalancheDoorPivots;
+    private Collider[] avalancheDoorColliders;
+    private bool avalancheDoorOpen;
     private Transform[] stormShutterSlats;
     private Vector3[] stormShutterClosedPositions;
 
@@ -87,6 +94,7 @@ public sealed class PrototypeInteractable : MonoBehaviour
     public bool IsComplete { get; private set; }
     public bool IsStormDoorOpen => stormDoorOpen;
     public bool IsTornadoDoorOpen => tornadoDoorOpen;
+    public bool IsAvalancheDoorOpen => avalancheDoorOpen;
     public Transform BagContentsRoot => openBagInterior != null ? openBagInterior.transform : transform;
 
     public void Configure(PrototypeAction newAction, string newActionName)
@@ -151,6 +159,54 @@ public sealed class PrototypeInteractable : MonoBehaviour
         UpdateTornadoDoorActionName();
         ApplyTornadoDoorState();
         return tornadoDoorOpen;
+    }
+
+    public void ConfigureAvalancheDoor(Transform[] pivots, Collider[] doorColliders, bool initiallyOpen)
+    {
+        action = PrototypeAction.ToggleAvalancheDoor;
+        avalancheDoorPivots = pivots;
+        avalancheDoorColliders = doorColliders;
+        avalancheDoorOpen = initiallyOpen;
+        UpdateAvalancheDoorActionName();
+        ApplyAvalancheDoorState();
+    }
+
+    public bool ToggleAvalancheDoor()
+    {
+        if (avalancheDoorPivots == null || avalancheDoorPivots.Length == 0)
+            return avalancheDoorOpen;
+        avalancheDoorOpen = !avalancheDoorOpen;
+        UpdateAvalancheDoorActionName();
+        ApplyAvalancheDoorState();
+        return avalancheDoorOpen;
+    }
+
+    private void UpdateAvalancheDoorActionName()
+    {
+        actionName = avalancheDoorOpen ? "E / sol tıkla kapıyı kapat" : "E / sol tıkla kapıyı aç";
+    }
+
+    private void ApplyAvalancheDoorState()
+    {
+        if (avalancheDoorPivots != null)
+        {
+            for (int i = 0; i < avalancheDoorPivots.Length; i++)
+            {
+                if (avalancheDoorPivots[i] == null)
+                    continue;
+                float openAngle = i == 0 ? 90f : -90f;
+                avalancheDoorPivots[i].localRotation = Quaternion.Euler(0f, avalancheDoorOpen ? openAngle : 0f, 0f);
+            }
+        }
+
+        if (avalancheDoorColliders != null)
+        {
+            for (int i = 0; i < avalancheDoorColliders.Length; i++)
+            {
+                if (avalancheDoorColliders[i] != null)
+                    avalancheDoorColliders[i].enabled = true;
+            }
+        }
     }
 
     private void UpdateTornadoDoorActionName()

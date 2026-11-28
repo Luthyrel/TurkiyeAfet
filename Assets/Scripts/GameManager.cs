@@ -20,7 +20,8 @@ public class GameManager : MonoBehaviour
         Landslide,
         Wildfire,
         Storm,
-        Tornado
+        Tornado,
+        Avalanche
     }
 
     public GameState CurrentState { get; private set; } = GameState.MainMenu;

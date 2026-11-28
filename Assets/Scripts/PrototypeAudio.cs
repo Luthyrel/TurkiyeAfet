@@ -8,10 +8,13 @@ public sealed class PrototypeAudio : MonoBehaviour
     private AudioSource movementSource;
     private AudioSource stormRainSource;
     private AudioSource tornadoWindSource;
+    private AudioSource avalancheRumbleSource;
     private AudioClip stormRainLoop;
     private AudioClip tornadoWindLoop;
+    private AudioClip avalancheRumbleLoop;
     private float stormRainTargetVolume;
     private float tornadoWindTargetVolume;
+    private float avalancheRumbleTargetVolume;
 
     private AudioClip footsteps;
     private AudioClip softSteps;
@@ -67,6 +70,14 @@ public sealed class PrototypeAudio : MonoBehaviour
         tornadoWindSource.dopplerLevel = 0f;
         tornadoWindSource.priority = 80;
 
+        avalancheRumbleSource = gameObject.AddComponent<AudioSource>();
+        avalancheRumbleSource.playOnAwake = false;
+        avalancheRumbleSource.spatialBlend = 0f;
+        avalancheRumbleSource.loop = true;
+        avalancheRumbleSource.volume = 0f;
+        avalancheRumbleSource.dopplerLevel = 0f;
+        avalancheRumbleSource.priority = 82;
+
         footsteps = Load("Footsteps");
         // Crouching reuses the same indoor recording at a slower, quieter pace.
         softSteps = Load("Footsteps");
@@ -90,6 +101,8 @@ public sealed class PrototypeAudio : MonoBehaviour
         stormRainSource.clip = stormRainLoop;
         tornadoWindLoop = CreateTornadoWindLoop();
         tornadoWindSource.clip = tornadoWindLoop;
+        avalancheRumbleLoop = CreateAvalancheRumbleLoop();
+        avalancheRumbleSource.clip = avalancheRumbleLoop;
 
     }
 
@@ -119,6 +132,15 @@ public sealed class PrototypeAudio : MonoBehaviour
                 Time.unscaledDeltaTime * transitionSpeed);
             if (tornadoWindTargetVolume <= 0f && tornadoWindSource.volume <= 0.001f && tornadoWindSource.isPlaying)
                 tornadoWindSource.Stop();
+        }
+
+        if (avalancheRumbleSource != null)
+        {
+            float transitionSpeed = avalancheRumbleTargetVolume < avalancheRumbleSource.volume ? 0.65f : 0.28f;
+            avalancheRumbleSource.volume = Mathf.MoveTowards(avalancheRumbleSource.volume, avalancheRumbleTargetVolume,
+                Time.unscaledDeltaTime * transitionSpeed);
+            if (avalancheRumbleTargetVolume <= 0f && avalancheRumbleSource.volume <= 0.001f && avalancheRumbleSource.isPlaying)
+                avalancheRumbleSource.Stop();
         }
     }
 
@@ -159,6 +181,26 @@ public sealed class PrototypeAudio : MonoBehaviour
         else
         {
             Instance.tornadoWindTargetVolume = 0f;
+        }
+    }
+
+    public static void SetAvalancheRumble(bool playing)
+    {
+        if (Instance == null || Instance.avalancheRumbleSource == null)
+            return;
+
+        if (playing)
+        {
+            if (!Instance.avalancheRumbleSource.isPlaying)
+            {
+                Instance.avalancheRumbleSource.volume = 0f;
+                Instance.avalancheRumbleSource.Play();
+            }
+            Instance.avalancheRumbleTargetVolume = 0.24f;
+        }
+        else
+        {
+            Instance.avalancheRumbleTargetVolume = 0f;
         }
     }
 
@@ -240,6 +282,38 @@ public sealed class PrototypeAudio : MonoBehaviour
         return clip;
     }
 
+    private AudioClip CreateAvalancheRumbleLoop()
+    {
+        const int sampleRate = 22050;
+        const int durationSeconds = 4;
+        const int nodeCount = 176;
+        int sampleCount = sampleRate * durationSeconds;
+        float[] nodes = new float[nodeCount + 1];
+        System.Random random = new System.Random(20261128);
+        for (int i = 0; i < nodeCount; i++)
+            nodes[i] = (float)(random.NextDouble() * 2.0 - 1.0);
+        nodes[nodeCount] = nodes[0];
+
+        float[] samples = new float[sampleCount];
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float time = i / (float)sampleRate;
+            float location = time / durationSeconds * nodeCount;
+            int index = Mathf.FloorToInt(location);
+            float noise = Mathf.Lerp(nodes[index], nodes[index + 1], location - index);
+            float swell = 0.72f + 0.22f * Mathf.Sin(2f * Mathf.PI * 0.31f * time)
+                + 0.06f * Mathf.Sin(2f * Mathf.PI * 0.57f * time + 0.8f);
+            float rumble = Mathf.Sin(2f * Mathf.PI * 38f * time) * 0.35f
+                + Mathf.Sin(2f * Mathf.PI * 57f * time) * 0.21f
+                + Mathf.Sin(2f * Mathf.PI * 91f * time) * 0.09f;
+            samples[i] = Mathf.Clamp((noise * 0.27f + rumble) * swell, -0.8f, 0.8f);
+        }
+
+        AudioClip clip = AudioClip.Create("Çığ Hareketi Alçak Frekanslı Gürültüsü", sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
     private void PlayOneShot(AudioClip clip, float volume = 1f, float pitchMin = 0.96f, float pitchMax = 1.04f)
     {
         if (clip == null || effectsSource == null)
@@ -298,6 +372,15 @@ public sealed class PrototypeAudio : MonoBehaviour
     {
         if (Instance != null)
             Instance.PlayOneShot(Instance.debrisFall, 0.30f, 0.86f, 0.96f);
+    }
+
+    public static void PlayAvalanche()
+    {
+        if (Instance == null)
+            return;
+
+        Instance.PlayOneShot(Instance.collapse, 0.42f, 0.72f, 0.82f);
+        Instance.PlayOneShot(Instance.debrisFall, 0.72f, 0.72f, 0.86f);
     }
 
     public static void SetMovement(bool moving, bool running, bool crouched)

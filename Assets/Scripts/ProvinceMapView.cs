@@ -44,6 +44,7 @@ public sealed class ProvinceMapView : MonoBehaviour
                 GameManager.DisasterType.Wildfire => 48,
                 GameManager.DisasterType.Storm => ProvinceManager.Instance.GetFirstStormTrainingProvincePlate(),
                 GameManager.DisasterType.Tornado => ProvinceManager.Instance.GetFirstTornadoTrainingProvincePlate(),
+                GameManager.DisasterType.Avalanche => ProvinceManager.Instance.GetFirstAvalancheTrainingProvincePlate(),
                 _ => ProvinceManager.Instance.GetLastProvincePlate()
             };
         }
@@ -103,6 +104,7 @@ public sealed class ProvinceMapView : MonoBehaviour
             GameManager.DisasterType.Wildfire => 48,
             GameManager.DisasterType.Storm => ProvinceManager.Instance != null ? ProvinceManager.Instance.GetFirstStormTrainingProvincePlate() : 17,
             GameManager.DisasterType.Tornado => ProvinceManager.Instance != null ? ProvinceManager.Instance.GetFirstTornadoTrainingProvincePlate() : 42,
+            GameManager.DisasterType.Avalanche => ProvinceManager.Instance != null ? ProvinceManager.Instance.GetFirstAvalancheTrainingProvincePlate() : 25,
             _ => ProvinceManager.Instance != null ? ProvinceManager.Instance.GetLastProvincePlate() : 6
         };
         ProvinceSelected?.Invoke(0);

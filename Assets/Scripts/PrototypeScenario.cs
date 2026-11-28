@@ -5,8 +5,8 @@ using UnityEngine.InputSystem;
 
 public sealed class PrototypeScenario : MonoBehaviour
 {
-    public enum Phase { Preparation, Shaking, Landslide, Flooding, Wildfire, Storm, Tornado, Blackout, Trapped, Aftershock, Completed }
-    private enum FloodDialogueMode { None, EmergencyCall, OfficialBulletin, WildfireCall, StormCall, TornadoCall }
+    public enum Phase { Preparation, Shaking, Landslide, Flooding, Wildfire, Storm, Tornado, Blackout, Trapped, Aftershock, Completed, Avalanche }
+    private enum FloodDialogueMode { None, EmergencyCall, OfficialBulletin, WildfireCall, StormCall, TornadoCall, AvalancheCall }
 
     private const float QuakeDuration = 10f;
     private const float RequiredHoldDuration = 5f;
@@ -22,6 +22,10 @@ public sealed class PrototypeScenario : MonoBehaviour
     private const float FloodSafeZoneHoldDuration = 2f;
     private const float FloodDrowningDuration = 5f;
     private const float LandslideRunDuration = 18f;
+    private const float AvalancheRunDuration = 18f;
+    private const int AvalanchePreparationStageCount = 3;
+    private const float AvalancheEvidenceHoldDuration = 2.2f;
+    private const float AvalancheEvidenceDiscoveryRadius = 2.8f;
     private const float WildfireRunDuration = 24f;
     private const float WildfireSafeHoldDuration = 3f;
     private const float StormDuration = 18f;
@@ -70,6 +74,7 @@ public sealed class PrototypeScenario : MonoBehaviour
     private readonly List<PrototypeInteractable> tornadoAfterTasks = new List<PrototypeInteractable>();
     private readonly List<PrototypeInteractable> tornadoGardenItems = new List<PrototypeInteractable>();
     private readonly List<PrototypeInteractable> tornadoEmergencySupplies = new List<PrototypeInteractable>();
+    private readonly List<PrototypeInteractable> avalancheEvidenceTasks = new List<PrototypeInteractable>();
     private readonly List<Rigidbody> looseObjects = new List<Rigidbody>();
     private readonly Dictionary<Rigidbody, PrototypeInteractable> furniture = new Dictionary<Rigidbody, PrototypeInteractable>();
 
@@ -121,6 +126,16 @@ public sealed class PrototypeScenario : MonoBehaviour
     private float landslideTimer;
     private Vector3 landslideSafeCenter = new Vector3(8f, 0f, 7f);
     private int landslidePreparationIndex;
+    private bool avalancheScenario;
+    private bool avalancheShelterAwarded;
+    private bool avalancheOutsideWarningShown;
+    private float avalancheTimer;
+    private Vector3 avalancheSafeCenter = new Vector3(11f, 0f, 7f);
+    private int avalanchePreparationIndex;
+    private PrototypeInteractable avalancheEvidenceHoldTask;
+    private float avalancheEvidenceHoldTimer;
+    private PrototypeInteractable avalancheAfterTask;
+    private PrototypeInteractable avalancheCabinDoor;
     private int wildfirePreparationIndex;
     private bool wildfireScenario;
     private bool wildfireEvacuated;
@@ -176,6 +191,7 @@ public sealed class PrototypeScenario : MonoBehaviour
     public bool IsShaking => CurrentPhase == Phase.Shaking;
     public bool IsFloodScenario => floodScenario;
     public bool IsLandslideScenario => landslideScenario;
+    public bool IsAvalancheScenario => avalancheScenario;
     public bool IsWildfireScenario => wildfireScenario;
     public bool IsStormScenario => stormScenario;
     public bool IsTornadoScenario => tornadoScenario;
@@ -244,6 +260,23 @@ public sealed class PrototypeScenario : MonoBehaviour
                         ? landslidePreparationTasks[landslidePreparationIndex] : null;
                 if (CurrentPhase == Phase.Aftershock)
                     return landslideAfterTasks.Count > 0 ? landslideAfterTasks[0] : null;
+                return null;
+            }
+            if (avalancheScenario)
+            {
+                if (CurrentPhase == Phase.Aftershock)
+                    return avalancheAfterTask;
+                if (CurrentPhase == Phase.Preparation && avalanchePreparationIndex < avalancheEvidenceTasks.Count)
+                {
+                    PrototypeInteractable evidence = avalancheEvidenceTasks[avalanchePreparationIndex];
+                    if (evidence != null && IsPlayerNearAvalanchePoint(evidence.transform.position,
+                        AvalancheEvidenceDiscoveryRadius))
+                        return evidence;
+                }
+                if ((CurrentPhase == Phase.Preparation || CurrentPhase == Phase.Avalanche)
+                    && avalancheCabinDoor != null
+                    && IsPlayerNearAvalanchePoint(avalancheCabinDoor.transform.position, 4.5f))
+                    return avalancheCabinDoor;
                 return null;
             }
             if (wildfireScenario)
@@ -315,6 +348,13 @@ public sealed class PrototypeScenario : MonoBehaviour
     {
         landslideScenario = true;
         landslideSafeCenter = safeCenter;
+        CurrentPhase = Phase.Preparation;
+    }
+
+    public void ConfigureAvalanche(Vector3 safeCenter)
+    {
+        avalancheScenario = true;
+        avalancheSafeCenter = safeCenter;
         CurrentPhase = Phase.Preparation;
     }
 
@@ -515,6 +555,30 @@ public sealed class PrototypeScenario : MonoBehaviour
             landslidePreparationTasks.Add(task);
     }
 
+    public void SetAvalancheAfterTask(PrototypeInteractable task)
+    {
+        avalancheAfterTask = task;
+    }
+
+    public void SetAvalancheCabinDoor(PrototypeInteractable task)
+    {
+        avalancheCabinDoor = task;
+    }
+
+    public void AddAvalancheEvidenceTask(PrototypeInteractable task)
+    {
+        if (task != null && !avalancheEvidenceTasks.Contains(task))
+            avalancheEvidenceTasks.Add(task);
+    }
+
+    public void ClearAvalancheEvidenceTasks()
+    {
+        avalancheEvidenceTasks.Clear();
+        avalanchePreparationIndex = 0;
+        avalancheEvidenceHoldTask = null;
+        avalancheEvidenceHoldTimer = 0f;
+    }
+
     public void SetLandslideAfterTask(PrototypeInteractable task)
     {
         if (task != null && !landslideAfterTasks.Contains(task))
@@ -573,6 +637,12 @@ public sealed class PrototypeScenario : MonoBehaviour
         if (landslideScenario)
         {
             TryInteractLandslide(target);
+            return;
+        }
+
+        if (avalancheScenario)
+        {
+            TryInteractAvalanche(target);
             return;
         }
 
@@ -755,6 +825,109 @@ public sealed class PrototypeScenario : MonoBehaviour
             BeginLandslideEmergencyCall(target);
         }
         RefreshHud();
+    }
+
+    private void TryInteractAvalanche(PrototypeInteractable target)
+    {
+        PrototypeInteractable expected = CurrentPreparationTarget;
+        if (target != null && target == avalancheCabinDoor && CurrentPhase != Phase.Completed)
+        {
+            bool opened = target.ToggleAvalancheDoor();
+            PrototypeAudio.PlayDoorOpen();
+            bootstrap.ShowNotice(opened
+                ? "Dağ evi kapısını açtın. İçeri girip güvenli alanın içinde kal."
+                : "Dağ evi kapısını kapattın.");
+            RefreshHud();
+            return;
+        }
+
+        if (CurrentPhase == Phase.Preparation)
+        {
+            bootstrap.ShowNotice(expected != null
+                ? "Tek tıklama görevi bitirmez. İpucuna nişan al, E veya sol tıkı en az 2,2 saniye basılı tut ve inceleme boyunca nişanı üzerinde tut."
+                : "Levhalar görev değildir. Taze çatlak izini ve rüzgârın yığdığı kabarık kar tabakasını çevrede ara; bulgulara yaklaşıp incele.");
+            RefreshHud();
+            return;
+        }
+
+        if (target == null || target != expected)
+        {
+            bootstrap.ShowNotice(expected != null
+                ? "Önce aktif çığ güvenliği hedefini tamamla: " + expected.ActionName + "."
+                : CurrentPhase == Phase.Avalanche
+                    ? "Çığ hareket ediyor. Dağ evinin içine gir ve dış duvarlardan uzakta kal."
+                    : "Bu hedef şu an aktif değil.");
+            return;
+        }
+
+        if (CurrentPhase == Phase.Aftershock)
+        {
+            if (!IsPlayerInAvalancheShelter())
+            {
+                bootstrap.ShowNotice("112'yi aramadan önce dağ evinin içindeki güvenli alana dön; kar kütlesine yaklaşma.");
+                return;
+            }
+            BeginAvalancheEmergencyCall(target);
+        }
+        RefreshHud();
+    }
+
+    private void BeginAvalancheEmergencyCall(PrototypeInteractable target)
+    {
+        if (floodDialogueMode != FloodDialogueMode.None)
+            return;
+
+        floodDialogueTarget = target;
+        floodDialogueMode = FloodDialogueMode.AvalancheCall;
+        target.SetFloodPhoneRaised(true);
+        bootstrap.SetPlayerControls(false);
+        PrototypeAudio.PlayPhoneRing();
+        PrototypeAudio.PlayPhoneConnect();
+        string province = ProvinceManager.Instance != null && ProvinceManager.Instance.SelectedProvince != null
+            ? ProvinceManager.Instance.SelectedProvince.name : "Erzurum";
+        bootstrap.ShowFloodDialogue("112 ACİL ÇAĞRI MERKEZİ",
+            "Operatör: Çığ nerede gerçekleşti, bölgede etkilenmiş olabilecek kişiler var mı? Görüşme sonrasında ne yapacaksınız?",
+            new[]
+            {
+                province + ' ' + "dağ yolu yakınında çığ oldu. Bildiğim konumu ve olası kişileri aktarıyorum; güvenli kapalı alanda kalıp ekiplerin talimatını bekleyeceğim.",
+                "Konumu daha iyi tarif etmek için yamaç tarafına gidip çevreyi yakından inceleyeceğim.",
+                "Çığ durmuş gibi görünüyor; kimseyi aramadan karın üstünden geçip yardım etmeye çalışacağım."
+            }, "Konumu ve olası kişileri güvenli noktadan bildir; çığ alanına kendin girme.");
+    }
+
+    private void SelectAvalancheCallChoice(int choiceIndex)
+    {
+        if (floodDialogueMode != FloodDialogueMode.AvalancheCall || floodDialogueTarget == null
+            || choiceIndex < 0 || choiceIndex > 2)
+            return;
+
+        if (choiceIndex != 0)
+        {
+            Score = Mathf.Max(0, Score - 40);
+            PrototypeAudio.PlayAnswerWrong();
+            bootstrap.ShowFloodDialogue("112 ACİL ÇAĞRI MERKEZİ",
+                "Operatör: Çığ bölgesine yaklaşmayın. Güvenli yerde kalın, konumu ve bildiğiniz bilgileri paylaşın; kurtarma ekiplerini bekleyin.",
+                new[]
+                {
+                    "Anlaşıldı. Dağ evinde kalıp güvenli konumumu ve bildiğim bilgileri aktarıyorum.",
+                    "Yine de yamaçtan bakıp etkilenen kişi sayısını kendim kontrol edeceğim.",
+                    "Ekiplerden önce karı kaldırarak yardım etmeye başlayacağım."
+                }, "Çığ alanına dönmek yeni bir çığa yakalanma riski taşır. -40 puan.");
+            return;
+        }
+
+        PrototypeInteractable completedTarget = floodDialogueTarget;
+        completedTarget.SetFloodPhoneRaised(false);
+        completedTarget.CompleteAction();
+        floodDialogueMode = FloodDialogueMode.None;
+        floodDialogueTarget = null;
+        bootstrap.HideFloodDialogue();
+        bootstrap.SetPlayerControls(true);
+        Score += 120;
+        PrototypeAudio.PlayAnswerCorrect();
+        PrototypeAudio.PlayTaskComplete();
+        bootstrap.ShowNotice("112'ye güvenli mesafeden haber verdin. Çığ alanına girme; ekiplerin talimatlarını bekle. +120 puan.");
+        FinishScenario();
     }
 
     private void TryInteractWildfire(PrototypeInteractable target)
@@ -1636,6 +1809,11 @@ public sealed class PrototypeScenario : MonoBehaviour
 
     public void SelectFloodDialogueChoice(int choiceIndex)
     {
+        if (floodDialogueMode == FloodDialogueMode.AvalancheCall)
+        {
+            SelectAvalancheCallChoice(choiceIndex);
+            return;
+        }
         if (landslideCallActive)
         {
             SelectLandslideCallChoice(choiceIndex);
@@ -1874,9 +2052,11 @@ public sealed class PrototypeScenario : MonoBehaviour
 
         preparationCountdownStarted = true;
         preparationCountdownRemaining = PreparationCountdownDuration;
-        lastFloodCountdownDisplayed = floodScenario || landslideScenario || wildfireScenario || stormScenario || tornadoScenario
+        lastFloodCountdownDisplayed = floodScenario || landslideScenario || avalancheScenario || wildfireScenario || stormScenario || tornadoScenario
             ? Mathf.CeilToInt(preparationCountdownRemaining) : -1;
-        bootstrap.ShowNotice(tornadoScenario
+        bootstrap.ShowNotice(avalancheScenario
+            ? "Çığ uyarısı verildi. Dağ evinin içindeki güvenli alanda kal; çığ 5 saniye içinde hareket edecek."
+            : tornadoScenario
             ? "Hortum uyarısı verildi! Güvenli odada kalmaya hazır ol; hortum 5 saniye içinde yaklaşacak."
             : stormScenario
             ? "Fırtına uyarısı başladı. Dışarıdaki eşyaları güvene al ve panjurları kapat; 5 saniye içinde fırtına başlayacak."
@@ -1895,6 +2075,9 @@ public sealed class PrototypeScenario : MonoBehaviour
         if (landslideScenario)
             return landslidePreparationTasks.Count > 0
                 && landslidePreparationIndex >= landslidePreparationTasks.Count;
+
+        if (avalancheScenario)
+            return avalanchePreparationIndex >= AvalanchePreparationStageCount;
 
         if (wildfireScenario)
             return wildfirePreparationTasks.Count > 0
@@ -1921,6 +2104,8 @@ public sealed class PrototypeScenario : MonoBehaviour
     public bool PreparationComplete()
     {
         if (landslideScenario)
+            return CorePreparationTasksComplete();
+        if (avalancheScenario)
             return CorePreparationTasksComplete();
         if (wildfireScenario)
             return CorePreparationTasksComplete();
@@ -1952,6 +2137,12 @@ public sealed class PrototypeScenario : MonoBehaviour
         if (landslideScenario)
         {
             StartLandslide();
+            return;
+        }
+
+        if (avalancheScenario)
+        {
+            StartAvalanche();
             return;
         }
 
@@ -2017,6 +2208,21 @@ public sealed class PrototypeScenario : MonoBehaviour
         GameManager.Instance?.StartScenario();
         bootstrap.BeginLandslideVisual();
         bootstrap.ShowNotice("Heyelan başladı! Yamaçtan yana, hareket yönüne dik kaç. Vadiden aşağı veya akış hattına doğru koşma; yeşil güvenli alana ulaş.");
+        RefreshHud();
+    }
+
+    private void StartAvalanche()
+    {
+        CurrentPhase = Phase.Avalanche;
+        preparationCountdownStarted = false;
+        preparationCountdownRemaining = 0f;
+        avalancheTimer = 0f;
+        avalancheShelterAwarded = false;
+        avalancheOutsideWarningShown = false;
+        GameManager.Instance?.StartScenario();
+        bootstrap.BeginAvalancheVisual();
+        PrototypeAudio.PlayAvalanche();
+        bootstrap.ShowNotice("Çığ başladı! Dağ evinin içinde, pencerelerden ve dış duvarlardan uzakta kal; akış durana kadar dışarı çıkma.");
         RefreshHud();
     }
 
@@ -2496,17 +2702,21 @@ public sealed class PrototypeScenario : MonoBehaviour
     {
         if (tornadoScenario && CurrentPhase == Phase.Preparation && !preparationCountdownStarted)
             UpdateTornadoSafeRoomPreparation();
+        if (avalancheScenario && CurrentPhase == Phase.Preparation && !preparationCountdownStarted)
+            UpdateAvalanchePreparation();
 
         if (CurrentPhase == Phase.Preparation && preparationCountdownStarted)
         {
             preparationCountdownRemaining = Mathf.Max(0f, preparationCountdownRemaining - Time.deltaTime);
-            if (floodScenario || landslideScenario || wildfireScenario || stormScenario || tornadoScenario)
+            if (floodScenario || landslideScenario || avalancheScenario || wildfireScenario || stormScenario || tornadoScenario)
             {
                 int displayedCountdown = Mathf.CeilToInt(preparationCountdownRemaining);
                 if (displayedCountdown > 0 && displayedCountdown != lastFloodCountdownDisplayed)
                 {
                     lastFloodCountdownDisplayed = displayedCountdown;
-                    bootstrap.ShowNotice(tornadoScenario
+                    bootstrap.ShowNotice(avalancheScenario
+                        ? "Çığ " + displayedCountdown + " saniye içinde hareket edecek. Dağ evinin içindeki güvenli alanda kal."
+                        : tornadoScenario
                         ? "Hortum " + displayedCountdown + " saniye içinde yaklaşacak. Eşyaları güvene alıp penceresiz odaya geç."
                         : stormScenario
                         ? "Fırtına " + displayedCountdown + " saniye içinde başlayacak. Sağlam binanın iç odasına sığınmaya hazır ol."
@@ -2537,6 +2747,12 @@ public sealed class PrototypeScenario : MonoBehaviour
         if (landslideScenario)
         {
             UpdateLandslide();
+            return;
+        }
+
+        if (avalancheScenario)
+        {
+            UpdateAvalanche();
             return;
         }
 
@@ -2605,6 +2821,108 @@ public sealed class PrototypeScenario : MonoBehaviour
         }
     }
 
+    private void UpdateAvalanchePreparation()
+    {
+        if (player == null || preparationCountdownStarted)
+            return;
+
+        if (avalanchePreparationIndex < avalancheEvidenceTasks.Count)
+        {
+            UpdateAvalancheEvidenceInspection();
+            return;
+        }
+
+        if (avalanchePreparationIndex == 2 && IsPlayerInAvalancheShelter())
+        {
+            avalanchePreparationIndex = AvalanchePreparationStageCount;
+            Score += 80;
+            PrototypeAudio.PlayTaskComplete();
+            bootstrap.ShowNotice("Doğrudan dağ evine girip kapalı güvenli alana ulaştın. Yamaçlardan uzak dur. +80 puan.");
+            StartPreparationCountdown();
+            RefreshHud();
+        }
+    }
+
+    private void UpdateAvalancheEvidenceInspection()
+    {
+        if (avalanchePreparationIndex >= avalancheEvidenceTasks.Count)
+            return;
+
+        PrototypeInteractable evidence = avalancheEvidenceTasks[avalanchePreparationIndex];
+        bool holdingInspect = (Keyboard.current != null && Keyboard.current.eKey.isPressed)
+            || (Mouse.current != null && Mouse.current.leftButton.isPressed);
+        bool inRange = evidence != null && IsPlayerNearAvalanchePoint(evidence.transform.position,
+            AvalancheEvidenceDiscoveryRadius);
+        bool aimedAtEvidence = holdingInspect && inRange && IsAimingAtAvalancheEvidence(evidence);
+        if (!aimedAtEvidence)
+        {
+            avalancheEvidenceHoldTask = null;
+            avalancheEvidenceHoldTimer = 0f;
+            return;
+        }
+
+        if (avalancheEvidenceHoldTask != evidence)
+        {
+            avalancheEvidenceHoldTask = evidence;
+            avalancheEvidenceHoldTimer = 0f;
+        }
+        avalancheEvidenceHoldTimer += Time.deltaTime;
+        if (Time.frameCount % 8 == 0)
+            RefreshHud();
+        if (avalancheEvidenceHoldTimer < AvalancheEvidenceHoldDuration)
+            return;
+
+        int inspectedIndex = avalanchePreparationIndex;
+        evidence.CompleteAction();
+        avalanchePreparationIndex++;
+        avalancheEvidenceHoldTask = null;
+        avalancheEvidenceHoldTimer = 0f;
+        Score += 70;
+        PrototypeAudio.PlayTaskComplete();
+        bootstrap.ShowNotice(inspectedIndex == 0
+            ? "İncelediğin taze kar çatlağı, kar tabakalarının zayıf bağlandığına işaret edebilir. Yamaca çıkmadan uzaklaş ve güvenli rotayı kullan. +70 puan."
+            : "Rüzgârın yığdığı kabarık kar tabakası dengesiz yük oluşturabilir. Yamaçtan uzak kalıp doğrudan dağ evine yönel. +70 puan.");
+        RefreshHud();
+    }
+
+    private bool IsAimingAtAvalancheEvidence(PrototypeInteractable expected)
+    {
+        Camera view = Camera.main;
+        if (view == null || expected == null)
+            return false;
+
+        Ray ray = view.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        RaycastHit[] hits = Physics.RaycastAll(ray, 6f, Physics.DefaultRaycastLayers,
+            QueryTriggerInteraction.Collide);
+        float nearestDistance = float.PositiveInfinity;
+        Collider nearestCollider = null;
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider collider = hits[i].collider;
+            if (collider == null || player != null
+                && (collider.transform == player.transform || collider.transform.IsChildOf(player.transform)))
+                continue;
+            if (hits[i].distance < nearestDistance)
+            {
+                nearestDistance = hits[i].distance;
+                nearestCollider = collider;
+            }
+        }
+
+        return nearestCollider != null
+            && nearestCollider.GetComponentInParent<PrototypeInteractable>() == expected;
+    }
+
+    private bool IsPlayerNearAvalanchePoint(Vector3 point, float radius)
+    {
+        if (player == null)
+            return false;
+
+        Vector3 offset = player.transform.position - point;
+        offset.y = 0f;
+        return offset.sqrMagnitude <= radius * radius;
+    }
+
     private void UpdateLandslide()
     {
         if (CurrentPhase != Phase.Landslide)
@@ -2649,6 +2967,81 @@ public sealed class PrototypeScenario : MonoBehaviour
 
         if (Time.frameCount % 10 == 0)
             RefreshHud();
+    }
+
+    private void UpdateAvalanche()
+    {
+        if (CurrentPhase != Phase.Avalanche)
+            return;
+
+        avalancheTimer += Time.deltaTime;
+        bootstrap.UpdateAvalancheVisual(avalancheTimer, AvalancheRunDuration);
+        bool insideShelter = IsPlayerInAvalancheShelter();
+        if (player != null)
+            player.SetShake(insideShelter ? 0f : 0.004f + Mathf.Sin(avalancheTimer * 2.7f) * 0.002f);
+
+        if (insideShelter)
+        {
+            if (!avalancheShelterAwarded)
+            {
+                avalancheShelterAwarded = true;
+                Score += 180;
+                PrototypeAudio.PlayTaskComplete();
+                bootstrap.ShowNotice("Dağ evinin içine ulaştın. Pencerelerden ve dış duvarlardan uzakta kal; çığ geçene kadar çıkma. +180 puan.");
+            }
+            avalancheOutsideWarningShown = false;
+        }
+        else if (!avalancheOutsideWarningShown && avalancheTimer > 2f)
+        {
+            avalancheOutsideWarningShown = true;
+            Score = Mathf.Max(0, Score - 25);
+            bootstrap.ShowNotice("Dışarıda kalma. Kar kütlesi yaklaşıyor; dağ evinin içine gir ve pencerelerden uzaklaş. -25 puan.");
+        }
+
+        if (avalancheTimer >= AvalancheRunDuration)
+        {
+            if (!insideShelter)
+            {
+                FailAvalancheScenario("Çığ geçene kadar dağ evinin içinde kalınamadı.");
+                return;
+            }
+
+            player?.SetShake(0f);
+            CurrentPhase = Phase.Aftershock;
+            bootstrap.EndAvalancheVisual();
+            avalancheAfterTask?.SetGuidance(true);
+            bootstrap.ShowNotice("Çığ akışı durdu. Dışarı çıkma ve kar birikintilerine yaklaşma. Dağ evindeki telefondan 112'yi ara; konumu ve olası kişileri bildir.");
+            RefreshHud();
+            return;
+        }
+
+        if (Time.frameCount % 8 == 0)
+            RefreshHud();
+    }
+
+    private bool IsPlayerInAvalancheShelter()
+    {
+        if (player == null)
+            return false;
+        Vector3 offset = player.transform.position - avalancheSafeCenter;
+        return Mathf.Abs(offset.x) <= 2.75f && Mathf.Abs(offset.z) <= 1.75f
+            && player.transform.position.y >= avalancheSafeCenter.y - 0.3f
+            && player.transform.position.y <= avalancheSafeCenter.y + 2.3f;
+    }
+
+    private void FailAvalancheScenario(string reason)
+    {
+        if (CurrentPhase == Phase.Completed)
+            return;
+        CurrentPhase = Phase.Completed;
+        player?.SetShake(0f);
+        bootstrap.EndAvalancheVisual();
+        GameManager.Instance?.ShowResults();
+        ProvinceInfo province = ProvinceManager.Instance != null ? ProvinceManager.Instance.SelectedProvince : null;
+        bootstrap.ShowResults(Score,
+            (province != null ? province.name + " çığ tatbikatı başarısız oldu. " : "Çığ tatbikatı başarısız oldu. ")
+                + reason + " Tehlikeli yamaçtan uzaklaşıp kapalı güvenli alana daha erken geçerek tekrar dene.",
+            "ÇIĞ SIRASINDA GÜVENLİ ALANA ULAŞILAMADI");
     }
 
     private bool IsPlayerInLandslideSafeZone()
@@ -2902,12 +3295,13 @@ public sealed class PrototypeScenario : MonoBehaviour
 
         CurrentPhase = Phase.Completed;
         PrototypeAudio.PlayTaskComplete();
-        if (!collapseOccurred && !landslideScenario)
+        if (!collapseOccurred && !landslideScenario && !avalancheScenario)
             Score += 100;
         ProvinceInfo province = ProvinceManager.Instance != null ? ProvinceManager.Instance.SelectedProvince : null;
         int plateCode = province != null ? province.plateCode : 6;
         string disasterKey = "TurkiyeAfet." + ProvinceManager.GetDisasterSaveName(
-            tornadoScenario ? GameManager.DisasterType.Tornado
+            avalancheScenario ? GameManager.DisasterType.Avalanche
+                : tornadoScenario ? GameManager.DisasterType.Tornado
                 : stormScenario ? GameManager.DisasterType.Storm
                 : wildfireScenario ? GameManager.DisasterType.Wildfire
                 : landslideScenario ? GameManager.DisasterType.Landslide
@@ -2921,7 +3315,7 @@ public sealed class PrototypeScenario : MonoBehaviour
         PlayerPrefs.SetInt(bestScoreKey, Mathf.Max(Score, PlayerPrefs.GetInt(bestScoreKey, 0)));
         PlayerPrefs.SetInt("TurkiyeAfet.LastProvince", plateCode);
         PlayerPrefs.SetInt("TurkiyeAfet.LastCompletedProvince", plateCode);
-        if (!floodScenario && !landslideScenario && !wildfireScenario && !stormScenario && !tornadoScenario && plateCode == 6)
+        if (!floodScenario && !landslideScenario && !avalancheScenario && !wildfireScenario && !stormScenario && !tornadoScenario && plateCode == 6)
         {
             // Keep the save keys from the first Ankara-only prototype readable.
             PlayerPrefs.SetInt("TurkiyeAfet.Deprem.LastScore", Score);
@@ -2931,7 +3325,14 @@ public sealed class PrototypeScenario : MonoBehaviour
 
         GameManager.Instance?.ShowResults();
         string review;
-        if (tornadoScenario)
+        if (avalancheScenario)
+        {
+            review = (province != null ? province.name + "  •  PLAKA " + province.PlateLabel + ". " : "")
+                + "Çığ öncesi bulgu inceleme ve eve giriş adımlarını " + avalanchePreparationIndex + "/" + AvalanchePreparationStageCount + " aşamada tamamladın. "
+                + (avalancheShelterAwarded ? "Çığ sırasında dağ evinin içinde korundun. " : "Dağ evinin içine zamanında ulaşamadın. ")
+                + "112'ye konumu ve olası kişileri güvenli noktadan bildirip ekiplerin talimatını bekledin; çığ alanına girmedin.";
+        }
+        else if (tornadoScenario)
         {
             review = (province != null ? province.name + "  •  PLAKA " + province.PlateLabel + ". " : "")
                 + "Hortum öncesi " + tornadoPreparationIndex + "/" + tornadoPreparationTasks.Count + " hazırlık adımı tamamlandı. "
@@ -2995,6 +3396,42 @@ public sealed class PrototypeScenario : MonoBehaviour
     {
         if (bootstrap == null)
             return;
+
+        if (avalancheScenario)
+        {
+            PrototypeInteractable target = CurrentPreparationTarget;
+            for (int i = 0; i < avalancheEvidenceTasks.Count; i++)
+                avalancheEvidenceTasks[i]?.SetGuidance(false);
+            if (target != null)
+                target.SetGuidance(CurrentPhase == Phase.Aftershock);
+
+            string phase = CurrentPhase switch
+            {
+                Phase.Preparation => "ÇIĞ ÖNCESİ UYARI VE HAZIRLIK",
+                Phase.Avalanche => "ÇIĞ ANI  •  " + Mathf.CeilToInt(Mathf.Max(0f, AvalancheRunDuration - avalancheTimer)) + " sn",
+                Phase.Aftershock => "ÇIĞ SONRASI GÜVENLİK",
+                _ => "TATBİKAT TAMAMLANDI"
+            };
+            string avalancheTasks = CurrentPhase switch
+            {
+                Phase.Preparation => "ÇIĞ RİSKİNİ FARK ET VE GÜVENLİ ALANA GEÇ\n"
+                    + AppendAvalancheTasks(),
+                Phase.Avalanche => "ÇIĞDAN UZAKLAŞ\nDağ evinin içine gir. Pencerelerden ve dış duvarlardan uzakta kal; akış durana kadar çıkma."
+                    + (IsPlayerInAvalancheShelter() ? "\n✓ Kapalı güvenli alandasın; burada kal." : "\n○ Dağ evinin içine yürü ve içeride kal."),
+                Phase.Aftershock => "ÇIĞ SONRASI\nDışarı çıkma; kar birikintilerine ve yamaç altına yaklaşma. İçerideki telefondan 112'ye konum ve olası kişileri bildir. Kurtarma girişiminde bulunma.",
+                _ => "Çığ tatbikatı tamamlandı. Resmî ekiplerin talimatlarını bekle."
+            };
+            string shelterTask = IsPlayerInAvalancheShelter()
+                ? "✓ Dağ evinin içinde kal"
+                : "○ Dağ evinin içine geç";
+            string afterTask = CurrentPhase == Phase.Aftershock
+                ? "○ Güvenli yerden 112'yi ara; çığ bölgesine girme"
+                : CurrentPhase == Phase.Completed
+                    ? "✓ Güvenli mesafeden bildirim yap ve ekipleri bekle"
+                    : "○ Çığ durana kadar kapalı alanda kal";
+            bootstrap.RefreshHud(phase, avalancheTasks, shelterTask, "", "", afterTask, Score, 0f);
+            return;
+        }
 
         if (tornadoScenario)
         {
@@ -3226,6 +3663,28 @@ public sealed class PrototypeScenario : MonoBehaviour
             _ => "TATBİKAT TAMAMLANDI"
         };
         bootstrap.RefreshHud(phaseText, tasks, shelter, valve, windows, exit, Score, HoldProgress);
+    }
+
+    private string AppendAvalancheTasks()
+    {
+        string crack = AvalancheTaskLine(0, "Taze kar çatlağını bul; nişan alıp E veya sol tıkı 2,2 sn basılı tut");
+        string slab = AvalancheTaskLine(1, "Rüzgârın yığdığı kar tabakasını bul; E veya sol tıkı basılı tut");
+        string shelter = AvalancheTaskLine(2, "Doğrudan dağ evine git; kapıyı açıp içeri gir");
+        string progress = avalancheEvidenceHoldTimer > 0f
+            ? "\n<color=#FFD166>İpucu inceleniyor: "
+                + Mathf.RoundToInt(Mathf.Clamp01(avalancheEvidenceHoldTimer / AvalancheEvidenceHoldDuration) * 100f)
+                + "% — E veya sol tıkı bırakmadan nişanı sabit tut</color>"
+            : string.Empty;
+        return crack + "\n" + slab + "\n" + shelter + progress;
+    }
+
+    private string AvalancheTaskLine(int stage, string label)
+    {
+        if (avalanchePreparationIndex > stage)
+            return "✓ " + label;
+        if (avalanchePreparationIndex == stage)
+            return "<color=#5ED7C4>▶ AKTİF: " + label + "</color>";
+        return "○ " + label;
     }
 
     private static string AppendTornadoTaskLines(List<PrototypeInteractable> tasks, int activeIndex, int observedIndex = -1)

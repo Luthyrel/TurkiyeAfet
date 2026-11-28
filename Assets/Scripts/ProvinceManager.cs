@@ -41,6 +41,8 @@ public sealed class ProvinceManager : MonoBehaviour
     private static readonly HashSet<int> StormTrainingPlates = new HashSet<int> { 17 };
     // Konya is a scenario selection for tornado awareness, not an official risk ranking.
     private static readonly HashSet<int> TornadoTrainingPlates = new HashSet<int> { 42 };
+    // Erzurum is used as an avalanche awareness training location, not an official risk ranking.
+    private static readonly HashSet<int> AvalancheTrainingPlates = new HashSet<int> { 25 };
 
     public static ProvinceManager Instance { get; private set; }
 
@@ -55,9 +57,12 @@ public sealed class ProvinceManager : MonoBehaviour
     public bool IsWildfireTrainingProvince(int plateCode) => WildfireTrainingPlates.Contains(plateCode);
     public bool IsStormTrainingProvince(int plateCode) => StormTrainingPlates.Contains(plateCode);
     public bool IsTornadoTrainingProvince(int plateCode) => TornadoTrainingPlates.Contains(plateCode);
+    public bool IsAvalancheTrainingProvince(int plateCode) => AvalancheTrainingPlates.Contains(plateCode);
 
     public GameManager.DisasterType GetPrimaryDisasterForProvince(int plateCode)
     {
+        if (IsAvalancheTrainingProvince(plateCode))
+            return GameManager.DisasterType.Avalanche;
         if (IsWildfireTrainingProvince(plateCode))
             return GameManager.DisasterType.Wildfire;
         if (IsTornadoTrainingProvince(plateCode))
@@ -96,6 +101,7 @@ public sealed class ProvinceManager : MonoBehaviour
     }
 
     public int GetFirstTornadoTrainingProvincePlate() => 42;
+    public int GetFirstAvalancheTrainingProvincePlate() => 25;
 
     public bool IsScenarioCompleted(int plateCode, GameManager.DisasterType disaster)
     {
@@ -132,6 +138,7 @@ public sealed class ProvinceManager : MonoBehaviour
             GameManager.DisasterType.Wildfire => "OrmanYangini",
             GameManager.DisasterType.Storm => "Firtina",
             GameManager.DisasterType.Tornado => "Hortum",
+            GameManager.DisasterType.Avalanche => "Cig",
             _ => "Deprem"
         };
     }
@@ -253,6 +260,7 @@ public sealed class ProvinceManager : MonoBehaviour
             GameManager.DisasterType.Wildfire => 48,
             GameManager.DisasterType.Storm => GetFirstStormTrainingProvincePlate(),
             GameManager.DisasterType.Tornado => GetFirstTornadoTrainingProvincePlate(),
+            GameManager.DisasterType.Avalanche => GetFirstAvalancheTrainingProvincePlate(),
             _ => 6
         };
     }
@@ -275,7 +283,8 @@ public sealed class ProvinceManager : MonoBehaviour
             || HasAnyCompletedScenario(GameManager.DisasterType.Landslide)
             || HasAnyCompletedScenario(GameManager.DisasterType.Wildfire)
             || HasAnyCompletedScenario(GameManager.DisasterType.Storm)
-            || HasAnyCompletedScenario(GameManager.DisasterType.Tornado);
+            || HasAnyCompletedScenario(GameManager.DisasterType.Tornado)
+            || HasAnyCompletedScenario(GameManager.DisasterType.Avalanche);
     }
 
     public bool HasAnyCompletedScenario(GameManager.DisasterType disaster)
@@ -302,6 +311,7 @@ public sealed class ProvinceManager : MonoBehaviour
             PlayerPrefs.DeleteKey(ProgressKey("TurkiyeAfet.OrmanYangini.Completed", plate));
             PlayerPrefs.DeleteKey(ProgressKey("TurkiyeAfet.Firtina.Completed", plate));
             PlayerPrefs.DeleteKey(ProgressKey("TurkiyeAfet.Hortum.Completed", plate));
+            PlayerPrefs.DeleteKey(ProgressKey("TurkiyeAfet.Cig.Completed", plate));
         }
 
         // Clear the older hazard-wide completion flags too; keep scores and other preferences.
@@ -311,6 +321,7 @@ public sealed class ProvinceManager : MonoBehaviour
         PlayerPrefs.DeleteKey("TurkiyeAfet.OrmanYangini.Completed");
         PlayerPrefs.DeleteKey("TurkiyeAfet.Firtina.Completed");
         PlayerPrefs.DeleteKey("TurkiyeAfet.Hortum.Completed");
+        PlayerPrefs.DeleteKey("TurkiyeAfet.Cig.Completed");
         PlayerPrefs.Save();
     }
 }

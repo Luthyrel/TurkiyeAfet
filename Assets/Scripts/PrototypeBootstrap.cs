@@ -46,6 +46,11 @@ public sealed class PrototypeBootstrap : MonoBehaviour
     private Transform floodWater;
     private Vector3 floodSafePosition;
     private Vector3 landslideSafePosition;
+    private Vector3 avalancheSafePosition;
+    private Transform avalancheSnowMass;
+    private ParticleSystem avalancheSnowDust;
+    private Mesh avalancheConeMesh;
+    private readonly List<GameObject> avalancheSnowPiles = new List<GameObject>();
     private ParticleSystem landslideDust;
     private int lastLandslideDustBurst = -1;
     private readonly List<GameObject> wildfireFlameLayers = new List<GameObject>();
@@ -293,6 +298,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 {
                     GameManager.DisasterType.Flood => ProvinceManager.Instance.GetFirstFloodProvincePlate(),
                     GameManager.DisasterType.Landslide => ProvinceManager.Instance.GetFirstLandslideTrainingProvincePlate(),
+                    GameManager.DisasterType.Avalanche => ProvinceManager.Instance.GetFirstAvalancheTrainingProvincePlate(),
                     GameManager.DisasterType.Wildfire => 48,
                     GameManager.DisasterType.Storm => ProvinceManager.Instance.GetFirstStormTrainingProvincePlate(),
                     GameManager.DisasterType.Tornado => ProvinceManager.Instance.GetFirstTornadoTrainingProvincePlate(),
@@ -308,6 +314,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             GameManager.DisasterType.Wildfire => "Orman Yangını Tahliye Tatbikatı",
             GameManager.DisasterType.Storm => "Fırtına Güvenli Barınma Tatbikatı",
             GameManager.DisasterType.Tornado => "Hortum Güvenli Alan ve Tahliye Tatbikatı",
+            GameManager.DisasterType.Avalanche => "Çığ Güvenli Alana Geçiş ve Güvenli İhbar Tatbikatı",
             _ => "Deprem Senaryosu"
         };
         scenario = new GameObject(scenarioName).AddComponent<PrototypeScenario>();
@@ -321,6 +328,8 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             BuildStormWorld();
         else if (worldDisasterType == GameManager.DisasterType.Tornado)
             BuildTornadoWorld();
+        else if (worldDisasterType == GameManager.DisasterType.Avalanche)
+            BuildAvalancheWorld();
         else
             BuildWorld();
 
@@ -389,6 +398,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             GameManager.DisasterType.Wildfire => new Vector3(0f, 0f, 13f),
             GameManager.DisasterType.Storm => new Vector3(0f, 0f, -7.5f),
             GameManager.DisasterType.Tornado => new Vector3(-8f, 0f, 1.6f),
+            GameManager.DisasterType.Avalanche => new Vector3(-12f, 0f, 2.5f),
             _ => new Vector3(-0.4f, 0f, -2.3f)
         };
         float playerYaw = worldDisasterType switch
@@ -398,6 +408,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             GameManager.DisasterType.Wildfire => 180f,
             GameManager.DisasterType.Storm => 0f,
             GameManager.DisasterType.Tornado => 180f,
+            GameManager.DisasterType.Avalanche => 0f,
             _ => 255f
         };
         player.Initialize(scenario, playerSpawn, playerYaw);
@@ -418,6 +429,8 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             scenario.ConfigureTornado(new Vector3(-8f, 0f, -7.25f));
             scenario.ConfigureTornadoHazard(new Vector3(8f, 0f, 1f));
         }
+        else if (worldDisasterType == GameManager.DisasterType.Avalanche)
+            scenario.ConfigureAvalanche(avalancheSafePosition);
         player.SetControlsEnabled(false);
 
         ui = new GameObject("Arayüz Yöneticisi").AddComponent<PrototypeUI>();
@@ -582,6 +595,9 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                     break;
                 case GameManager.DisasterType.Tornado:
                     BuildTornadoWorld();
+                    break;
+                case GameManager.DisasterType.Avalanche:
+                    BuildAvalancheWorld();
                     break;
                 default:
                     BuildWorld();
@@ -868,6 +884,622 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         BuildLandslideDebris(soil, clay, shale, stone, stoneLight, wetMud, freshMud);
         CreateLandslideDust();
         BuildInvisibleMapBoundary("Heyelan", new Vector3(0f, 0f, 2f), 52f, 54f);
+    }
+
+    private void BuildAvalancheWorld()
+    {
+        scenario?.ClearAvalancheEvidenceTasks();
+        avalancheSafePosition = new Vector3(11f, 0f, 7f);
+        avalancheSnowPiles.Clear();
+        RenderSettings.fog = true;
+        RenderSettings.fogColor = new Color32(190, 207, 218, 255);
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogDensity = 0.0032f;
+        RenderSettings.ambientSkyColor = new Color32(184, 207, 225, 255);
+        RenderSettings.ambientEquatorColor = new Color32(142, 159, 171, 255);
+        RenderSettings.ambientGroundColor = new Color32(89, 101, 111, 255);
+        RenderSettings.ambientIntensity = 1.05f;
+
+        Material snow = MakeMaterial("Çığ Sıkışmış Kar", new Color32(220, 232, 239, 255));
+        Material snowBright = MakeMaterial("Çığ Taze Kar", new Color32(245, 249, 250, 255));
+        Material snowShadow = MakeMaterial("Çığ Mavi Gölge Kar", new Color32(176, 199, 213, 255));
+        Material snowCrack = MakeMaterial("Çığ Taze Çatlak İçi", new Color32(64, 83, 96, 255));
+        Material rock = MakeMaterial("Çığ Yamaç Kayası", new Color32(91, 105, 114, 255));
+        Material rockLight = MakeMaterial("Çığ Açık Kayalık", new Color32(126, 137, 144, 255));
+        Material pine = MakeMaterial("Karlı Dağ Çamı", new Color32(34, 69, 65, 255));
+        Material pineLight = MakeMaterial("Dağ Çamı Aydınlık İğne", new Color32(53, 92, 83, 255));
+        Material pineSnow = MakeMaterial("Çam Dalındaki Kar", new Color32(207, 223, 229, 255));
+        Material trunk = MakeMaterial("Dağ Çamı Gövdesi", new Color32(82, 66, 54, 255));
+        Material road = MakeMaterial("Karlı Dağ Yolu", new Color32(109, 123, 130, 255));
+        Material roadEdge = MakeMaterial("Dağ Yolu Kar Kenarı", new Color32(227, 237, 240, 255));
+        Material timber = MakeMaterial("Dağ Evi Ahşabı", new Color32(103, 76, 55, 255));
+        Material wall = MakeMaterial("Dağ Evi Taş Duvarı", new Color32(160, 171, 173, 255));
+        Material roof = MakeMaterial("Dağ Evi Koyu Çatısı", new Color32(58, 72, 80, 255));
+        Material glass = MakeMaterial("Dağ Evi Pencere Camı", new Color32(71, 107, 123, 255));
+        Material warning = MakeMaterial("Çığ Uyarı Levhası", new Color32(193, 54, 42, 255));
+        Material phone = MakeMaterial("Çığ Acil Telefonu", new Color32(37, 60, 66, 255));
+        Material beacon = MakeMaterial("Çığ Sığınağı Yeşil Işığı", new Color32(63, 207, 154, 255));
+
+        CreateBox("Karla Kaplı Dağ Eteği", new Vector3(0f, -0.32f, 4f), new Vector3(58f, 0.64f, 58f), snow);
+        BuildAvalancheMountain(rock, rockLight, snow, snowBright, snowShadow);
+        BuildAvalancheRoad(road, roadEdge);
+        BuildAvalancheForest(trunk, pine, pineLight, pineSnow, snow, rock, rockLight);
+        BuildAvalancheCabin(wall, timber, roof, glass, beacon);
+
+        CreateAvalancheSign("Çığ Tehlikesi Uyarı Levhası",
+            new Vector3(-12f, 0f, 10f), warning, "ÇIĞ\nTEHLİKESİ");
+        BuildAvalancheEvidence(snowCrack, snowBright, snow, snowShadow);
+
+        CreateBox("Dağ Evi Acil Telefon Sehpası", new Vector3(12.9f, 0.7f, 5.1f),
+            new Vector3(0.5f, 1.3f, 0.38f), timber);
+        GameObject emergencyPhone = CreateBox("Çığ Sonrası 112 Acil Telefonu", new Vector3(12.9f, 1.48f, 5.1f),
+            new Vector3(0.5f, 0.38f, 0.22f), phone);
+        CreateChildBox(emergencyPhone.transform, "Telefon Ekranı", new Vector3(0f, 0.015f, 0.52f),
+            new Vector3(0.28f, 0.18f, 0.035f), beacon);
+        PrototypeInteractable callTask = emergencyPhone.AddComponent<PrototypeInteractable>();
+        callTask.Configure(PrototypeAction.CallForAvalancheHelp, "Güvenli yerden 112'yi ara");
+        scenario.SetAvalancheAfterTask(callTask);
+
+        BuildAvalancheMovingSnow(snowBright, snowShadow);
+        CreateAvalancheSnowDust(snowBright);
+        BuildAvalancheSnowPiles(snow, snowBright, snowShadow);
+        BuildInvisibleMapBoundary("Çığ", new Vector3(0f, 0f, 3f), 58f, 58f);
+    }
+
+    private void BuildAvalancheMountain(Material rock, Material rockLight, Material snow,
+        Material snowBright, Material snowShadow)
+    {
+        const int columns = 40;
+        const int rows = 28;
+        const float minX = -22f;
+        const float maxX = 22f;
+        const float rearZ = -22f;
+        const float toeZ = -1.5f;
+        Vector3[] vertices = new Vector3[(columns + 1) * (rows + 1)];
+        Vector2[] uv = new Vector2[vertices.Length];
+        List<int>[] triangles = { new List<int>(), new List<int>(), new List<int>(), new List<int>() };
+        for (int zIndex = 0; zIndex <= rows; zIndex++)
+        {
+            float z = Mathf.Lerp(rearZ, toeZ, zIndex / (float)rows);
+            for (int xIndex = 0; xIndex <= columns; xIndex++)
+            {
+                float x = Mathf.Lerp(minX, maxX, xIndex / (float)columns);
+                int index = zIndex * (columns + 1) + xIndex;
+                vertices[index] = new Vector3(x, AvalancheSlopeHeight(x, z), z);
+                uv[index] = new Vector2(xIndex / (float)columns * 8f, zIndex / (float)rows * 6f);
+            }
+        }
+
+        for (int zIndex = 0; zIndex < rows; zIndex++)
+        {
+            for (int xIndex = 0; xIndex < columns; xIndex++)
+            {
+                int a = zIndex * (columns + 1) + xIndex;
+                int b = a + columns + 1;
+                float x = Mathf.Lerp(minX, maxX, (xIndex + 0.5f) / columns);
+                float z = Mathf.Lerp(rearZ, toeZ, (zIndex + 0.5f) / rows);
+                float snowCover = Mathf.PerlinNoise((x + 44f) * 0.19f, (z + 31f) * 0.16f);
+                int surface = z < -6.5f && snowCover > 0.30f ? (snowCover > 0.63f ? 2 : 1)
+                    : (snowCover > 0.84f ? 3 : 0);
+                List<int> target = triangles[surface];
+                target.Add(a); target.Add(b); target.Add(a + 1);
+                target.Add(a + 1); target.Add(b); target.Add(b + 1);
+            }
+        }
+
+        Mesh mesh = new Mesh { name = "Düzensiz Karla Kaplı Dağ Yamacı" };
+        mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+        mesh.vertices = vertices;
+        mesh.uv = uv;
+        mesh.subMeshCount = triangles.Length;
+        for (int i = 0; i < triangles.Length; i++)
+            mesh.SetTriangles(triangles[i], i, false);
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        GameObject mountain = new GameObject("Karlı ve Kayalık Çığ Yamacı");
+        mountain.AddComponent<MeshFilter>().sharedMesh = mesh;
+        mountain.AddComponent<MeshRenderer>().sharedMaterials = new[] { rock, snow, snowShadow, rockLight };
+        mountain.AddComponent<MeshCollider>().sharedMesh = mesh;
+    }
+
+    private float AvalancheSlopeHeight(float x, float z)
+    {
+        float rise = Mathf.Clamp01(Mathf.InverseLerp(-1.5f, -22f, z));
+        float ridge = Mathf.Sin(x * 0.21f + z * 0.12f) * 0.72f
+            + Mathf.Sin(x * 0.39f - z * 0.17f) * 0.28f
+            + (Mathf.PerlinNoise((x + 29f) * 0.13f, (z + 27f) * 0.11f) - 0.5f) * 1.35f;
+        return Mathf.Max(0.28f, 0.25f + rise * (13.8f + ridge));
+    }
+
+    private void BuildAvalancheRoad(Material road, Material snowEdge)
+    {
+        Vector3[] points =
+        {
+            new Vector3(-14f, 0.035f, 10.4f), new Vector3(-8f, 0.035f, 10.1f),
+            new Vector3(-2f, 0.035f, 8.2f), new Vector3(4.5f, 0.035f, 7.4f),
+            new Vector3(10.5f, 0.035f, 10.2f)
+        };
+        // End the path before the cabin footprint so the outdoor road and its snow edging
+        // cannot show through or overlap the cabin's indoor floor.
+        for (int i = 0; i < points.Length - 2; i++)
+        {
+            Vector3 delta = points[i + 1] - points[i];
+            Vector3 center = (points[i] + points[i + 1]) * 0.5f;
+            GameObject roadSegment = CreateBox("Dağ Evi Karayolu - Bölüm " + (i + 1), center,
+                new Vector3(3.1f, 0.12f, delta.magnitude + 0.14f), road);
+            roadSegment.transform.rotation = Quaternion.LookRotation(delta.normalized, Vector3.up);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector3 edgeOffset = Quaternion.LookRotation(delta.normalized, Vector3.up) * Vector3.right * side * 1.62f;
+                GameObject edge = CreateBox("Yol Kenarı Kar Sırtı", center + edgeOffset + Vector3.up * 0.045f,
+                    new Vector3(0.18f, 0.16f, delta.magnitude), snowEdge);
+                edge.transform.rotation = roadSegment.transform.rotation;
+            }
+        }
+
+    }
+
+    private void BuildAvalancheForest(Material trunk, Material pine, Material pineLight,
+        Material pineSnow, Material snow, Material rock, Material rockLight)
+    {
+        avalancheConeMesh = CreateAvalancheConeMesh("Çığ Dağ Çamı Düşük Poligon Konisi");
+        for (int i = 0; i < 28; i++)
+        {
+            float x = -20f + ((i * 13.71f) % 40f);
+            float z = -19f + ((i * 7.13f) % 16f);
+            if (Mathf.Abs(x) < 5f && z < -7f)
+                continue;
+            CreateAvalanchePine(new Vector3(x, AvalancheSlopeHeight(x, z), z), 4.3f + (i % 5) * 0.43f,
+                i, trunk, i % 3 == 0 ? pineLight : pine, pineSnow);
+        }
+
+        for (int i = 0; i < 12; i++)
+        {
+            float x = -20f + ((i * 9.17f) % 40f);
+            float z = -0.2f + ((i * 2.73f) % 12f);
+            if (Mathf.Abs(x) < 3.5f || (Mathf.Abs(x - avalancheSafePosition.x) < 4.6f && z > 3f))
+                continue;
+            CreateAvalanchePine(new Vector3(x, 0f, z), 3.6f + (i % 4) * 0.35f,
+                100 + i, trunk, pine, pineSnow);
+        }
+
+        for (int i = 0; i < 18; i++)
+        {
+            float x = -20f + ((i * 5.37f) % 40f);
+            float z = -20f + ((i * 3.91f) % 16f);
+            Vector3 scale = new Vector3(0.8f + (i % 4) * 0.48f, 0.5f + (i % 3) * 0.36f, 0.75f + (i % 5) * 0.31f);
+            GameObject outcrop = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            outcrop.name = "Kar Altındaki Dağ Kayası " + i;
+            outcrop.transform.position = new Vector3(x, AvalancheSlopeHeight(x, z) + scale.y * 0.18f, z);
+            outcrop.transform.rotation = Quaternion.Euler(i * 7f, i * 23f, i * 11f);
+            outcrop.transform.localScale = scale;
+            outcrop.GetComponent<Renderer>().sharedMaterial = i % 3 == 0 ? rockLight : rock;
+            Collider collider = outcrop.GetComponent<Collider>();
+            if (collider != null) collider.enabled = false;
+        }
+    }
+
+    private void CreateAvalanchePine(Vector3 position, float height, int variation,
+        Material trunkMaterial, Material foliage, Material snow)
+    {
+        GameObject tree = new GameObject("Karlı Dağ Çamı " + variation);
+        tree.transform.position = position;
+        tree.transform.rotation = Quaternion.Euler(0f, variation * 31f, 0f);
+        GameObject stem = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        stem.name = "Çam Gövdesi";
+        stem.transform.SetParent(tree.transform, false);
+        stem.transform.localPosition = new Vector3(0f, height * 0.32f, 0f);
+        stem.transform.localScale = new Vector3(0.17f, height * 0.32f, 0.17f);
+        stem.GetComponent<Renderer>().sharedMaterial = trunkMaterial;
+        stem.GetComponent<Collider>().enabled = false;
+
+        float[] levels = { 0.22f, 0.39f, 0.56f, 0.73f };
+        for (int level = 0; level < levels.Length; level++)
+        {
+            GameObject bough = new GameObject("Çam Dalı Katmanı " + level);
+            bough.transform.SetParent(tree.transform, false);
+            bough.transform.localPosition = new Vector3(0f, height * levels[level], 0f);
+            bough.transform.localScale = new Vector3(height * (0.18f - level * 0.022f), height * 0.34f, height * (0.18f - level * 0.022f));
+            bough.AddComponent<MeshFilter>().sharedMesh = avalancheConeMesh;
+            bough.AddComponent<MeshRenderer>().sharedMaterial = foliage;
+            GameObject cap = new GameObject("Dal Üstündeki Kar");
+            cap.transform.SetParent(tree.transform, false);
+            cap.transform.localPosition = new Vector3(0f, height * (levels[level] + 0.25f), 0f);
+            cap.transform.localScale = new Vector3(height * (0.115f - level * 0.012f), height * 0.12f, height * (0.115f - level * 0.012f));
+            cap.AddComponent<MeshFilter>().sharedMesh = avalancheConeMesh;
+            cap.AddComponent<MeshRenderer>().sharedMaterial = snow;
+        }
+    }
+
+    private Mesh CreateAvalancheConeMesh(string meshName)
+    {
+        const int sides = 8;
+        Vector3[] vertices = new Vector3[sides + 1];
+        int[] triangles = new int[sides * 3];
+        for (int i = 0; i < sides; i++)
+        {
+            float angle = i * Mathf.PI * 2f / sides;
+            vertices[i] = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+            triangles[i * 3] = i;
+            triangles[i * 3 + 1] = sides;
+            triangles[i * 3 + 2] = (i + 1) % sides;
+        }
+        vertices[sides] = Vector3.up;
+        Mesh mesh = new Mesh { name = meshName };
+        mesh.vertices = vertices;
+        mesh.triangles = triangles;
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
+    }
+
+    private void BuildAvalancheCabin(Material wall, Material timber, Material roof, Material glass, Material beacon)
+    {
+        Vector3 center = avalancheSafePosition;
+        CreateBox("Dağ Evi Güvenli Alan Döşemesi", center + Vector3.up * 0.1f, new Vector3(7.7f, 0.18f, 5.7f), timber);
+        CreateBox("Dağ Evi Kapı Eşiği", center + new Vector3(0f, 0.095f, 2.88f),
+            new Vector3(1.68f, 0.19f, 0.26f), wall);
+        CreateBox("Dağ Evi Arka Duvarı", center + new Vector3(0f, 1.55f, -3.05f), new Vector3(8.2f, 3.1f, 0.32f), wall);
+        CreateBox("Dağ Evi Sol Duvarı", center + new Vector3(-4.05f, 1.55f, 0f), new Vector3(0.32f, 3.1f, 6.3f), timber);
+        CreateBox("Dağ Evi Sağ Duvarı", center + new Vector3(4.05f, 1.55f, 0f), new Vector3(0.32f, 3.1f, 6.3f), timber);
+        CreateBox("Dağ Evi Ön Duvarı Sol", center + new Vector3(-2.475f, 1.55f, 3.05f), new Vector3(3.25f, 3.1f, 0.32f), wall);
+        CreateBox("Dağ Evi Ön Duvarı Sağ", center + new Vector3(2.475f, 1.55f, 3.05f), new Vector3(3.25f, 3.1f, 0.32f), wall);
+        CreateBox("Dağ Evi Kapı Üstü", center + new Vector3(0f, 2.82f, 3.05f), new Vector3(1.8f, 0.56f, 0.32f), timber);
+        Material doorBoardA = MakeMaterial("Dağ Evi Kapı Tahtası Açık", new Color32(127, 88, 56, 255));
+        Material doorBoardB = MakeMaterial("Dağ Evi Kapı Tahtası Koyu", new Color32(105, 71, 47, 255));
+        Material doorMetal = MakeMaterial("Dağ Evi Kapı Kolu Metali", new Color32(155, 133, 91, 255));
+        GameObject doorRoot = new GameObject("Dağ Evi Tek Kanatlı Açılır Kapı");
+        doorRoot.transform.position = center + new Vector3(0f, 0f, 3.05f);
+        Transform doorPivot = new GameObject("Kapı Sol Menteşesi").transform;
+        doorPivot.SetParent(doorRoot.transform, false);
+        doorPivot.localPosition = new Vector3(-0.82f, 0f, 0f);
+        GameObject door = CreateChildBox(doorPivot, "Tek Ahşap Kapı Kanadı",
+            new Vector3(0.81f, 1.25f, 0f), new Vector3(1.62f, 2.5f, 0.14f), timber);
+        for (int board = 0; board < 4; board++)
+        {
+            float x = 0.20f + board * 0.40f;
+            GameObject plank = CreateChildBox(doorPivot, "Dikey Ahşap Kaplama " + (board + 1),
+                new Vector3(x, 1.25f, 0.078f), new Vector3(0.37f, 2.27f, 0.018f),
+                board % 2 == 0 ? doorBoardA : doorBoardB);
+            Collider plankCollider = plank.GetComponent<Collider>();
+            if (plankCollider != null) plankCollider.enabled = false;
+        }
+        GameObject topRail = CreateChildBox(doorPivot, "Kapı Üst Kuşağı", new Vector3(0.81f, 2.36f, 0.09f),
+            new Vector3(1.48f, 0.12f, 0.035f), timber);
+        GameObject bottomRail = CreateChildBox(doorPivot, "Kapı Alt Kuşağı", new Vector3(0.81f, 0.14f, 0.09f),
+            new Vector3(1.48f, 0.12f, 0.035f), timber);
+        GameObject hingeRail = CreateChildBox(doorPivot, "Menteşe Kenarı Kuşağı", new Vector3(0.10f, 1.25f, 0.09f),
+            new Vector3(0.12f, 2.38f, 0.035f), timber);
+        GameObject latchRail = CreateChildBox(doorPivot, "Kilit Kenarı Kuşağı", new Vector3(1.52f, 1.25f, 0.09f),
+            new Vector3(0.12f, 2.38f, 0.035f), timber);
+        Collider[] trimColliders =
+        {
+            topRail.GetComponent<Collider>(), bottomRail.GetComponent<Collider>(),
+            hingeRail.GetComponent<Collider>(), latchRail.GetComponent<Collider>()
+        };
+        for (int i = 0; i < trimColliders.Length; i++)
+            if (trimColliders[i] != null) trimColliders[i].enabled = false;
+        GameObject handlePlate = CreateChildBox(doorPivot, "Kapı Kolu Tabanı", new Vector3(1.35f, 1.17f, 0.105f),
+            new Vector3(0.12f, 0.22f, 0.025f), doorMetal);
+        Collider handlePlateCollider = handlePlate.GetComponent<Collider>();
+        if (handlePlateCollider != null) handlePlateCollider.enabled = false;
+        GameObject handle = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        handle.name = "Pirinç Kapı Kolu";
+        handle.transform.SetParent(doorPivot, false);
+        handle.transform.localPosition = new Vector3(1.35f, 1.17f, 0.15f);
+        handle.transform.localScale = Vector3.one * 0.09f;
+        handle.GetComponent<Renderer>().sharedMaterial = doorMetal;
+        Collider handleCollider = handle.GetComponent<Collider>();
+        if (handleCollider != null) handleCollider.enabled = false;
+        PrototypeInteractable doorInteraction = doorRoot.AddComponent<PrototypeInteractable>();
+        doorInteraction.ConfigureAvalancheDoor(
+            new[] { doorPivot },
+            new[] { door.GetComponent<Collider>() }, false);
+        scenario.SetAvalancheCabinDoor(doorInteraction);
+        CreateBox("Dağ Evi Kar Tutucu Çatı", center + new Vector3(0f, 3.22f, 0f), new Vector3(8.9f, 0.42f, 6.9f), roof);
+        for (int i = 0; i < 4; i++)
+        {
+            float x = -2.7f + i * 1.8f;
+            CreateBox("Dağ Evi İç Kiriş " + i, center + new Vector3(x, 2.95f, 0f), new Vector3(0.12f, 0.22f, 6.0f), timber);
+        }
+        GameObject safeAreaMarker = CreateBox("Dağ Evi Güvenli Alan Işığı", center + new Vector3(0f, 2.15f, -0.05f),
+            new Vector3(0.22f, 0.22f, 0.22f), beacon);
+        Renderer[] markerRenderers = safeAreaMarker.GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < markerRenderers.Length; i++)
+            markerRenderers[i].enabled = false;
+        CreateBox("Dağ Evi Yan Pencere", center + new Vector3(4.0f, 1.95f, -1.0f),
+            new Vector3(0.04f, 0.85f, 1.15f), glass);
+    }
+
+    private void CreateAvalancheSign(string name, Vector3 position, Material boardMaterial, string text)
+    {
+        GameObject sign = new GameObject(name);
+        sign.transform.position = position;
+        CreateChildBox(sign.transform, "Levha Direği", new Vector3(0f, 0.9f, 0f),
+            new Vector3(0.12f, 1.8f, 0.12f), MakeMaterial("Çığ Levha Direği", new Color32(82, 69, 55, 255)));
+        GameObject board = CreateChildBox(sign.transform, "Uyarı Levhası", new Vector3(0f, 1.88f, 0.06f),
+            new Vector3(2.15f, 1.22f, 0.14f), boardMaterial);
+        if (board != null)
+        {
+            GameObject labelObject = new GameObject("Levha Yazısı");
+            labelObject.transform.SetParent(sign.transform, false);
+            labelObject.transform.localPosition = new Vector3(0f, 1.88f, 0.145f);
+            // Keep the label on the board's +Z/front face. Its depth-tested material
+            // lets the board and any nearer geometry hide the text from behind.
+            try
+            {
+                TextMesh label = labelObject.AddComponent<TextMesh>();
+                Font signFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                if (signFont == null)
+                    signFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+
+                if (label == null || signFont == null)
+                {
+                    labelObject.SetActive(false);
+                }
+                else
+                {
+                    label.font = signFont;
+                    label.text = text;
+                    label.fontSize = 32;
+                    label.characterSize = 0.095f;
+                    label.anchor = TextAnchor.MiddleCenter;
+                    label.alignment = TextAlignment.Center;
+                    label.color = Color.white;
+
+                    Material template = Resources.Load<Material>("AvalancheSignTextDepth");
+                    if (template == null)
+                        throw new System.InvalidOperationException("AvalancheSignTextDepth materyali bulunamadı.");
+
+                    const string materialCacheKey = "Çığ Levhası Yazısı - Derinlik Testli Ön Yüz";
+                    if (!materials.TryGetValue(materialCacheKey, out Material signTextMaterial))
+                    {
+                        signTextMaterial = new Material(template);
+                        signTextMaterial.name = materialCacheKey;
+                        materials.Add(materialCacheKey, signTextMaterial);
+                    }
+
+                    Texture fontAtlas = signFont.material != null ? signFont.material.mainTexture : null;
+                    if (fontAtlas == null)
+                        throw new System.InvalidOperationException("Çığ levhası yazı font atlası bulunamadı.");
+
+                    signTextMaterial.SetTexture("_MainTex", fontAtlas);
+                    signTextMaterial.SetColor("_Color", Color.white);
+                    MeshRenderer textRenderer = labelObject.GetComponent<MeshRenderer>();
+                    if (textRenderer == null)
+                        throw new System.InvalidOperationException("Çığ levhası 3B yazı renderer'ı oluşturulamadı.");
+                    textRenderer.sharedMaterial = signTextMaterial;
+                }
+            }
+            catch (System.Exception exception)
+            {
+                labelObject.SetActive(false);
+                Debug.LogWarning("Çığ levhası yazısı oluşturulamadı; senaryo kurulumu sürdürülecek. " + exception.Message);
+            }
+        }
+    }
+
+    private void BuildAvalancheEvidence(Material crackMaterial, Material snowBright, Material snow, Material snowShadow)
+    {
+        GameObject crackRoot = CreateAvalancheEvidenceRoot("Taze Kar Çatlağı", new Vector3(-18f, 0f, 5f),
+            new Vector3(4.2f, 1.25f, 2.8f),
+            "Çatlağa nişan alıp E veya sol tıkı 2,2 sn basılı tut");
+        Vector3[] crackPositions =
+        {
+            new Vector3(-1.15f, 0.035f, -0.34f), new Vector3(-0.62f, 0.038f, -0.12f),
+            new Vector3(-0.05f, 0.04f, 0.05f), new Vector3(0.55f, 0.038f, 0.27f),
+            new Vector3(1.1f, 0.035f, 0.48f), new Vector3(-0.26f, 0.04f, 0.34f),
+            new Vector3(0.75f, 0.04f, -0.06f)
+        };
+        Vector3[] crackScales =
+        {
+            new Vector3(0.72f, 0.05f, 0.095f), new Vector3(0.67f, 0.05f, 0.085f),
+            new Vector3(0.72f, 0.05f, 0.09f), new Vector3(0.68f, 0.05f, 0.085f),
+            new Vector3(0.66f, 0.05f, 0.09f), new Vector3(0.48f, 0.045f, 0.07f),
+            new Vector3(0.42f, 0.045f, 0.065f)
+        };
+        float[] crackAngles = { 22f, -16f, 20f, -17f, 18f, -55f, 58f };
+        for (int i = 0; i < crackPositions.Length; i++)
+        {
+            GameObject fissure = CreateAvalancheEvidenceBox(crackRoot.transform, "Düzensiz Çatlak Parçası " + i,
+                crackPositions[i], crackScales[i], crackMaterial, crackAngles[i]);
+            fissure.transform.localRotation *= Quaternion.Euler(0f, 0f, (i % 2 == 0 ? 1f : -1f) * 7f);
+        }
+        CreateAvalancheEvidenceBox(crackRoot.transform, "Çatlak Kenarı Kar Parçası 1",
+            new Vector3(-0.88f, 0.11f, -0.59f), new Vector3(0.46f, 0.14f, 0.3f), snowBright, -18f);
+        CreateAvalancheEvidenceBox(crackRoot.transform, "Çatlak Kenarı Kar Parçası 2",
+            new Vector3(0.18f, 0.12f, 0.57f), new Vector3(0.42f, 0.16f, 0.28f), snow, 24f);
+        CreateAvalancheEvidenceBox(crackRoot.transform, "Çatlak Kenarı Kar Parçası 3",
+            new Vector3(0.91f, 0.09f, 0.07f), new Vector3(0.34f, 0.12f, 0.26f), snowBright, -34f);
+
+        GameObject slabRoot = CreateAvalancheEvidenceRoot("Rüzgârın Yığdığı Kar Tabakası",
+            new Vector3(-3.5f, 0f, 2.8f), new Vector3(4.2f, 1.5f, 3.2f),
+            "Kar tabakasına nişan alıp E veya sol tıkı 2,2 sn basılı tut");
+        CreateAvalancheWindSlab(slabRoot.transform, snowBright);
+        CreateAvalancheEvidenceBox(slabRoot.transform, "Rüzgâr Birikintisinin Mavi Alt Gölgesi",
+            new Vector3(0f, 0.06f, -0.92f), new Vector3(2.75f, 0.075f, 0.1f), snowShadow, 8f);
+        for (int i = 0; i < 3; i++)
+        {
+            float z = 0.12f + i * 0.22f;
+            float y = 0.73f - i * 0.115f;
+            CreateAvalancheEvidenceBox(slabRoot.transform, "Rüzgârın Oluşturduğu İnce Kar İzi " + i,
+                new Vector3(-0.04f + i * 0.12f, y, z),
+                new Vector3(1.3f - i * 0.12f, 0.025f, 0.045f), snow, 8f);
+        }
+    }
+
+    private void CreateAvalancheWindSlab(Transform parent, Material material)
+    {
+        const int columns = 7;
+        const int rows = 9;
+        Vector3[] vertices = new Vector3[columns * rows];
+        int[] triangles = new int[(columns - 1) * (rows - 1) * 6];
+        for (int row = 0; row < rows; row++)
+        {
+            float z01 = row / (float)(rows - 1);
+            float z = Mathf.Lerp(-1.25f, 1.25f, z01);
+            float rise = z01 < 0.52f
+                ? Mathf.SmoothStep(0.04f, 0.76f, z01 / 0.52f)
+                : Mathf.Lerp(0.76f, 0.17f, (z01 - 0.52f) / 0.48f);
+            for (int column = 0; column < columns; column++)
+            {
+                float x01 = column / (float)(columns - 1);
+                float x = Mathf.Lerp(-1.55f, 1.55f, x01);
+                float lateral = 0.84f + 0.16f * Mathf.Sin(x01 * Mathf.PI);
+                float ripple = (Mathf.Sin((x + 1.9f) * 2.1f + z * 1.4f) * 0.035f);
+                float edgeFalloff = Mathf.Lerp(0.28f, 1f, Mathf.Sin(x01 * Mathf.PI));
+                vertices[row * columns + column] = new Vector3(x, 0.025f + rise * lateral * edgeFalloff + ripple, z);
+            }
+        }
+
+        int index = 0;
+        for (int row = 0; row < rows - 1; row++)
+        for (int column = 0; column < columns - 1; column++)
+        {
+            int lowerLeft = row * columns + column;
+            int lowerRight = lowerLeft + 1;
+            int upperLeft = lowerLeft + columns;
+            int upperRight = upperLeft + 1;
+            triangles[index++] = lowerLeft;
+            triangles[index++] = upperLeft;
+            triangles[index++] = lowerRight;
+            triangles[index++] = lowerRight;
+            triangles[index++] = upperLeft;
+            triangles[index++] = upperRight;
+        }
+
+        Mesh mesh = new Mesh { name = "Rüzgârla Birikmiş Asimetrik Kar Tabakası" };
+        mesh.vertices = vertices;
+        mesh.triangles = triangles;
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        GameObject slab = new GameObject("Tek Parça Rüzgârla Birikmiş Kar Tabakası");
+        slab.transform.SetParent(parent, false);
+        slab.AddComponent<MeshFilter>().sharedMesh = mesh;
+        slab.AddComponent<MeshRenderer>().sharedMaterial = material;
+    }
+
+    private GameObject CreateAvalancheEvidenceRoot(string objectName, Vector3 position, Vector3 triggerSize,
+        string actionName)
+    {
+        GameObject root = new GameObject(objectName);
+        root.transform.position = position;
+        BoxCollider trigger = root.AddComponent<BoxCollider>();
+        trigger.center = new Vector3(0f, 0.58f, 0f);
+        trigger.size = triggerSize;
+        trigger.isTrigger = true;
+        PrototypeInteractable evidence = root.AddComponent<PrototypeInteractable>();
+        evidence.Configure(PrototypeAction.InspectAvalancheWarnings, actionName);
+        scenario.AddAvalancheEvidenceTask(evidence);
+        return root;
+    }
+
+    private GameObject CreateAvalancheEvidenceBox(Transform parent, string objectName, Vector3 localPosition,
+        Vector3 localScale, Material material, float yaw)
+    {
+        GameObject piece = CreateChildBox(parent, objectName, localPosition, localScale, material);
+        piece.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+        Collider pieceCollider = piece.GetComponent<Collider>();
+        if (pieceCollider != null)
+            pieceCollider.enabled = false;
+        return piece;
+    }
+
+    private GameObject CreateAvalancheEvidenceMound(Transform parent, string objectName, Vector3 localPosition,
+        Vector3 localScale, Material material, float yaw)
+    {
+        GameObject mound = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        mound.name = objectName;
+        mound.transform.SetParent(parent, false);
+        mound.transform.localPosition = localPosition;
+        mound.transform.localScale = localScale;
+        mound.transform.localRotation = Quaternion.Euler(0f, yaw, -3f);
+        mound.GetComponent<Renderer>().sharedMaterial = material;
+        Collider moundCollider = mound.GetComponent<Collider>();
+        if (moundCollider != null)
+            moundCollider.enabled = false;
+        return mound;
+    }
+
+    private void BuildAvalancheMovingSnow(Material snow, Material shadow)
+    {
+        GameObject mass = new GameObject("İnen Çığ Kar Kütlesi");
+        avalancheSnowMass = mass.transform;
+        avalancheSnowMass.position = new Vector3(0f, 10.8f, -17f);
+        avalancheSnowMass.rotation = Quaternion.Euler(0f, -3f, 0f);
+        Vector3[] offsets =
+        {
+            new Vector3(-5.2f, 0f, 0f), new Vector3(-2.8f, 0.35f, -0.25f), new Vector3(0f, 0.15f, 0.15f),
+            new Vector3(2.9f, 0.4f, -0.18f), new Vector3(5.1f, 0.02f, 0.12f), new Vector3(-0.9f, 1.45f, -0.4f)
+        };
+        Vector3[] scales =
+        {
+            new Vector3(5.2f, 2.15f, 2.8f), new Vector3(4.6f, 2.8f, 2.35f), new Vector3(5.9f, 3.25f, 3.0f),
+            new Vector3(4.4f, 2.6f, 2.4f), new Vector3(4.8f, 2.0f, 2.4f), new Vector3(6.4f, 2.3f, 3.0f)
+        };
+        for (int i = 0; i < offsets.Length; i++)
+        {
+            GameObject lump = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            lump.name = "Çığdaki Düzensiz Kar Hacmi " + i;
+            lump.transform.SetParent(avalancheSnowMass, false);
+            lump.transform.localPosition = offsets[i];
+            lump.transform.localScale = scales[i];
+            lump.GetComponent<Renderer>().sharedMaterial = i % 3 == 0 ? shadow : snow;
+            lump.GetComponent<Collider>().enabled = false;
+        }
+        mass.SetActive(false);
+    }
+
+    private void CreateAvalancheSnowDust(Material snow)
+    {
+        GameObject effect = new GameObject("Çığ Kar Tozu Bulutu");
+        avalancheSnowDust = effect.AddComponent<ParticleSystem>();
+        avalancheSnowDust.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        ParticleSystem.MainModule main = avalancheSnowDust.main;
+        main.loop = true;
+        main.playOnAwake = false;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(1.4f, 3.3f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(1.3f, 4.8f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.45f, 1.35f);
+        main.startColor = new ParticleSystem.MinMaxGradient(new Color32(230, 241, 246, 190));
+        main.gravityModifier = -0.08f;
+        main.maxParticles = 460;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        ParticleSystem.EmissionModule emission = avalancheSnowDust.emission;
+        emission.rateOverTime = 72f;
+        ParticleSystem.ShapeModule shape = avalancheSnowDust.shape;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.scale = new Vector3(15f, 1.4f, 2.6f);
+        ParticleSystemRenderer renderer = avalancheSnowDust.GetComponent<ParticleSystemRenderer>();
+        renderer.sharedMaterial = CreateAvalancheParticleMaterial(snow, new Color(0.88f, 0.95f, 0.98f, 0.72f));
+        renderer.renderMode = ParticleSystemRenderMode.Billboard;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
+    }
+
+    private void BuildAvalancheSnowPiles(Material snow, Material snowBright, Material shadow)
+    {
+        Vector3[] centers =
+        {
+            new Vector3(-6.8f, 0.4f, -2.6f), new Vector3(-3.1f, 0.55f, -2.3f),
+            new Vector3(1.4f, 0.48f, -1.8f), new Vector3(5.3f, 0.28f, -2.5f), new Vector3(-0.3f, 0.75f, 0.1f)
+        };
+        Vector3[] scales =
+        {
+            new Vector3(5.2f, 1.15f, 2.8f), new Vector3(4.6f, 1.7f, 3.1f),
+            new Vector3(5.6f, 1.35f, 3.3f), new Vector3(4.4f, 1.0f, 2.6f), new Vector3(4.8f, 1.9f, 3.5f)
+        };
+        for (int i = 0; i < centers.Length; i++)
+        {
+            GameObject pile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            pile.name = "Çığ Sonrası Biriken Kar Kütlesi " + (i + 1);
+            pile.transform.position = centers[i];
+            pile.transform.localScale = scales[i];
+            pile.GetComponent<Renderer>().sharedMaterial = i % 3 == 0 ? shadow : i % 2 == 0 ? snowBright : snow;
+            pile.GetComponent<Collider>().enabled = false;
+            pile.SetActive(false);
+            avalancheSnowPiles.Add(pile);
+        }
     }
 
     private void BuildWildfireWorld()
@@ -3264,6 +3896,76 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             wildfireFlameLayers[i].SetActive(i == 0);
     }
 
+    public void BeginAvalancheVisual()
+    {
+        PrototypeAudio.SetAvalancheRumble(true);
+        Vector3 start = new Vector3(0f, AvalancheSlopeHeight(0f, -17f) + 1.5f, -17f);
+        if (avalancheSnowMass != null)
+        {
+            avalancheSnowMass.position = start;
+            avalancheSnowMass.rotation = Quaternion.Euler(0f, -3f, 0f);
+            avalancheSnowMass.gameObject.SetActive(true);
+        }
+        if (avalancheSnowDust != null)
+        {
+            avalancheSnowDust.transform.position = start + new Vector3(0f, 0.2f, 1.4f);
+            avalancheSnowDust.transform.rotation = Quaternion.LookRotation(new Vector3(0.02f, -0.35f, 1f));
+            avalancheSnowDust.Play(true);
+        }
+        for (int i = 0; i < avalancheSnowPiles.Count; i++)
+            if (avalancheSnowPiles[i] != null)
+                avalancheSnowPiles[i].SetActive(false);
+    }
+
+    public void UpdateAvalancheVisual(float elapsed, float duration)
+    {
+        if (avalancheSnowMass == null)
+            return;
+        float progress = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / Mathf.Max(0.1f, duration)));
+        Vector3 start = new Vector3(0f, AvalancheSlopeHeight(0f, -17f) + 1.5f, -17f);
+        Vector3 end = new Vector3(1.1f, 1.9f, -1.2f);
+        avalancheSnowMass.position = Vector3.Lerp(start, end, progress);
+        avalancheSnowMass.rotation = Quaternion.Euler(0f, -3f + Mathf.Sin(elapsed * 0.85f) * 3.5f, Mathf.Sin(elapsed * 1.15f) * 1.6f);
+        if (avalancheSnowDust != null)
+        {
+            avalancheSnowDust.transform.position = avalancheSnowMass.position + new Vector3(0f, 0.4f, 1.5f);
+            avalancheSnowDust.transform.rotation = avalancheSnowMass.rotation;
+        }
+    }
+
+    public void EndAvalancheVisual()
+    {
+        PrototypeAudio.SetAvalancheRumble(false);
+        if (avalancheSnowMass != null)
+            avalancheSnowMass.gameObject.SetActive(false);
+        if (avalancheSnowDust != null)
+            avalancheSnowDust.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        for (int i = 0; i < avalancheSnowPiles.Count; i++)
+            if (avalancheSnowPiles[i] != null)
+                avalancheSnowPiles[i].SetActive(true);
+    }
+
+    private Material CreateAvalancheParticleMaterial(Material source, Color tint)
+    {
+        Shader shader = source != null ? source.shader : Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null)
+            shader = Shader.Find("Standard");
+        Material material = new Material(shader) { name = "Çığ Kar Tozu Şeffaf Materyali", color = tint };
+        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", tint);
+        if (material.HasProperty("_Color")) material.SetColor("_Color", tint);
+        material.SetOverrideTag("RenderType", "Transparent");
+        if (material.HasProperty("_Surface")) material.SetFloat("_Surface", 1f);
+        if (material.HasProperty("_Blend")) material.SetFloat("_Blend", 0f);
+        if (material.HasProperty("_SrcBlend")) material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        if (material.HasProperty("_DstBlend")) material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        if (material.HasProperty("_ZWrite")) material.SetInt("_ZWrite", 0);
+        material.DisableKeyword("_ALPHATEST_ON");
+        material.EnableKeyword("_ALPHABLEND_ON");
+        material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        material.renderQueue = 3000;
+        return material;
+    }
+
     public void UpdateWildfireVisual(float elapsed)
     {
         int activeLayers = Mathf.Clamp(Mathf.FloorToInt(elapsed / 4.8f) + 1, 1, wildfireFlameLayers.Count);
@@ -4984,7 +5686,9 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         GameManager.Instance?.StartScenario();
         ui.ShowHud();
         SetPlayerControls(true);
-        ShowNotice("Hazırlık görevlerini tamamla. E veya sol tıkla nesnelerle etkileş.");
+        ShowNotice(worldDisasterType == GameManager.DisasterType.Avalanche
+            ? "İki kar bulgusuna yaklaş; nişan alıp E veya sol tıkı 2,2 saniye basılı tutarak incele."
+            : "Hazırlık görevlerini tamamla. E veya sol tıkla nesnelerle etkileş.");
     }
 
     public void StartEarthquake()

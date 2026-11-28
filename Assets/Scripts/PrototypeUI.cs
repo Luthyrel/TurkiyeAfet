@@ -466,14 +466,18 @@ public sealed class PrototypeUI : MonoBehaviour
         bool wildfire = disaster == GameManager.DisasterType.Wildfire;
         bool storm = disaster == GameManager.DisasterType.Storm;
         bool tornado = disaster == GameManager.DisasterType.Tornado;
+        bool avalanche = disaster == GameManager.DisasterType.Avalanche;
         introProvinceLabel.text = selected.name + "  •  PLAKA " + selected.PlateLabel + "  /  EĞİTİM TATBİKATI";
-        introScenarioTitle.text = tornado ? "Hortum: hazırlık yap, iç odada korun ve güvenle yardım et"
+        introScenarioTitle.text = avalanche ? "Çığ: tehlikeli yamaçtan uzaklaş, kapalı güvenli alana geç"
+            : tornado ? "Hortum: hazırlık yap, iç odada korun ve güvenle yardım et"
             : flood ? "Sel ve taşkın: evden yüksek ve güvenli alana"
             : landslide ? "Heyelan: yamaçtan yana doğru güvenli alana"
             : wildfire ? "Orman yangını: dumanı bildir, güvenli alana tahliye ol"
             : storm ? "Fırtına: dışarıdaki eşyaları sabitle, sağlam yapıda korun"
             : selected.trainingScenarioTitle;
-        introScenarioInfo.text = tornado
+        introScenarioInfo.text = avalanche
+            ? "Levhaları görev olarak kullanma: yamaçtan uzak güvenli alanda taze kar çatlağını ve rüzgârın yığdığı kabarık kar tabakasını çevrede ara. Her bulguya yakından nişan alıp E veya sol tıkı 2,2 saniye basılı tutarak incele. Taze çatlaklar ve rüzgârla biriken kar, tabakaların kararsız olabileceğine işaret edebilir; yamaca çıkma ve bulguları kurcalama. İki ipucunu inceledikten sonra doğrudan dağ evine git, kapıyı aç ve içeri gir. Çığ hareket ederken içeride, pencerelerden ve dış duvarlardan uzakta kal. Olaydan sonra kar kütlesine veya yamaç altına yaklaşma; güvenli bir noktadan 112'ye konum ve olası kişileri bildir, kendi başına arama-kurtarma yapma ve ekiplerin talimatlarını bekle.\n\nBu, Erzurum için afet farkındalık tatbikatıdır; il için tehlike tahmini veya resmî risk sınıflaması değildir."
+            : tornado
             ? "Hortum uyarısı öncesinde ilk yardım setini ve acil çantayı pencerelerden uzak iç bölüme taşı; bahçe sandalyesi ve masasını eve al.\n\nHORTUM UYARISI – GÜVENLİ ALANA GEÇİN! Hortumun mahalle yolundan geçişini güvenli iç bölümde bekle; başını ve boynunu koru, resmî güvenli uyarısı gelene kadar çıkma.\n\nHortum sonrasında hasarlı yapılar ve kopmuş hatlar için güvenli mesafeden kontrol yap; 112'ye bilgi ver ve tehlikesiz biçimde yardım bekleyen kişiyi yönlendir.\n\nBu, il için tehlike tahmini değil; afet farkındalık tatbikatıdır."
             : flood
             ? "Taşkın uyarısını izle, değerli eşyaları ve ilaçları yukarı kaldır; su basma riski varsa elektriği güvenli biçimde kes.\nSu yükselirken araca binme veya akıntıya girme; evin üst katına ya da belirlenmiş yüksek alana çık.\nSu çekilmeden geri dönme; kirli suya ve elektrik hatlarına yaklaşma, resmî duyuruları takip et.\n\nBu, il için tehlike tahmini değil; afet farkındalık tatbikatıdır."
@@ -517,8 +521,9 @@ public sealed class PrototypeUI : MonoBehaviour
             bool landslide = disaster == GameManager.DisasterType.Landslide;
             bool wildfire = disaster == GameManager.DisasterType.Wildfire;
             bool storm = disaster == GameManager.DisasterType.Storm;
+            bool avalanche = disaster == GameManager.DisasterType.Avalanche;
             provinceHoverText.text = "ÖNİZLEME • " + province.name + " / " + province.PlateLabel
-                + " • AFET: " + (disaster == GameManager.DisasterType.Tornado ? "HORTUM" : flood ? "SEL / TAŞKIN" : landslide ? "HEYELAN" : wildfire ? "ORMAN YANGINI" : storm ? "FIRTINA" : "DEPREM");
+                + " • AFET: " + (avalanche ? "ÇIĞ" : disaster == GameManager.DisasterType.Tornado ? "HORTUM" : flood ? "SEL / TAŞKIN" : landslide ? "HEYELAN" : wildfire ? "ORMAN YANGINI" : storm ? "FIRTINA" : "DEPREM");
             DisplayProvinceInfo(plateCode, false);
         }
     }
@@ -547,16 +552,20 @@ public sealed class PrototypeUI : MonoBehaviour
         bool wildfire = disaster == GameManager.DisasterType.Wildfire;
         bool storm = disaster == GameManager.DisasterType.Storm;
         bool tornado = disaster == GameManager.DisasterType.Tornado;
+        bool avalanche = disaster == GameManager.DisasterType.Avalanche;
         provinceSelectedText.text = province.name + "  •  PLAKA " + province.PlateLabel;
         bool completed = ProvinceManager.Instance.IsScenarioCompleted(plateCode, disaster);
-        provinceScenarioText.text = "Afet türü: " + (tornado ? "Hortum" : flood ? "Sel ve taşkın" : landslide ? "Heyelan" : wildfire ? "Orman yangını" : storm ? "Fırtına" : "Deprem")
-            + "\n" + (tornado ? "Hortum: hazırlık yap, pencerelerden uzak iç bölüme sığın, hasarı bildir"
+        provinceScenarioText.text = "Afet türü: " + (avalanche ? "Çığ" : tornado ? "Hortum" : flood ? "Sel ve taşkın" : landslide ? "Heyelan" : wildfire ? "Orman yangını" : storm ? "Fırtına" : "Deprem")
+            + "\n" + (avalanche ? "Çığ: kar tehlikesi işaretlerini fark et, kapalı alana geç, 112'yi güvenli mesafeden ara"
+                : tornado ? "Hortum: hazırlık yap, pencerelerden uzak iç bölüme sığın, hasarı bildir"
                 : flood ? "Sel ve taşkın: güvenli tahliye"
                 : landslide ? "Heyelan: işaretleri fark et, akış hattından dik yönde uzaklaş"
                 : wildfire ? "Orman yangını: dumanı bildir, açık alana tahliye ol"
                 : storm ? "Fırtına: eşyaları sabitle, iç odada korun ve tehlikeyi bildir"
                 : province.trainingScenarioTitle)
-            + (completed ? "\n\n✓ Bu afet türü tamamlandı — ilgili iller gri; tekrar seçilebilir." : "\n\n" + (tornado
+            + (completed ? "\n\n✓ Bu afet türü tamamlandı — ilgili iller gri; tekrar seçilebilir." : "\n\n" + (avalanche
+                ? "Çığ farkındalık tatbikatı için Erzurum eğitim ili; resmî risk sınıflaması değildir."
+                : tornado
                 ? "Hortum farkındalık tatbikatı için Konya eğitim ili; resmî risk sınıflaması değildir."
                 : flood
                 ? "Taşkın tehlikesine ve geçmiş taşkın olaylarına göre seçilmiş eğitim ili."
