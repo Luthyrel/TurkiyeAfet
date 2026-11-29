@@ -5777,7 +5777,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         scenario.StartEarthquake();
     }
 
-    public void LoadEarthquakeOutdoorEnvironmentOnFirstDoorOpen()
+    public void LoadEarthquakeOutdoorEnvironmentOnFirstReveal()
     {
         if (worldDisasterType != GameManager.DisasterType.Earthquake || earthquakeOutdoorEnvironmentLoaded)
             return;
@@ -5801,7 +5801,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         if (earthquakeGeneratedOutdoorRoot != null)
             earthquakeGeneratedOutdoorRoot.SetActive(true);
         earthquakeOutdoorEnvironmentLoaded = true;
-        Debug.Log("Kapı ilk kez açıldı; deprem dış ortamı yüklendi ve açık kaldı.");
+        Debug.Log("Kapı veya pencere ilk kez açıldı; deprem dış ortamı yüklendi ve açık kaldı.");
     }
 
 

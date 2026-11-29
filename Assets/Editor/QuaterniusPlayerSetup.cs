@@ -438,7 +438,7 @@ internal static class QuaterniusPlayerSetup
             controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
 
         AnimatorControllerLayer[] layers = controller.layers;
-        layers[0].iKPass = false;
+        layers[0].iKPass = true;
         controller.layers = layers;
 
         AnimatorStateMachine machine = controller.layers[0].stateMachine;

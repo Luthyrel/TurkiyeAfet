@@ -15,6 +15,7 @@ public class TableHoldIK : MonoBehaviour
     {
         Debug.Log("TableHoldIK nesneye eklendi: " + gameObject.name);
     }
+    // IK pass callback for the hand targets used while holding the table.
     private void OnAnimatorIK(int layerIndex)
     {
 

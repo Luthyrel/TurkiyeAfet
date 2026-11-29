@@ -722,6 +722,7 @@ public sealed class PrototypeScenario : MonoBehaviour
             }
 
             target.CompleteAction();
+            bootstrap.LoadEarthquakeOutdoorEnvironmentOnFirstReveal();
             windowsOpened = true;
             PrototypeAudio.PlayWindowSlide();
             Score += 100;
@@ -740,7 +741,7 @@ public sealed class PrototypeScenario : MonoBehaviour
 
             target.OpenExitDoor();
             exitDoorOpened = true;
-            bootstrap.LoadEarthquakeOutdoorEnvironmentOnFirstDoorOpen();
+            bootstrap.LoadEarthquakeOutdoorEnvironmentOnFirstReveal();
             PrototypeAudio.PlayDoorOpen();
             bootstrap.ShowNotice("Kapı açıldı. Gaz ve pencere görevlerini tamamlayıp toplanma alanına ilerle.");
             RefreshHud();
