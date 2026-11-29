@@ -526,6 +526,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
        CreateBox("Ev Tavanı", new Vector3(0f, 3.15f, 1f),
            new Vector3(14f, 0.25f, 11f), wallMat);
+        BuildEarthquakeRoof(rustMat, trimMat);
 
         BuildTable(tealMat, trimMat);
         BuildSofa(tealMat, rustMat);
@@ -541,6 +542,87 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         SinirEkle("Sol Sınır", new Vector3(-12.8f, 1.5f, -2.3f), new Vector3(0.2f, 3f, 5.5f));
         SinirEkle("Ön Sınır", new Vector3(-9.8f, 1.5f, -4.7f), new Vector3(5.8f, 3f, 0.2f));
         SinirEkle("Arka Sınır", new Vector3(-9.8f, 1.5f, 0.1f), new Vector3(5.8f, 3f, 0.2f));
+    }
+
+    private void BuildEarthquakeRoof(Material roofMaterial, Material trimMaterial)
+    {
+        const float centerZ = 1f;
+        const float halfDepthWithEaves = 5.8f;
+        const float eaveY = 3.25f;
+        const float ridgeY = 4.55f;
+        float roofRise = ridgeY - eaveY;
+        float slopeLength = Mathf.Sqrt(halfDepthWithEaves * halfDepthWithEaves + roofRise * roofRise);
+        float slopeAngle = Mathf.Atan2(roofRise, halfDepthWithEaves) * Mathf.Rad2Deg;
+        float roofCenterY = (eaveY + ridgeY) * 0.5f;
+        float roofLengthX = 14.6f;
+
+        GameObject southSlope = CreateBox("Ev Çatı Güney Eğimi",
+            new Vector3(0f, roofCenterY, centerZ - halfDepthWithEaves * 0.5f),
+            new Vector3(roofLengthX, 0.22f, slopeLength), roofMaterial);
+        southSlope.transform.rotation = Quaternion.Euler(-slopeAngle, 0f, 0f);
+
+        GameObject northSlope = CreateBox("Ev Çatı Kuzey Eğimi",
+            new Vector3(0f, roofCenterY, centerZ + halfDepthWithEaves * 0.5f),
+            new Vector3(roofLengthX, 0.22f, slopeLength), roofMaterial);
+        northSlope.transform.rotation = Quaternion.Euler(slopeAngle, 0f, 0f);
+
+        Mesh gableMesh = CreateEarthquakeGableMesh();
+        CreateEarthquakeGableFill("Ev Çatı Ön Üçgen Kapatması", -7.12f, centerZ, gableMesh, roofMaterial);
+        CreateEarthquakeGableFill("Ev Çatı Arka Üçgen Kapatması", 7.12f, centerZ, gableMesh, roofMaterial);
+        CreateBox("Ev Çatı Mahya Kapağı", new Vector3(0f, ridgeY + 0.02f, centerZ),
+            new Vector3(14.8f, 0.24f, 0.36f), trimMaterial);
+        CreateBox("Ev Çatı Güney Saçağı", new Vector3(0f, eaveY, centerZ - halfDepthWithEaves),
+            new Vector3(14.8f, 0.20f, 0.18f), trimMaterial);
+        CreateBox("Ev Çatı Kuzey Saçağı", new Vector3(0f, eaveY, centerZ + halfDepthWithEaves),
+            new Vector3(14.8f, 0.20f, 0.18f), trimMaterial);
+    }
+
+    private static Mesh CreateEarthquakeGableMesh()
+    {
+        const float sourceHalfWidth = 5f;
+        const float sourceEaveY = 3.96f;
+        const float sourceRidgeY = 5.34f;
+        const float halfThickness = 0.16f;
+        Mesh mesh = new Mesh { name = "Deprem Çatı Üçgen Kapatma Mesh" };
+        mesh.vertices = new[]
+        {
+            new Vector3(-sourceHalfWidth, sourceEaveY, -halfThickness),
+            new Vector3(0f, sourceRidgeY, -halfThickness),
+            new Vector3(sourceHalfWidth, sourceEaveY, -halfThickness),
+            new Vector3(-sourceHalfWidth, sourceEaveY, halfThickness),
+            new Vector3(0f, sourceRidgeY, halfThickness),
+            new Vector3(sourceHalfWidth, sourceEaveY, halfThickness)
+        };
+        mesh.triangles = new[]
+        {
+            0, 1, 2, 3, 5, 4,
+            0, 3, 4, 0, 4, 1,
+            1, 4, 5, 1, 5, 2,
+            0, 5, 3, 0, 2, 5
+        };
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
+    }
+
+    private static void CreateEarthquakeGableFill(
+        string name, float x, float centerZ, Mesh mesh, Material roofMaterial)
+    {
+        const float sourceEaveY = 3.96f;
+        const float sourceRidgeY = 5.34f;
+        const float targetEaveY = 3.25f;
+        const float targetRidgeY = 4.55f;
+        const float sourceHalfWidth = 5f;
+        const float targetHalfWidth = 5.8f;
+        float yScale = (targetRidgeY - targetEaveY) / (sourceRidgeY - sourceEaveY);
+
+        GameObject gable = new GameObject(name);
+        gable.transform.position = new Vector3(x, targetEaveY - sourceEaveY * yScale, centerZ);
+        gable.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+        gable.transform.localScale = new Vector3(targetHalfWidth / sourceHalfWidth, yScale, 1f);
+        gable.AddComponent<MeshFilter>().sharedMesh = mesh;
+        gable.AddComponent<MeshRenderer>().sharedMaterial = roofMaterial;
+        gable.AddComponent<MeshCollider>().sharedMesh = mesh;
     }
 
 #if UNITY_EDITOR
@@ -927,7 +1009,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         BuildAvalancheCabin(wall, timber, roof, glass, beacon);
 
         CreateAvalancheSign("Çığ Tehlikesi Uyarı Levhası",
-            new Vector3(-12f, 0f, 10f), warning, "ÇIĞ\nTEHLİKESİ");
+            new Vector3(-12f, 0f, 10f), warning);
         BuildAvalancheEvidence(snowCrack, snowBright, snow, snowShadow);
 
         CreateBox("Dağ Evi Acil Telefon Sehpası", new Vector3(12.9f, 0.7f, 5.1f),
@@ -1211,7 +1293,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             new Vector3(0.04f, 0.85f, 1.15f), glass);
     }
 
-    private void CreateAvalancheSign(string name, Vector3 position, Material boardMaterial, string text)
+    private void CreateAvalancheSign(string name, Vector3 position, Material boardMaterial)
     {
         GameObject sign = new GameObject(name);
         sign.transform.position = position;
@@ -1219,63 +1301,62 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             new Vector3(0.12f, 1.8f, 0.12f), MakeMaterial("Çığ Levha Direği", new Color32(82, 69, 55, 255)));
         GameObject board = CreateChildBox(sign.transform, "Uyarı Levhası", new Vector3(0f, 1.88f, 0.06f),
             new Vector3(2.15f, 1.22f, 0.14f), boardMaterial);
-        if (board != null)
+        if (board == null)
+            return;
+
+        GameObject labelObject = new GameObject("Levha Yazısı");
+        labelObject.transform.SetParent(sign.transform, false);
+        labelObject.transform.localPosition = new Vector3(0f, 1.88f, 0.145f);
+        labelObject.transform.localScale = new Vector3(1.8f, 0.9f, 1f);
+
+        // Save the sign lettering as ordinary mesh geometry and a project texture.
+        // Unlike TextMesh's runtime-generated glyph mesh, these components survive
+        // preview-prefab saving and reopening the editor.
+        MeshFilter textMeshFilter = labelObject.AddComponent<MeshFilter>();
+        Mesh textQuad = new Mesh
         {
-            GameObject labelObject = new GameObject("Levha Yazısı");
-            labelObject.transform.SetParent(sign.transform, false);
-            labelObject.transform.localPosition = new Vector3(0f, 1.88f, 0.145f);
-            // Keep the label on the board's +Z/front face. Its depth-tested material
-            // lets the board and any nearer geometry hide the text from behind.
-            try
+            name = "Çığ Uyarı Levhası Yazı Düzlemi",
+            vertices = new[]
             {
-                TextMesh label = labelObject.AddComponent<TextMesh>();
-                Font signFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                if (signFont == null)
-                    signFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
-
-                if (label == null || signFont == null)
-                {
-                    labelObject.SetActive(false);
-                }
-                else
-                {
-                    label.font = signFont;
-                    label.text = text;
-                    label.fontSize = 32;
-                    label.characterSize = 0.095f;
-                    label.anchor = TextAnchor.MiddleCenter;
-                    label.alignment = TextAlignment.Center;
-                    label.color = Color.white;
-
-                    Material template = Resources.Load<Material>("AvalancheSignTextDepth");
-                    if (template == null)
-                        throw new System.InvalidOperationException("AvalancheSignTextDepth materyali bulunamadı.");
-
-                    const string materialCacheKey = "Çığ Levhası Yazısı - Derinlik Testli Ön Yüz";
-                    if (!materials.TryGetValue(materialCacheKey, out Material signTextMaterial))
-                    {
-                        signTextMaterial = new Material(template);
-                        signTextMaterial.name = materialCacheKey;
-                        materials.Add(materialCacheKey, signTextMaterial);
-                    }
-
-                    Texture fontAtlas = signFont.material != null ? signFont.material.mainTexture : null;
-                    if (fontAtlas == null)
-                        throw new System.InvalidOperationException("Çığ levhası yazı font atlası bulunamadı.");
-
-                    signTextMaterial.SetTexture("_MainTex", fontAtlas);
-                    signTextMaterial.SetColor("_Color", Color.white);
-                    MeshRenderer textRenderer = labelObject.GetComponent<MeshRenderer>();
-                    if (textRenderer == null)
-                        throw new System.InvalidOperationException("Çığ levhası 3B yazı renderer'ı oluşturulamadı.");
-                    textRenderer.sharedMaterial = signTextMaterial;
-                }
-            }
-            catch (System.Exception exception)
+                new Vector3(-0.5f, -0.5f, 0f),
+                new Vector3(0.5f, -0.5f, 0f),
+                new Vector3(0.5f, 0.5f, 0f),
+                new Vector3(-0.5f, 0.5f, 0f)
+            },
+            uv = new[]
             {
-                labelObject.SetActive(false);
-                Debug.LogWarning("Çığ levhası yazısı oluşturulamadı; senaryo kurulumu sürdürülecek. " + exception.Message);
-            }
+                new Vector2(0f, 0f), new Vector2(1f, 0f),
+                new Vector2(1f, 1f), new Vector2(0f, 1f)
+            },
+            triangles = new[] { 0, 1, 2, 0, 2, 3 }
+        };
+        textQuad.RecalculateNormals();
+        textQuad.RecalculateBounds();
+        textMeshFilter.sharedMesh = textQuad;
+
+        MeshRenderer textRenderer = labelObject.AddComponent<MeshRenderer>();
+        textRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        textRenderer.receiveShadows = false;
+
+        // The +Z-facing quad sits just in front of the sign. The depth-tested shader
+        // keeps it visible from the front and lets the board hide it from behind.
+        try
+        {
+            Material template = Resources.Load<Material>("AvalancheSignTextDepth");
+            Texture2D signTexture = Resources.Load<Texture2D>("AvalancheWarningSignText");
+            if (template == null || signTexture == null)
+                throw new System.InvalidOperationException("Çığ levhası yazı materyali veya dokusu bulunamadı.");
+
+            // The project material already references the baked text texture. Use
+            // the asset itself so the preview prefab keeps a valid material link.
+            if (template.mainTexture != signTexture)
+                throw new System.InvalidOperationException("Çığ levhası yazı materyali beklenen dokuyu kullanmıyor.");
+            textRenderer.sharedMaterial = template;
+        }
+        catch (System.Exception exception)
+        {
+            labelObject.SetActive(false);
+            Debug.LogWarning("Çığ levhası yazısı oluşturulamadı; senaryo kurulumu sürdürülecek. " + exception.Message);
         }
     }
 
