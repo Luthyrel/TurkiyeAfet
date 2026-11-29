@@ -245,7 +245,7 @@ public sealed class ProvinceMapView : MonoBehaviour
             {
                 int plate = maskPixels[index].r;
                 highlightPixels[index] = plate > 0 && completedCache[plate]
-                    ? new Color32(116, 126, 136, 190)
+                    ? GetCompletedColor(plate)
                     : new Color32(0, 0, 0, 0);
             }
             displayedSelectedPlate = -1;
@@ -324,7 +324,7 @@ public sealed class ProvinceMapView : MonoBehaviour
         bool selected = plate == SelectedPlate;
         bool hovered = plate == hoveredPlate;
         Color32 normalFill = new Color32(0, 0, 0, 0);
-        Color32 completedFill = new Color32(116, 126, 136, 190);
+        Color32 completedFill = GetCompletedColor(plate);
         Color32 selectedFill = new Color32(51, 207, 177, 112);
         Color32 hoveredFill = new Color32(255, 196, 96, 118);
         Color32 selectedEdge = new Color32(171, 255, 231, 250);
@@ -355,6 +355,25 @@ public sealed class ProvinceMapView : MonoBehaviour
         for (int y = 0; y < height; y++)
             Array.Copy(highlightPixels, (yMin + y) * maskTexture.width + xMin, patch, y * width, width);
         highlightTexture.SetPixels32(xMin, yMin, width, height, patch);
+    }
+
+    private static Color32 GetCompletedColor(int plate)
+    {
+        GameManager.DisasterType disaster = ProvinceManager.Instance != null
+            ? ProvinceManager.Instance.GetPrimaryDisasterForProvince(plate)
+            : GameManager.DisasterType.Earthquake;
+        // Distinct, saturated hues so completed provinces remain easy to tell apart.
+        return disaster switch
+        {
+            GameManager.DisasterType.Earthquake => new Color32(235, 72, 52, 205),  // quake: vermilion
+            GameManager.DisasterType.Flood => new Color32(36, 112, 232, 205),      // flood: blue
+            GameManager.DisasterType.Landslide => new Color32(151, 78, 205, 205),  // landslide: purple
+            GameManager.DisasterType.Wildfire => new Color32(245, 139, 34, 215),   // wildfire: orange
+            GameManager.DisasterType.Storm => new Color32(35, 191, 190, 205),     // storm: turquoise
+            GameManager.DisasterType.Tornado => new Color32(224, 54, 143, 205),   // tornado: magenta
+            GameManager.DisasterType.Avalanche => new Color32(211, 236, 255, 220),// avalanche: ice
+            _ => new Color32(235, 72, 52, 205)
+        };
     }
 
     private void OnDestroy()

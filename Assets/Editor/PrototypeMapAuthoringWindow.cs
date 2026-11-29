@@ -10,7 +10,8 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
     private const string PrototypeScenePath = "Assets/Scenes/DepremPrototip.unity";
     private const string PreviewRootName = "Oyun Haritası - Düzenleme Önizlemesi";
     private const string PlacementRootName = "Sahneye Yerleştirilen Harita Varlıkları";
-    private const string SavedPreviewFolder = "Assets/MapAuthoring/GeneratedPreviews";
+    private const string SavedPreviewFolder = "Assets/Resources/MapAuthoring/GeneratedPreviews";
+    private const string LegacySavedPreviewFolder = "Assets/MapAuthoring/GeneratedPreviews";
     private const string EarthquakeTerrainRootName = "Deprem Haritası";
     private const string SelectedDisasterKey = "TurkiyeAfet.MapAuthoring.SelectedDisaster";
     private const string PreviewDisasterKey = "TurkiyeAfet.MapAuthoring.PreviewDisaster";
@@ -220,6 +221,8 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             return;
         }
 
+        Debug.Log(disasterType + " harita önizlemesi kaydedildi: " + GetSavedPreviewPath(disasterType));
+
         EditorUtility.DisplayDialog(
             "Harita kaydedildi",
             disasterType + " önizlemesi Play Mode ve build için kaydedildi. Yeni build alırken bu sahnenin build listesinde olduğundan emin ol.",
@@ -251,10 +254,12 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
 
     private static void EnsureSavedPreviewFolder()
     {
-        if (!AssetDatabase.IsValidFolder("Assets/MapAuthoring"))
-            AssetDatabase.CreateFolder("Assets", "MapAuthoring");
+        if (!AssetDatabase.IsValidFolder("Assets/Resources"))
+            AssetDatabase.CreateFolder("Assets", "Resources");
+        if (!AssetDatabase.IsValidFolder("Assets/Resources/MapAuthoring"))
+            AssetDatabase.CreateFolder("Assets/Resources", "MapAuthoring");
         if (!AssetDatabase.IsValidFolder(SavedPreviewFolder))
-            AssetDatabase.CreateFolder("Assets/MapAuthoring", "GeneratedPreviews");
+            AssetDatabase.CreateFolder("Assets/Resources/MapAuthoring", "GeneratedPreviews");
     }
 
     private static bool SavePreviewSnapshot(GameObject preview, GameManager.DisasterType disasterType)
@@ -379,6 +384,8 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
     {
         string path = GetSavedPreviewPath(disasterType);
         GameObject savedPreview = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (savedPreview == null)
+            savedPreview = AssetDatabase.LoadAssetAtPath<GameObject>(LegacySavedPreviewFolder + "/" + disasterType + "Preview.prefab");
         if (savedPreview == null)
             return false;
 

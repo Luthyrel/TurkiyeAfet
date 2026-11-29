@@ -258,6 +258,19 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             ? GameManager.Instance.SelectedDisaster : GameManager.DisasterType.Earthquake;
 
         GameObject editingPreview = GameObject.Find("Oyun Haritası - Düzenleme Önizlemesi");
+        // The authoring window also stores a Resources copy so saved edits survive
+        // removing the visible Scene preview and are included in player builds.
+        if (editingPreview == null)
+        {
+            GameObject savedPreview = Resources.Load<GameObject>(
+                "MapAuthoring/GeneratedPreviews/" + worldDisasterType + "Preview");
+            if (savedPreview != null)
+            {
+                editingPreview = Instantiate(savedPreview);
+                editingPreview.name = "Oyun Haritası - Düzenleme Önizlemesi";
+                Debug.Log(worldDisasterType + " harita düzeni Resources kaydından yüklendi.");
+            }
+        }
         Dictionary<string, AuthoredMapObjectState> authoredMap = null;
         HashSet<GameObject> rootsBeforeRuntimeWorld = null;
         if (editingPreview != null)
@@ -337,12 +350,16 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         {
             GameObject[] runtimeRoots = SceneManager.GetActiveScene().GetRootGameObjects();
             int appliedObjects = 0;
+            int removedObjects = 0;
             Dictionary<string, int> rootNameOrdinals = new Dictionary<string, int>();
             HashSet<string> matchedPreviewRoots = new HashSet<string>();
             for (int i = 0; i < runtimeRoots.Length; i++)
             {
                 GameObject root = runtimeRoots[i];
-                if (root == editingPreview || rootsBeforeRuntimeWorld.Contains(root))
+                // The scenario controller is created before the world is built but is
+                // intentionally not part of the authored map preview. Never treat it as
+                // a deleted map object, or the pause/mission system loses its reference.
+                if (root == editingPreview || root == scenario.gameObject || rootsBeforeRuntimeWorld.Contains(root))
                     continue;
 
                 rootNameOrdinals.TryGetValue(root.name, out int rootOrdinal);
@@ -353,6 +370,13 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                     ApplyAuthoredMapObject(root.transform, "", authoredMap, rootKey);
                     matchedPreviewRoots.Add(rootKey);
                     appliedObjects++;
+                }
+                else
+                {
+                    // A generated root missing from the saved preview was deliberately
+                    // deleted by the map author; keep that deletion in Play Mode/build.
+                    Destroy(root);
+                    removedObjects++;
                 }
             }
 
@@ -375,7 +399,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 appliedObjects++;
             }
 
-            Debug.Log(worldDisasterType + " harita önizleme düzeni oyuna aktarıldı. Uygulanan veya eklenen kök nesne: " + appliedObjects + ".");
+            Debug.Log(worldDisasterType + " harita önizleme düzeni oyuna aktarıldı. Uygulanan/eklenen kök: " + appliedObjects + ", silinen kök: " + removedObjects + ".");
         }
 
         if (worldDisasterType == GameManager.DisasterType.Earthquake && earthquakeGeneratedOutdoorRoot != null)

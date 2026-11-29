@@ -23,26 +23,26 @@ public sealed class ProvinceCatalogDocument
 
 public sealed class ProvinceManager : MonoBehaviour
 {
-    // A focused pilot set of provinces with documented major floods, recurring river-flood
-    // exposure, or official basin flood-management coverage. This is not a ranking or a
-    // claim that other Turkish provinces are flood-free. Example official records:
-    // AFAD 2021 Bartın/Kastamonu/Sinop, AFAD 2021 Rize/Artvin, and provincial IRAP/SYGM plans.
+    // Primary scenario assignment for all provinces. These are educational routing choices,
+    // not an official comparative risk ranking: AFAD's historic event counts and MGM's
+    // meteorological records cover different periods and use different event definitions.
     private static readonly HashSet<int> FloodProvincePlates = new HashSet<int>
     {
-        1, 7, 8, 16, 22, 28, 33, 34, 35, 37, 39, 52, 53, 55, 57, 59, 61, 67, 74, 81
+        1, 7, 8, 16, 22, 28, 33, 34, 35, 37, 39, 52, 53, 55, 57, 59, 61, 67, 74, 81,
+        4, 13, 23, 24, 25, 44, 49, 56, 65, 72, 73, 75, 76, 77, 78, 79
     };
     private static readonly HashSet<int> LandslideTrainingPlates = new HashSet<int>
     {
-        12, 24, 29, 30, 62, 69, 75
+        12, 24, 29, 30, 53, 55, 61, 62, 69, 75, 8, 25, 36, 47, 65, 74, 76, 80
     };
     // One forest-fire training location, used for scenario selection rather than as an official risk ranking.
-    private static readonly HashSet<int> WildfireTrainingPlates = new HashSet<int> { 48 };
+    private static readonly HashSet<int> WildfireTrainingPlates = new HashSet<int> { 3, 9, 10, 15, 20, 35, 45, 48, 54, 64, 77 };
     // Çanakkale is a selected storm-training location for the simulation, not an official risk ranking.
-    private static readonly HashSet<int> StormTrainingPlates = new HashSet<int> { 17 };
+    private static readonly HashSet<int> StormTrainingPlates = new HashSet<int> { 6, 17, 26, 34, 42, 43, 46, 50, 58, 60, 68, 70, 71 };
     // Konya is a scenario selection for tornado awareness, not an official risk ranking.
     private static readonly HashSet<int> TornadoTrainingPlates = new HashSet<int> { 42 };
     // Erzurum is used as an avalanche awareness training location, not an official risk ranking.
-    private static readonly HashSet<int> AvalancheTrainingPlates = new HashSet<int> { 25 };
+    private static readonly HashSet<int> AvalancheTrainingPlates = new HashSet<int> { 2, 4, 12, 13, 23, 24, 25, 30, 36, 44, 49, 56, 62, 65, 65, 66, 72, 73, 75, 76, 80 };
 
     public static ProvinceManager Instance { get; private set; }
 

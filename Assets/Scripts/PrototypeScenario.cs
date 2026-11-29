@@ -3025,7 +3025,10 @@ public sealed class PrototypeScenario : MonoBehaviour
         if (player == null)
             return false;
         Vector3 offset = player.transform.position - avalancheSafeCenter;
-        return Mathf.Abs(offset.x) <= 2.75f && Mathf.Abs(offset.z) <= 1.75f
+        // Match the cabin's actual interior footprint and include the doorway threshold.
+        // The previous 2.75 x 1.75 check treated most of the cabin, especially the entry,
+        // as outdoors even though the player had already crossed into the house.
+        return Mathf.Abs(offset.x) <= 3.65f && Mathf.Abs(offset.z) <= 3.15f
             && player.transform.position.y >= avalancheSafeCenter.y - 0.3f
             && player.transform.position.y <= avalancheSafeCenter.y + 2.3f;
     }
