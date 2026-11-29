@@ -1,5 +1,6 @@
 using System.IO;
 using System.Linq;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -8,10 +9,17 @@ using UnityEngine;
 internal static class QuaterniusPlayerSetup
 {
     private const string CharacterPath = "Assets/Resources/PlayerCharacter/Models/PlayerMale.fbx";
-    private const string CivilianCharacterPath = "Assets/Resources/PlayerCharacter/Models/CivilianMale.fbx";
+    private const string CivilianCharacterPath = "Assets/Resources/PlayerCharacter/Models/CivilianMale_FootRig.fbx";
+    private const string ReferenceCivilianCharacterPath = "Assets/Resources/PlayerCharacter/Models/CivilianMale.fbx";
     private const string HairPath = "Assets/Resources/PlayerCharacter/Models/Hair_Buzzed.fbx";
     private const string AnimationPath = "Assets/Resources/PlayerCharacter/Animations/UAL1_Standard.fbx";
     private const string ControllerPath = "Assets/Resources/PlayerCharacter/PlayerCharacterController.controller";
+    private const string CrouchArmsMaskPath = "Assets/Resources/PlayerCharacter/CrouchArms.mask";
+    private static readonly string[] CrouchArmRestBones =
+    {
+        "Shoulder.L", "UpperArm.L", "LowerArm.L", "Palm.L",
+        "Shoulder.R", "UpperArm.R", "LowerArm.R", "Palm.R"
+    };
     private static bool setupQueued;
     private static bool setupRunning;
 
@@ -55,10 +63,10 @@ internal static class QuaterniusPlayerSetup
 
     private static void ConfigureAssetsNow()
     {
-        if (!File.Exists(CharacterPath) || !File.Exists(CivilianCharacterPath) || !File.Exists(AnimationPath))
+        if (!File.Exists(CivilianCharacterPath) || !File.Exists(AnimationPath))
             return;
 
-        bool reimporting = ConfigureModel(CharacterPath, false)
+        bool reimporting = (File.Exists(CharacterPath) && ConfigureModel(CharacterPath, false))
             | ConfigureModel(CivilianCharacterPath, true)
             | ConfigureModel(AnimationPath, true)
             | (File.Exists(HairPath) && ConfigureModel(HairPath, false));
@@ -82,7 +90,10 @@ internal static class QuaterniusPlayerSetup
         bool hasOldKenneyMapping = path == CivilianCharacterPath
             && humanDescription.skeleton.Any(bone => bone.name == "HipsCtrl" || bone.name == "characterMedium");
         bool needsCivilianMapping = path == CivilianCharacterPath
-            && (hasOldKenneyMapping || !HasExpectedCivilianMapping(humanDescription));
+            && (hasOldKenneyMapping
+                || !HasExpectedCivilianMapping(humanDescription)
+                || !HasExpectedCivilianSkeletonParents(importer, path)
+                || !HasExpectedCivilianArmRestPose(importer));
 
         bool changed = importer.importAnimation != importAnimation
             || importer.optimizeGameObjects
@@ -136,9 +147,8 @@ internal static class QuaterniusPlayerSetup
 
         if (needsCivilianMapping)
         {
-            // The source has a wrapper Bone, then Body (the actual pelvis), with
-            // foot bones outside the leg chains. Map the real pelvis and ankle-end
-            // transforms so Unity's required Humanoid hierarchy remains valid.
+            // The Blender-authored player rig keeps the same body hierarchy and
+            // places each weighted foot bone under its matching lower leg.
             if (!TryBuildCivilianHumanoidDescription(path, ref humanDescription))
             {
                 Debug.LogError("Sivil karakter Humanoid eşlemesi oluşturulamadı. FBX iskeletindeki gerekli kemikler bulunamadı.");
@@ -146,6 +156,11 @@ internal static class QuaterniusPlayerSetup
             }
             importer.humanDescription = humanDescription;
             importer.autoGenerateAvatarMappingIfUnspecified = false;
+            if (!SetCivilianSkeletonParentNames(importer, path))
+            {
+                Debug.LogError("Sivil karakter iskeletinin kemik hiyerarşisi içe aktarıcıya yazılamadı.");
+                return false;
+            }
             changed = true;
         }
         else if (path == CivilianCharacterPath
@@ -158,6 +173,11 @@ internal static class QuaterniusPlayerSetup
             }
             importer.humanDescription = humanDescription;
             importer.autoGenerateAvatarMappingIfUnspecified = false;
+            if (!SetCivilianSkeletonParentNames(importer, path))
+            {
+                Debug.LogError("Sivil karakter iskeletinin kemik hiyerarşisi içe aktarıcıya yazılamadı.");
+                return false;
+            }
             changed = true;
         }
 
@@ -190,8 +210,8 @@ internal static class QuaterniusPlayerSetup
             { "RightShoulder", "Shoulder.R" }, { "RightUpperArm", "UpperArm.R" },
             { "RightLowerArm", "LowerArm.R" }, { "RightHand", "Palm.R" },
             { "LeftUpperLeg", "UpperLeg.L" }, { "LeftLowerLeg", "LowerLeg.L" },
-            { "LeftFoot", "LowerLeg.L_end" }, { "RightUpperLeg", "UpperLeg.R" },
-            { "RightLowerLeg", "LowerLeg.R" }, { "RightFoot", "LowerLeg.R_end" }
+            { "LeftFoot", "Foot.L" }, { "RightUpperLeg", "UpperLeg.R" },
+            { "RightLowerLeg", "LowerLeg.R" }, { "RightFoot", "Foot.R" }
         };
 
         var humanBones = new HumanBone[required.GetLength(0)];
@@ -213,15 +233,21 @@ internal static class QuaterniusPlayerSetup
             };
         }
 
+        // Preserve the pre-foot-rig arm reference axes so Humanoid crouch clips
+        // keep the arm pose that was used before the foot mesh was rebuilt.
         var skeleton = new SkeletonBone[transforms.Length];
+        Dictionary<string, Quaternion> referenceArmRotations = GetReferenceCivilianArmRotations();
         for (int i = 0; i < transforms.Length; i++)
         {
             Transform bone = transforms[i];
+            Quaternion tPoseRotation = referenceArmRotations.TryGetValue(bone.name, out Quaternion referenceRotation)
+                ? referenceRotation
+                : bone.localRotation;
             skeleton[i] = new SkeletonBone
             {
                 name = bone.name,
                 position = bone.localPosition,
-                rotation = bone.localRotation,
+                rotation = tPoseRotation,
                 scale = bone.localScale
             };
         }
@@ -242,8 +268,113 @@ internal static class QuaterniusPlayerSetup
         return Maps("Hips", "Body")
             && Maps("Spine", "Hips")
             && Maps("Chest", "Abdomen")
-            && Maps("LeftFoot", "LowerLeg.L_end")
-            && Maps("RightFoot", "LowerLeg.R_end");
+            && Maps("LeftFoot", "Foot.L")
+            && Maps("RightFoot", "Foot.R");
+    }
+
+    private static bool HasExpectedCivilianSkeletonParents(ModelImporter importer, string path)
+    {
+        GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (model == null)
+            return false;
+
+        var byName = model.GetComponentsInChildren<Transform>(true)
+            .GroupBy(transform => transform.name)
+            .ToDictionary(group => group.Key, group => group.First());
+        var serializedImporter = new SerializedObject(importer);
+        serializedImporter.Update();
+        SerializedProperty skeleton = serializedImporter.FindProperty("m_HumanDescription.m_Skeleton");
+        if (skeleton == null || !skeleton.isArray)
+            return false;
+
+        bool HasParent(string boneName)
+        {
+            if (!byName.TryGetValue(boneName, out Transform bone) || bone.parent == null)
+                return false;
+
+            for (int i = 0; i < skeleton.arraySize; i++)
+            {
+                SerializedProperty entry = skeleton.GetArrayElementAtIndex(i);
+                SerializedProperty name = entry.FindPropertyRelative("m_Name");
+                SerializedProperty parentName = entry.FindPropertyRelative("m_ParentName");
+                if (name != null && parentName != null
+                    && name.stringValue == boneName
+                    && parentName.stringValue == bone.parent.name)
+                    return true;
+            }
+
+            return false;
+        }
+
+        return HasParent("UpperArm.L")
+            && HasParent("LowerArm.L")
+            && HasParent("Palm.L")
+            && HasParent("UpperArm.R")
+            && HasParent("LowerArm.R")
+            && HasParent("Palm.R");
+    }
+
+    private static bool HasExpectedCivilianArmRestPose(ModelImporter importer)
+    {
+        ModelImporter referenceImporter = AssetImporter.GetAtPath(ReferenceCivilianCharacterPath) as ModelImporter;
+        if (referenceImporter == null)
+            return true;
+
+        Dictionary<string, Quaternion> referenceRotations = GetReferenceCivilianArmRotations();
+        if (referenceRotations.Count != CrouchArmRestBones.Length)
+            return false;
+
+        var currentRotations = importer.humanDescription.skeleton
+            .Where(bone => CrouchArmRestBones.Contains(bone.name))
+            .GroupBy(bone => bone.name)
+            .ToDictionary(group => group.Key, group => group.First().rotation);
+
+        return CrouchArmRestBones.All(boneName =>
+            currentRotations.TryGetValue(boneName, out Quaternion currentRotation)
+            && Quaternion.Angle(currentRotation, referenceRotations[boneName]) < 0.1f);
+    }
+
+    private static Dictionary<string, Quaternion> GetReferenceCivilianArmRotations()
+    {
+        ModelImporter referenceImporter = AssetImporter.GetAtPath(ReferenceCivilianCharacterPath) as ModelImporter;
+        if (referenceImporter == null)
+            return new Dictionary<string, Quaternion>();
+
+        return referenceImporter.humanDescription.skeleton
+            .Where(bone => CrouchArmRestBones.Contains(bone.name))
+            .GroupBy(bone => bone.name)
+            .ToDictionary(group => group.Key, group => group.First().rotation);
+    }
+
+    private static bool SetCivilianSkeletonParentNames(ModelImporter importer, string path)
+    {
+        GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (model == null)
+            return false;
+
+        var byName = model.GetComponentsInChildren<Transform>(true)
+            .GroupBy(transform => transform.name)
+            .ToDictionary(group => group.Key, group => group.First());
+        var serializedImporter = new SerializedObject(importer);
+        serializedImporter.Update();
+        SerializedProperty skeleton = serializedImporter.FindProperty("m_HumanDescription.m_Skeleton");
+        if (skeleton == null || !skeleton.isArray)
+            return false;
+
+        for (int i = 0; i < skeleton.arraySize; i++)
+        {
+            SerializedProperty entry = skeleton.GetArrayElementAtIndex(i);
+            SerializedProperty name = entry.FindPropertyRelative("m_Name");
+            SerializedProperty parentName = entry.FindPropertyRelative("m_ParentName");
+            if (name == null || parentName == null
+                || !byName.TryGetValue(name.stringValue, out Transform bone))
+                return false;
+
+            parentName.stringValue = bone.parent != null ? bone.parent.name : string.Empty;
+        }
+
+        serializedImporter.ApplyModifiedProperties();
+        return true;
     }
 
     private static void BuildController()
@@ -316,7 +447,8 @@ internal static class QuaterniusPlayerSetup
         SetState(machine, "Walk", walk, new Vector3(480f, 40f, 0f));
         SetState(machine, "Run", jog, new Vector3(700f, 40f, 0f));
         SetState(machine, "Crouch", crouch, new Vector3(480f, 180f, 0f));
-        SetState(machine, "CrouchWalk", crouchWalk != null ? crouchWalk : crouch, new Vector3(700f, 180f, 0f));
+        SetState(machine, "CrouchWalk", crouchWalk != null ? crouchWalk : crouch,
+            new Vector3(700f, 180f, 0f));
         if (tableProtection != null)
             SetState(machine, "Hold", tableProtection, new Vector3(920f, 180f, 0f));
         else
@@ -327,14 +459,34 @@ internal static class QuaterniusPlayerSetup
             if (existingHold != null)
                 machine.RemoveState(existingHold);
         }
+
+        RemoveCrouchLegLayer(controller);
+        RemoveCrouchArmsLayer(controller);
         EditorUtility.SetDirty(controller);
         AssetDatabase.SaveAssets();
+        AssetDatabase.DeleteAsset(CrouchArmsMaskPath);
 
         Debug.Log("Oyuncu animasyon denetleyicisi hazırlandı. Kullanılan klipler: "
             + idle.name + ", " + walk.name + ", " + jog.name + ", " + crouch.name
             + (crouchWalk != null ? ", " + crouchWalk.name : string.Empty)
             + (tableProtection != null ? ", masa korunma: " + tableProtection.name
                 : ". Kaynaklarda masa korunma/tutunma klibi bulunamadı; E animasyonu kurulmadı."));
+    }
+
+    private static void RemoveCrouchLegLayer(AnimatorController controller)
+    {
+        AnimatorControllerLayer[] layers = controller.layers;
+        int layerIndex = System.Array.FindIndex(layers, layer => layer.name == "Crouch Walk Legs");
+        if (layerIndex > 0)
+            controller.RemoveLayer(layerIndex);
+    }
+
+    private static void RemoveCrouchArmsLayer(AnimatorController controller)
+    {
+        AnimatorControllerLayer[] layers = controller.layers;
+        int layerIndex = System.Array.FindIndex(layers, layer => layer.name == "Crouch Arms Pose");
+        if (layerIndex > 0)
+            controller.RemoveLayer(layerIndex);
     }
 
     private static AnimatorState SetState(AnimatorStateMachine machine, string name, Motion motion, Vector3 position)
@@ -374,7 +526,8 @@ internal sealed class QuaterniusPlayerImportPostprocessor : AssetPostprocessor
         string[] movedFromAssetPaths)
     {
         bool relevantImport = importedAssets.Any(path =>
-            path == "Assets/Resources/PlayerCharacter/Models/CivilianMale.fbx"
+            path == "Assets/Resources/PlayerCharacter/Models/CivilianMale_FootRig.fbx"
+            || path == "Assets/Resources/PlayerCharacter/Models/CivilianMale.fbx"
             || path == "Assets/Resources/PlayerCharacter/Animations/UAL1_Standard.fbx"
             || path == "Assets/Resources/PlayerCharacter/Models/PlayerMale.fbx");
 

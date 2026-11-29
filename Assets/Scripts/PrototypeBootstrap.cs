@@ -2218,7 +2218,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         collider.height = 1.65f;
         collider.radius = 0.30f;
 
-        GameObject civilianPrefab = Resources.Load<GameObject>("PlayerCharacter/Models/CivilianMale");
+        GameObject civilianPrefab = Resources.Load<GameObject>("PlayerCharacter/Models/CivilianMale_FootRig");
         if (civilianPrefab != null)
         {
             GameObject model = Instantiate(civilianPrefab, root.transform, false);

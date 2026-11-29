@@ -193,10 +193,10 @@ public sealed class PrototypePlayerController : MonoBehaviour
 
     private void LoadCharacter()
     {
-        GameObject characterPrefab = Resources.Load<GameObject>("PlayerCharacter/Models/CivilianMale");
+        GameObject characterPrefab = Resources.Load<GameObject>("PlayerCharacter/Models/CivilianMale_FootRig");
         if (characterPrefab == null)
         {
-            Debug.LogError("Oyuncu modeli bulunamadı: Resources/PlayerCharacter/Models/CivilianMale.fbx");
+            Debug.LogError("Oyuncu modeli bulunamadı: Resources/PlayerCharacter/Models/CivilianMale_FootRig.fbx");
             return;
         }
 
@@ -236,7 +236,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
 
         if (characterAnimator.avatar == null || !characterAnimator.avatar.isValid || !characterAnimator.avatar.isHuman)
         {
-            Avatar[] avatars = Resources.LoadAll<Avatar>("PlayerCharacter/Models/CivilianMale");
+            Avatar[] avatars = Resources.LoadAll<Avatar>("PlayerCharacter/Models/CivilianMale_FootRig");
             for (int i = 0; i < avatars.Length; i++)
             {
                 if (avatars[i] != null && avatars[i].isValid && avatars[i].isHuman)
@@ -1013,13 +1013,21 @@ public sealed class PrototypePlayerController : MonoBehaviour
 
             bool moving = input.sqrMagnitude > 0.01f;
             if (crouched)
+            {
                 SetAnimation(moving ? "CrouchWalk" : "Crouch");
+            }
             else if (running && moving)
+            {
                 SetAnimation("Run");
+            }
             else if (moving)
+            {
                 SetAnimation("Walk");
+            }
             else
+            {
                 SetAnimation("Idle");
+            }
 
             PrototypeAudio.SetMovement(moving && character.isGrounded, running, crouched);
         }
