@@ -309,7 +309,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
         string scenarioName = worldDisasterType switch
         {
-            GameManager.DisasterType.Flood => "Sel ve Taşkın Senaryosu",
+            GameManager.DisasterType.Flood => "Sel Senaryosu",
             GameManager.DisasterType.Landslide => "Heyelan Farkındalık Senaryosu",
             GameManager.DisasterType.Wildfire => "Orman Yangını Tahliye Tatbikatı",
             GameManager.DisasterType.Storm => "Fırtına Güvenli Barınma Tatbikatı",
@@ -871,7 +871,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         Material wood = MakeMaterial("Sel Haritası Ahşap", new Color32(103, 75, 55, 255));
         Material concrete = MakeMaterial("Beton", new Color32(123, 131, 126, 255));
         Material green = MakeMaterial("Güvenli Bölge Yeşili", new Color32(75, 146, 101, 255));
-        Material water = MakeMaterial("Yükselen Taşkın Suyu", new Color32(33, 98, 119, 200));
+        Material water = MakeMaterial("Yükselen Sel Suyu", new Color32(33, 98, 119, 200));
         water.SetOverrideTag("RenderType", "Transparent");
         if (water.HasProperty("_Surface"))
             water.SetFloat("_Surface", 1f);
@@ -883,7 +883,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         water.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
         water.renderQueue = 3000;
 
-        CreateBox("Taşkın Mahallesi Zemin", new Vector3(0f, -0.18f, 1f), new Vector3(56f, 0.36f, 32f), ground);
+        CreateBox("Sel Mahallesi Zemin", new Vector3(0f, -0.18f, 1f), new Vector3(56f, 0.36f, 32f), ground);
         CreateBox("Mahalle Yolu", new Vector3(2f, 0.015f, 3f), new Vector3(25f, 0.05f, 6f), asphalt);
         CreateBox("Yol Orta Çizgisi", new Vector3(2f, 0.05f, 3f), new Vector3(23f, 0.025f, 0.10f),
             MakeMaterial("Yol Çizgisi", new Color32(224, 204, 145, 255)));
@@ -5079,12 +5079,12 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         {
             Vector3 wheelPosition = CarPosition(new Vector3(2f + xSide * 1.12f, 0.35f, 5f + zSide * 0.88f));
             GameObject tire = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            tire.name = "Taşkın Mahallesi Araç Lastiği " + xSide + " " + zSide;
+            tire.name = "Sel Mahallesi Araç Lastiği " + xSide + " " + zSide;
             tire.transform.SetPositionAndRotation(wheelPosition, Quaternion.Euler(90f, 0f, 0f));
             tire.transform.localScale = new Vector3(0.62f, 0.20f, 0.62f);
             tire.GetComponent<Renderer>().sharedMaterial = tireMaterial;
             GameObject hub = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            hub.name = "Taşkın Mahallesi Araç Jantı " + xSide + " " + zSide;
+            hub.name = "Sel Mahallesi Araç Jantı " + xSide + " " + zSide;
             hub.transform.SetPositionAndRotation(wheelPosition + new Vector3(0f, 0f, zSide * 0.115f),
                 Quaternion.Euler(90f, 0f, 0f));
             hub.transform.localScale = new Vector3(0.36f, 0.055f, 0.36f);
@@ -5102,7 +5102,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             if (centerCollider != null)
                 centerCollider.enabled = false;
         }
-        CreateBox("Taşkın Tahliye Yolu", new Vector3(-0.1f, 0.18f, 1.0f), new Vector3(0.8f, 0.24f, 10f),
+        CreateBox("Sel Tahliye Yolu", new Vector3(-0.1f, 0.18f, 1.0f), new Vector3(0.8f, 0.24f, 10f),
             MakeMaterial("Yükseltilmiş Yaya Yolu", new Color32(147, 139, 114, 255)));
     }
 

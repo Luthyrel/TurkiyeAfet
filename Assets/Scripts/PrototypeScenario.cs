@@ -2066,7 +2066,7 @@ public sealed class PrototypeScenario : MonoBehaviour
             : landslideScenario
             ? "Hazırlık tamamlandı. Heyelan senaryosu yaklaşık 5 saniye içinde başlayacak."
             : floodScenario
-                ? "Hazırlık tamamlandı. Taşkın suyu yaklaşık 5 saniye içinde yükselmeye başlayacak."
+                ? "Hazırlık tamamlandı. Sel suyu yaklaşık 5 saniye içinde yükselmeye başlayacak."
                 : "Hazırlık tamamlandı. Deprem yaklaşık 5 saniye içinde başlayacak.");
         RefreshHud();
     }
@@ -2624,7 +2624,7 @@ public sealed class PrototypeScenario : MonoBehaviour
         if (floodWater != null)
             floodWater.gameObject.SetActive(true);
         GameManager.Instance?.StartScenario();
-        bootstrap.ShowNotice("Taşkın başladı. Odadan uzağa, duvar dibine değil açık alana bakan ilk basamaktan başla. Yeşil çizgiyi takip edip merdivenlerden üst kata çık; yeşil güvenli alanda dur.");
+        bootstrap.ShowNotice("Sel başladı. Odadan uzağa, duvar dibine değil açık alana bakan ilk basamaktan başla. Yeşil çizgiyi takip edip merdivenlerden üst kata çık; yeşil güvenli alanda dur.");
         RefreshHud();
     }
 
@@ -2725,7 +2725,7 @@ public sealed class PrototypeScenario : MonoBehaviour
                         ? "Tahliye tatbikatı " + displayedCountdown + " saniye içinde başlayacak."
                         : landslideScenario
                         ? "Hazırlık tamamlandı. Heyelan senaryosu " + displayedCountdown + " saniye içinde başlayacak."
-                        : "Hazırlık tamamlandı. Taşkın suyu yaklaşık " + displayedCountdown
+                        : "Hazırlık tamamlandı. Sel suyu yaklaşık " + displayedCountdown
                             + " saniye içinde yükselmeye başlayacak.");
                 }
             }
@@ -3115,7 +3115,7 @@ public sealed class PrototypeScenario : MonoBehaviour
         {
             floodWaterContactNotified = true;
             Score = Mathf.Max(0, Score - 25);
-            bootstrap.ShowNotice("Taşkın suyuna girdin. Akıntı hareketini yavaşlatıyor. Suya karşı yüzmeye çalışma; merdivenlerden üst kata çık. -25 puan.");
+            bootstrap.ShowNotice("Sel suyuna girdin. Akıntı hareketini yavaşlatıyor. Suya karşı yüzmeye çalışma; merdivenlerden üst kata çık. -25 puan.");
             RefreshHud();
         }
 
@@ -3204,8 +3204,8 @@ public sealed class PrototypeScenario : MonoBehaviour
             : "Seçili il";
         GameManager.Instance?.ShowResults();
         bootstrap.ShowResults(Score,
-            provinceName + " taşkın tatbikatı başarısız oldu. Su en yüksek seviyedeyken güvenli alana çıkılamadığı için boğulma yaşandı. İli tamamlamak için tatbikatı yeniden dene.",
-            "TAŞKINDA BOĞULDUN");
+            provinceName + " sel tatbikatı başarısız oldu. Su en yüksek seviyedeyken güvenli alana çıkılamadığı için boğulma yaşandı. İli tamamlamak için tatbikatı yeniden dene.",
+            "SELDE BOĞULDUN");
     }
     private void EndEarthquake()
     {
@@ -3368,7 +3368,7 @@ public sealed class PrototypeScenario : MonoBehaviour
         {
             review = (province != null ? province.name + "  •  PLAKA " + province.PlateLabel + ". " : "") +
                 "Sel öncesi: " + floodPreparationTasks.Count + " hazırlık adımı. " +
-                (floodEvacuated ? "Taşkın sırasında üst kattaki güvenli alana çıktın. " : "Yüksek alana zamanında ulaşamadın. ") +
+                (floodEvacuated ? "Sel sırasında üst kattaki güvenli alana çıktın. " : "Yüksek alana zamanında ulaşamadın. ") +
                 "Sel sonrası: resmî uyarıları takip et, su basmış alanlara ve elektrik hatlarına yaklaşma.";
         }
         else

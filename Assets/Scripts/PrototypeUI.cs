@@ -470,7 +470,7 @@ public sealed class PrototypeUI : MonoBehaviour
         introProvinceLabel.text = selected.name + "  •  PLAKA " + selected.PlateLabel + "  /  EĞİTİM TATBİKATI";
         introScenarioTitle.text = avalanche ? "Çığ: tehlikeli yamaçtan uzaklaş, kapalı güvenli alana geç"
             : tornado ? "Hortum: hazırlık yap, iç odada korun ve güvenle yardım et"
-            : flood ? "Sel ve taşkın: evden yüksek ve güvenli alana"
+            : flood ? "Sel: evden yüksek ve güvenli alana"
             : landslide ? "Heyelan: yamaçtan yana doğru güvenli alana"
             : wildfire ? "Orman yangını: dumanı bildir, güvenli alana tahliye ol"
             : storm ? "Fırtına: dışarıdaki eşyaları sabitle, sağlam yapıda korun"
@@ -480,7 +480,7 @@ public sealed class PrototypeUI : MonoBehaviour
             : tornado
             ? "Hortum uyarısı öncesinde ilk yardım setini ve acil çantayı pencerelerden uzak iç bölüme taşı; bahçe sandalyesi ve masasını eve al.\n\nHORTUM UYARISI – GÜVENLİ ALANA GEÇİN! Hortumun mahalle yolundan geçişini güvenli iç bölümde bekle; başını ve boynunu koru, resmî güvenli uyarısı gelene kadar çıkma.\n\nHortum sonrasında hasarlı yapılar ve kopmuş hatlar için güvenli mesafeden kontrol yap; 112'ye bilgi ver ve tehlikesiz biçimde yardım bekleyen kişiyi yönlendir.\n\nBu, il için tehlike tahmini değil; afet farkındalık tatbikatıdır."
             : flood
-            ? "Taşkın uyarısını izle, değerli eşyaları ve ilaçları yukarı kaldır; su basma riski varsa elektriği güvenli biçimde kes.\nSu yükselirken araca binme veya akıntıya girme; evin üst katına ya da belirlenmiş yüksek alana çık.\nSu çekilmeden geri dönme; kirli suya ve elektrik hatlarına yaklaşma, resmî duyuruları takip et.\n\nBu, il için tehlike tahmini değil; afet farkındalık tatbikatıdır."
+            ? "Sel uyarısını izle, değerli eşyaları ve ilaçları yukarı kaldır; su basma riski varsa elektriği güvenli biçimde kes.\nSu yükselirken araca binme veya akıntıya girme; evin üst katına ya da belirlenmiş yüksek alana çık.\nSu çekilmeden geri dönme; kirli suya ve elektrik hatlarına yaklaşma, resmî duyuruları takip et.\n\nBu, il için tehlike tahmini değil; afet farkındalık tatbikatıdır."
             : landslide
             ? "Yağış sonrası yamaçta yeni çatlak, su sızıntısı, eğilen ağaç/direk veya alışılmadık sesleri fark edersen bölgeden uzaklaş ve 112'ye bildir.\nHeyelan başlarsa akış hattına yaklaşma; mümkünse hareket yönüne dik biçimde yan tarafa ve daha güvenli yüksek zemine ilerle. Vadiye, dere yatağına ve heyelan alanına girme.\nTehlike geçince geri dönme; resmî ekiplerin ve duyuruların yönlendirmesini bekle.\n\nBu, il için tehlike tahmini değil; afet farkındalık tatbikatıdır."
             : wildfire
@@ -523,7 +523,7 @@ public sealed class PrototypeUI : MonoBehaviour
             bool storm = disaster == GameManager.DisasterType.Storm;
             bool avalanche = disaster == GameManager.DisasterType.Avalanche;
             provinceHoverText.text = "ÖNİZLEME • " + province.name + " / " + province.PlateLabel
-                + " • AFET: " + (avalanche ? "ÇIĞ" : disaster == GameManager.DisasterType.Tornado ? "HORTUM" : flood ? "SEL / TAŞKIN" : landslide ? "HEYELAN" : wildfire ? "ORMAN YANGINI" : storm ? "FIRTINA" : "DEPREM");
+                + " • AFET: " + (avalanche ? "ÇIĞ" : disaster == GameManager.DisasterType.Tornado ? "HORTUM" : flood ? "SEL" : landslide ? "HEYELAN" : wildfire ? "ORMAN YANGINI" : storm ? "FIRTINA" : "DEPREM");
             DisplayProvinceInfo(plateCode, false);
         }
     }
@@ -555,10 +555,10 @@ public sealed class PrototypeUI : MonoBehaviour
         bool avalanche = disaster == GameManager.DisasterType.Avalanche;
         provinceSelectedText.text = province.name + "  •  PLAKA " + province.PlateLabel;
         bool completed = ProvinceManager.Instance.IsScenarioCompleted(plateCode, disaster);
-        provinceScenarioText.text = "Afet türü: " + (avalanche ? "Çığ" : tornado ? "Hortum" : flood ? "Sel ve taşkın" : landslide ? "Heyelan" : wildfire ? "Orman yangını" : storm ? "Fırtına" : "Deprem")
+        provinceScenarioText.text = "Afet türü: " + (avalanche ? "Çığ" : tornado ? "Hortum" : flood ? "Sel" : landslide ? "Heyelan" : wildfire ? "Orman yangını" : storm ? "Fırtına" : "Deprem")
             + "\n" + (avalanche ? "Çığ: kar tehlikesi işaretlerini fark et, kapalı alana geç, 112'yi güvenli mesafeden ara"
                 : tornado ? "Hortum: hazırlık yap, pencerelerden uzak iç bölüme sığın, hasarı bildir"
-                : flood ? "Sel ve taşkın: güvenli tahliye"
+                : flood ? "Sel: güvenli tahliye"
                 : landslide ? "Heyelan: işaretleri fark et, akış hattından dik yönde uzaklaş"
                 : wildfire ? "Orman yangını: dumanı bildir, açık alana tahliye ol"
                 : storm ? "Fırtına: eşyaları sabitle, iç odada korun ve tehlikeyi bildir"
@@ -568,7 +568,7 @@ public sealed class PrototypeUI : MonoBehaviour
                 : tornado
                 ? "Hortum farkındalık tatbikatı için Konya eğitim ili; resmî risk sınıflaması değildir."
                 : flood
-                ? "Taşkın tehlikesine ve geçmiş taşkın olaylarına göre seçilmiş eğitim ili."
+                ? "Sel olaylarına göre seçilmiş eğitim ili."
                 : landslide ? "Heyelan farkındalık tatbikatı için seçilmiş eğitim ili; resmî risk sınıflaması değildir."
                 : wildfire ? "Orman yangını farkındalık tatbikatı için seçilmiş eğitim ili; resmî risk sınıflaması değildir."
                 : storm ? "Fırtına farkındalık tatbikatı için seçilmiş eğitim ili; resmî risk sınıflaması değildir."
