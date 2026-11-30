@@ -389,13 +389,17 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         if (savedPreview == null)
             return false;
 
-        if (HasMissingRenderableMesh(savedPreview)
+        bool rebuildFromCurrentCode = disasterType == GameManager.DisasterType.Landslide
+            || HasMissingRenderableMesh(savedPreview);
+        if (rebuildFromCurrentCode
             && bootstrap.RegenerateMapEditingPreviewFromSavedPrefabForEditor(disasterType, savedPreview))
         {
             GameObject refreshedPreview = GameObject.Find(PreviewRootName);
             if (refreshedPreview == null)
                 return false;
 
+            // Rebuild from current scene-generation code, then merge the saved map edits.
+            // This keeps prior placements while allowing corrections to reach the preview.
             SavePreviewSnapshot(refreshedPreview, disasterType);
             return true;
         }

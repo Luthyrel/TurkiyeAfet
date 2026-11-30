@@ -50,6 +50,8 @@ public sealed class PrototypeUI : MonoBehaviour
     private Text floodDialogueTitle;
     private Text floodDialogueBody;
     private Text floodDialogueFeedback;
+    private Text floodDialogueHint;
+    private float floodDialogueAnswerReadyAt;
     private Button[] trappedChoiceButtons;
     private Button[] floodDialogueButtons;
     private Button provinceContinueButton;
@@ -101,12 +103,26 @@ public sealed class PrototypeUI : MonoBehaviour
             }
         }
 
+        if (floodDialogueOverlay != null && floodDialogueOverlay.activeSelf)
+        {
+            bool canAnswer = Time.unscaledTime >= floodDialogueAnswerReadyAt;
+            foreach (Button button in floodDialogueButtons)
+                if (button != null && button.gameObject.activeSelf)
+                    button.interactable = canAnswer;
+            if (floodDialogueHint != null)
+                floodDialogueHint.text = canAnswer
+                    ? "Yanıtı fareyle seç veya 1 / 2 / 3 tuşuna bas"
+                    : "Operatörün sorusunu ve seçenekleri oku; yanıtlar birazdan açılacak";
+        }
+
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null)
             return;
 
         if (floodDialogueOverlay != null && floodDialogueOverlay.activeSelf)
         {
+            if (Time.unscaledTime < floodDialogueAnswerReadyAt)
+                return;
             if (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame)
                 owner.Scenario?.SelectFloodDialogueChoice(0);
             else if (keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame)
@@ -157,7 +173,7 @@ public sealed class PrototypeUI : MonoBehaviour
 
     private void BuildMainPage()
     {
-        mainPage = MakePage("Ana Menü", new Color32(10, 20, 32, 248));
+        mainPage = MakePage("Ana Menü", new Color32(10, 20, 32, 255));
         AddText(mainPage.transform, "Eyebrow", "T Ü R K İ Y E   A F E T   /   E Ğ İ T İ M   T A T B İ K A T I",
             new Vector2(0.07f, 0.84f), new Vector2(0.90f, 0.94f), 22, new Color32(94, 215, 196, 255), TextAnchor.MiddleLeft);
         AddText(mainPage.transform, "Başlık", "Hazırlık hayat kurtarır.",
@@ -327,7 +343,7 @@ public sealed class PrototypeUI : MonoBehaviour
                 new Vector2(0.08f, buttonBottoms[i]), new Vector2(0.92f, buttonBottoms[i] + 0.12f),
                 false, () => owner.Scenario?.SelectFloodDialogueChoice(choice));
         }
-        AddText(card, "Diyalog Kontrol İpucu", "Yanıtı fareyle seç veya 1 / 2 / 3 tuşuna bas",
+        floodDialogueHint = AddText(card, "Diyalog Kontrol İpucu", "Yanıtları okumak için bekle",
             new Vector2(0.08f, 0.015f), new Vector2(0.92f, 0.075f), 14,
             new Color32(172, 191, 205, 255), TextAnchor.MiddleCenter);
         floodDialogueOverlay.SetActive(false);
@@ -341,10 +357,17 @@ public sealed class PrototypeUI : MonoBehaviour
         floodDialogueTitle.text = title;
         floodDialogueBody.text = body;
         floodDialogueFeedback.text = feedback;
+        int readingCharacters = (body ?? string.Empty).Length;
+        if (options != null)
+            foreach (string option in options)
+                readingCharacters += (option ?? string.Empty).Length;
+        float readingSeconds = Mathf.Clamp(2.5f + readingCharacters / 75f, 3f, 9f);
+        floodDialogueAnswerReadyAt = Time.unscaledTime + readingSeconds;
         for (int i = 0; i < floodDialogueButtons.Length; i++)
         {
             bool visible = options != null && i < options.Length;
             floodDialogueButtons[i].gameObject.SetActive(visible);
+            floodDialogueButtons[i].interactable = false;
             if (visible)
                 floodDialogueButtons[i].GetComponentInChildren<Text>().text = (i + 1) + "   " + options[i];
         }
@@ -476,7 +499,7 @@ public sealed class PrototypeUI : MonoBehaviour
             : storm ? "Fırtına: dışarıdaki eşyaları sabitle, sağlam yapıda korun"
             : selected.trainingScenarioTitle;
         introScenarioInfo.text = avalanche
-            ? "Levhaları görev olarak kullanma: yamaçtan uzak güvenli alanda taze kar çatlağını ve rüzgârın yığdığı kabarık kar tabakasını çevrede ara. Her bulguya yakından nişan alıp E veya sol tıkı 2,2 saniye basılı tutarak incele. Taze çatlaklar ve rüzgârla biriken kar, tabakaların kararsız olabileceğine işaret edebilir; yamaca çıkma ve bulguları kurcalama. İki ipucunu inceledikten sonra doğrudan dağ evine git, kapıyı aç ve içeri gir. Çığ hareket ederken içeride, pencerelerden ve dış duvarlardan uzakta kal. Olaydan sonra kar kütlesine veya yamaç altına yaklaşma; güvenli bir noktadan 112'ye konum ve olası kişileri bildir, kendi başına arama-kurtarma yapma ve ekiplerin talimatlarını bekle.\n\nBu, Erzurum için afet farkındalık tatbikatıdır; il için tehlike tahmini veya resmî risk sınıflaması değildir."
+            ? "Levhaları görev olarak kullanma: yamaçtan uzak güvenli alanda taze kar çatlağını ve rüzgârın yığdığı kabarık kar tabakasını çevrede ara. Her bulguya yakından nişan alıp E veya sol tıkı 2,2 saniye basılı tutarak incele. Taze çatlaklar ve rüzgârla biriken kar, tabakaların kararsız olabileceğine işaret edebilir; yamaca çıkma ve bulguları kurcalama. İki ipucunu inceledikten sonra doğrudan dağ evine git, kapıyı aç ve içeri gir. Çığ hareket ederken içeride, pencerelerden ve dış duvarlardan uzakta kal. Olaydan sonra kar kütlesine veya yamaç altına yaklaşma; güvenli bir noktadan 112'ye konum ve olası kişileri bildir, kendi başına arama-kurtarma yapma ve ekiplerin talimatlarını bekle.\n\nBu, " + selected.name + " için afet farkındalık tatbikatıdır; il için tehlike tahmini veya resmî risk sınıflaması değildir."
             : tornado
             ? "Hortum uyarısı öncesinde ilk yardım setini ve acil çantayı pencerelerden uzak iç bölüme taşı; bahçe sandalyesi ve masasını eve al.\n\nHORTUM UYARISI – GÜVENLİ ALANA GEÇİN! Hortumun mahalle yolundan geçişini güvenli iç bölümde bekle; başını ve boynunu koru, resmî güvenli uyarısı gelene kadar çıkma.\n\nHortum sonrasında hasarlı yapılar ve kopmuş hatlar için güvenli mesafeden kontrol yap; 112'ye bilgi ver ve tehlikesiz biçimde yardım bekleyen kişiyi yönlendir.\n\nBu, il için tehlike tahmini değil; afet farkındalık tatbikatıdır."
             : flood
@@ -563,10 +586,10 @@ public sealed class PrototypeUI : MonoBehaviour
                 : wildfire ? "Orman yangını: dumanı bildir, açık alana tahliye ol"
                 : storm ? "Fırtına: eşyaları sabitle, iç odada korun ve tehlikeyi bildir"
                 : province.trainingScenarioTitle)
-            + (completed ? "\n\n✓ Bu afet türü tamamlandı — ilgili iller gri; tekrar seçilebilir." : "\n\n" + (avalanche
-                ? "Çığ farkındalık tatbikatı için Erzurum eğitim ili; resmî risk sınıflaması değildir."
+            + (completed ? "\n\n✓ Bu afet türü tamamlandı — iller afet türüne özel renkle gösterilir; tekrar seçilebilir." : "\n\n" + (avalanche
+                ? "Çığ farkındalık tatbikatı; il-senaryo eşleştirmesi eğitim amaçlıdır, resmî risk sınıflaması değildir."
                 : tornado
-                ? "Hortum farkındalık tatbikatı için Konya eğitim ili; resmî risk sınıflaması değildir."
+                ? "Hortum farkındalık tatbikatı için Antalya eğitim ili; resmî risk sınıflaması değildir."
                 : flood
                 ? "Sel olaylarına göre seçilmiş eğitim ili."
                 : landslide ? "Heyelan farkındalık tatbikatı için seçilmiş eğitim ili; resmî risk sınıflaması değildir."
@@ -655,7 +678,8 @@ public sealed class PrototypeUI : MonoBehaviour
         PrototypeScenario currentScenario = owner != null ? owner.Scenario : null;
         if (preparationCountdown > 0.05f && currentScenario != null && !currentScenario.IsLandslideScenario)
         {
-            string disasterName = currentScenario.IsTornadoScenario ? "HORTUM "
+            string disasterName = currentScenario.IsAvalancheScenario ? "ÇIĞ "
+                : currentScenario.IsTornadoScenario ? "HORTUM "
                 : currentScenario.IsStormScenario ? "FIRTINA "
                 : currentScenario.IsWildfireScenario ? "ORMAN YANGINI "
                 : currentScenario.IsFloodScenario ? "SEL " : "DEPREM ";

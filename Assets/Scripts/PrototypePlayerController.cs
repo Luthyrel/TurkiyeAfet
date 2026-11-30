@@ -1117,8 +1117,8 @@ public sealed class PrototypePlayerController : MonoBehaviour
             string floodPrompt = scenario.IsPlayerInFloodWater
                 ? "Akıntı hareketini yavaşlatıyor. Suya girme; merdivenlerden üst kata çık."
                 : scenario.IsPlayerInFloodSafeZone
-                    ? "Güvenli alanda kal: " + scenario.FloodSafeZoneHoldRemaining.ToString("0.0") + " saniye daha."
-                    : "Su yükseliyor. Akıntıya girme; evin üst katındaki güvenli alana çık.";
+                    ? "Üst kattasın. Sel tamamen çekilene ve resmî uyarı gelene kadar aşağı inme."
+                    : "Su yükseliyor. Akıntıya girme; merdivenlerden üst kata çık ve orada kal.";
             PrototypeBootstrap.Instance.SetPrompt(floodPrompt);
             return;
         }

@@ -402,6 +402,12 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             Debug.Log(worldDisasterType + " harita önizleme düzeni oyuna aktarıldı. Uygulanan/eklenen kök: " + appliedObjects + ", silinen kök: " + removedObjects + ".");
         }
 
+        if (worldDisasterType == GameManager.DisasterType.Landslide)
+        {
+            MoveLandslideRefugeToConfiguredPosition(editingPreview);
+            AttachLandslideWindowToMovingFrontWall(editingPreview);
+        }
+
         if (worldDisasterType == GameManager.DisasterType.Earthquake && earthquakeGeneratedOutdoorRoot != null)
             earthquakeGeneratedOutdoorRoot.SetActive(false);
 
@@ -497,6 +503,115 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         }
 
         return null;
+    }
+
+    private void MoveLandslideRefugeToConfiguredPosition(GameObject excludedPreview)
+    {
+        GameObject clearing = null;
+        GameObject[] roots = SceneManager.GetActiveScene().GetRootGameObjects();
+        for (int i = 0; i < roots.Length && clearing == null; i++)
+        {
+            if (roots[i] == excludedPreview)
+                continue;
+
+            Transform[] candidates = roots[i].GetComponentsInChildren<Transform>(true);
+            for (int j = 0; j < candidates.Length; j++)
+            {
+                if (candidates[j].name == "Yamaçtan Uzak Güvenli Toplanma Çayırı")
+                {
+                    clearing = candidates[j].gameObject;
+                    break;
+                }
+            }
+        }
+
+        if (clearing == null)
+            return;
+
+        Vector3 offset = landslideSafePosition - clearing.transform.position;
+        offset.y = 0f;
+        if (offset.sqrMagnitude < 0.01f)
+            return;
+
+        for (int i = 0; i < roots.Length; i++)
+        {
+            // Destroy(preview) is deferred until the end of the frame. Ignore its
+            // inactive copy so its old refuge position cannot offset the live one.
+            if (roots[i] == excludedPreview)
+                continue;
+
+            Transform[] transforms = roots[i].GetComponentsInChildren<Transform>(true);
+            for (int j = 0; j < transforms.Length; j++)
+            {
+                Transform item = transforms[j];
+                string itemName = item.name;
+                bool refugePart = itemName == "Yamaçtan Uzak Güvenli Toplanma Çayırı"
+                    || itemName.StartsWith("Güvenli Alan Alçak Yeşil Sınır Taşı")
+                    || itemName == "Acil Çağrı Cihazı Ayağı"
+                    || itemName == "Güvenli Alandaki 112 Acil Çağrı Cihazı"
+                    || itemName == "Acil Çağrı Cihazı Ekranı"
+                    || itemName == "112 Çağrı Düğmesi"
+                    || itemName == "Acil Çağrı Cihazı Ahizesi"
+                    || itemName == "Güvenli Alan Yeşil Feneri";
+                if (refugePart)
+                    item.position += offset;
+            }
+        }
+    }
+
+    private void AttachLandslideWindowToMovingFrontWall(GameObject excludedPreview,
+        HashSet<GameObject> excludedRoots = null)
+    {
+        Transform frontWall = null;
+        List<Transform> windows = new List<Transform>();
+        GameObject[] roots = SceneManager.GetActiveScene().GetRootGameObjects();
+        for (int i = 0; i < roots.Length; i++)
+        {
+            if (roots[i] == excludedPreview || (excludedRoots != null && excludedRoots.Contains(roots[i])))
+                continue;
+
+            Transform[] items = roots[i].GetComponentsInChildren<Transform>(true);
+            for (int j = 0; j < items.Length; j++)
+            {
+                if (items[j].name == "Heyelan Riski Altındaki Evin Penceresi")
+                    windows.Add(items[j]);
+                else if (frontWall == null && items[j].name == "Heyelanda Hasar Alabilecek Ev Ön Duvarı")
+                    frontWall = items[j];
+            }
+        }
+
+        if (frontWall == null || windows.Count == 0)
+            return;
+
+        Transform window = windows.Find(item => item.parent == frontWall) ?? windows[0];
+        // Migrate a saved standalone window onto the live wall, retaining its edited pose.
+        for (int i = 0; i < windows.Count; i++)
+        {
+            Transform duplicate = windows[i];
+            if (duplicate == window)
+                continue;
+
+            if (duplicate.parent != frontWall)
+            {
+                window.position = duplicate.position;
+                window.rotation = duplicate.rotation;
+                Vector3 parentScale = frontWall.lossyScale;
+                Vector3 worldScale = duplicate.lossyScale;
+                window.localScale = new Vector3(
+                    worldScale.x / Mathf.Max(0.0001f, parentScale.x),
+                    worldScale.y / Mathf.Max(0.0001f, parentScale.y),
+                    worldScale.z / Mathf.Max(0.0001f, parentScale.z));
+            }
+
+            duplicate.gameObject.SetActive(false);
+            if (Application.isPlaying)
+                Destroy(duplicate.gameObject);
+            else
+                DestroyImmediate(duplicate.gameObject);
+        }
+
+        if (window.parent != frontWall)
+            window.SetParent(frontWall, true);
     }
 
     private void BuildWorld()
@@ -692,6 +807,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                     break;
                 case GameManager.DisasterType.Landslide:
                     BuildLandslideWorld();
+                    AttachLandslideWindowToMovingFrontWall(null, existingRoots);
                     break;
                 case GameManager.DisasterType.Wildfire:
                     BuildWildfireWorld();
@@ -779,16 +895,25 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         }
 
         HashSet<string> matchedRoots = new HashSet<string>();
+        List<GameObject> removedGeneratedRoots = new List<GameObject>();
         for (int i = 0; i < rebuiltPreview.transform.childCount; i++)
         {
             Transform rebuiltRoot = rebuiltPreview.transform.GetChild(i);
             string rootKey = GetAuthoredMapSegment(rebuiltRoot, rebuiltPreview.transform);
             if (!authoredMap.ContainsKey(rootKey))
+            {
+                if (disasterType == GameManager.DisasterType.Landslide)
+                    removedGeneratedRoots.Add(rebuiltRoot.gameObject);
                 continue;
+            }
 
             ApplyAuthoredMapObject(rebuiltRoot, "", authoredMap, rootKey);
             matchedRoots.Add(rootKey);
         }
+
+        for (int i = 0; i < removedGeneratedRoots.Count; i++)
+            if (removedGeneratedRoots[i] != null)
+                Undo.DestroyObjectImmediate(removedGeneratedRoots[i]);
 
         Dictionary<string, int> sourceRootOrdinals = new Dictionary<string, int>();
         for (int i = 0; i < sourcePreview.transform.childCount; i++)
@@ -803,6 +928,12 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             Transform clonedRoot = Instantiate(sourceRoot.gameObject, rebuiltPreview.transform, false).transform;
             clonedRoot.name = sourceRoot.name;
             ApplyAuthoredMapObject(clonedRoot, "", authoredMap, rootKey);
+        }
+
+        if (disasterType == GameManager.DisasterType.Landslide)
+        {
+            MoveLandslideRefugeToConfiguredPosition(sourcePreview);
+            AttachLandslideWindowToMovingFrontWall(sourcePreview);
         }
 
         DestroyImmediate(sourcePreview);
@@ -944,7 +1075,8 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         landslideStructure.Clear();
         landslideTreeReleaseTimes.Clear();
         landslideStructureReleaseTimes.Clear();
-        landslideSafePosition = new Vector3(17f, 0f, 8f);
+        // Place the refuge on the opposite, open side of the valley, well outside the debris runout.
+        landslideSafePosition = new Vector3(-22f, 0f, 22f);
 
         RenderSettings.fog = true;
         RenderSettings.fogColor = new Color32(166, 177, 176, 255);
@@ -4290,7 +4422,8 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             frontPanel.AddComponent<PrototypeLandslideDebrisImpact>();
             landslideStructure.Add(panelBody);
             landslideStructureReleaseTimes.Add(7.1f);
-            CreateBox("Heyelan Riski Altındaki Evin Penceresi", center + new Vector3(0.65f, 1.9f, depth * 0.5f + 0.1f),
+            CreateBox("Heyelan Riski Altındaki Evin Penceresi",
+                center + new Vector3(0.65f, 1.9f, depth * 0.5f + 0.1f),
                 new Vector3(1.1f, 0.85f, 0.05f), glass);
             GameObject roofPanel = CreateBox("Heyelanda Yerinden Oynayan Kiremit Çatı", center + new Vector3(0f, 3.0f, 0f),
                 new Vector3(width + 0.7f, 0.24f, depth + 0.65f), roof);
@@ -4568,7 +4701,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             CreateLandslideMovingDebris("Ana Heyelan Dalgasındaki Köşeli Kaya " + i,
                 new Vector3(x, y, z), scale, i % 3 == 0 ? stoneLight : shale,
                 120f + i * 38f, 1840 + i, 4.2f + (i % 5) * 0.7f,
-                new Vector3((i % 4 - 1.5f) * 1.25f, 0.3f, 5.0f));
+                new Vector3((i % 4 - 1.5f) * 0.28f, 0.3f, 5.0f));
         }
         for (int i = 0; i < 5; i++)
         {
@@ -4901,7 +5034,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         CreateBox("Sel Evi Üst Kat Döşemesi Ön", new Vector3(-7f, 2.78f, 0.4f), new Vector3(8f, 0.22f, 3.2f), wood);
         CreateBox("Sel Evi Üst Kat Döşemesi Arka", new Vector3(-7f, 2.78f, -5.85f), new Vector3(8f, 0.22f, 0.3f), wood);
         CreateBox("Sel Evi Kırma Çatı", new Vector3(-7f, 5.15f, -2f), new Vector3(8.8f, 0.35f, 8.8f), roof);
-        CreateBox("Üst Kat Güvenli Alan İşareti", new Vector3(-7f, 2.91f, -2f), new Vector3(2.4f, 0.035f, 2.4f), safeMat);
         BuildFloodEntryDoor(wood, concrete);
         BuildFloodStairs(wood, safeMat);
         CreateBox("Ev Ön Sundurma", new Vector3(-7f, 0.13f, 2.65f), new Vector3(4.5f, 0.22f, 1.45f), concrete);

@@ -28,21 +28,20 @@ public sealed class ProvinceManager : MonoBehaviour
     // meteorological records cover different periods and use different event definitions.
     private static readonly HashSet<int> FloodProvincePlates = new HashSet<int>
     {
-        1, 7, 8, 16, 22, 28, 33, 34, 35, 37, 39, 52, 53, 55, 57, 59, 61, 67, 74, 81,
-        4, 13, 23, 24, 25, 44, 49, 56, 65, 72, 73, 75, 76, 77, 78, 79
+        1, 3, 4, 5, 22, 39, 40, 42, 47, 59, 63, 66, 70, 76, 80
     };
     private static readonly HashSet<int> LandslideTrainingPlates = new HashSet<int>
     {
-        12, 24, 29, 30, 53, 55, 61, 62, 69, 75, 8, 25, 36, 47, 65, 74, 76, 80
+        6, 8, 11, 14, 15, 18, 19, 21, 25, 26, 28, 29, 32, 36, 37, 52, 53,
+        49, 55, 56, 57, 58, 60, 61, 67, 69, 71, 72, 74, 75, 77, 78, 79
     };
-    // One forest-fire training location, used for scenario selection rather than as an official risk ranking.
-    private static readonly HashSet<int> WildfireTrainingPlates = new HashSet<int> { 3, 9, 10, 15, 20, 35, 45, 48, 54, 64, 77 };
-    // Çanakkale is a selected storm-training location for the simulation, not an official risk ranking.
-    private static readonly HashSet<int> StormTrainingPlates = new HashSet<int> { 6, 17, 26, 34, 42, 43, 46, 50, 58, 60, 68, 70, 71 };
-    // Konya is a scenario selection for tornado awareness, not an official risk ranking.
-    private static readonly HashSet<int> TornadoTrainingPlates = new HashSet<int> { 42 };
-    // Erzurum is used as an avalanche awareness training location, not an official risk ranking.
-    private static readonly HashSet<int> AvalancheTrainingPlates = new HashSet<int> { 2, 4, 12, 13, 23, 24, 25, 30, 36, 44, 49, 56, 62, 65, 65, 66, 72, 73, 75, 76, 80 };
+    private static readonly HashSet<int> WildfireTrainingPlates = new HashSet<int>
+    {
+        9, 10, 17, 33, 35, 45, 48, 64
+    };
+    private static readonly HashSet<int> StormTrainingPlates = new HashSet<int> { 38, 50, 68 };
+    private static readonly HashSet<int> TornadoTrainingPlates = new HashSet<int> { 7 };
+    private static readonly HashSet<int> AvalancheTrainingPlates = new HashSet<int> { 12, 13, 30, 62, 73 };
 
     public static ProvinceManager Instance { get; private set; }
 
@@ -81,7 +80,7 @@ public sealed class ProvinceManager : MonoBehaviour
         foreach (ProvinceInfo province in provinces)
             if (IsLandslideTrainingProvince(province.plateCode))
                 return province.plateCode;
-        return 24;
+        return 6;
     }
 
     public int GetFirstFloodProvincePlate()
@@ -89,19 +88,13 @@ public sealed class ProvinceManager : MonoBehaviour
         foreach (ProvinceInfo province in provinces)
             if (IsFloodProvince(province.plateCode))
                 return province.plateCode;
-        return 74;
+        return 1;
     }
 
-    public int GetFirstStormTrainingProvincePlate()
-    {
-        foreach (ProvinceInfo province in provinces)
-            if (IsStormTrainingProvince(province.plateCode))
-                return province.plateCode;
-        return 17;
-    }
+    public int GetFirstStormTrainingProvincePlate() => 68;
 
-    public int GetFirstTornadoTrainingProvincePlate() => 42;
-    public int GetFirstAvalancheTrainingProvincePlate() => 25;
+    public int GetFirstTornadoTrainingProvincePlate() => 7;
+    public int GetFirstAvalancheTrainingProvincePlate() => 12;
 
     public bool IsScenarioCompleted(int plateCode, GameManager.DisasterType disaster)
     {
@@ -230,8 +223,8 @@ public sealed class ProvinceManager : MonoBehaviour
 
     public int GetLastProvincePlate()
     {
-        int plate = PlayerPrefs.GetInt("TurkiyeAfet.LastProvince", 6);
-        return GetProvince(plate) != null ? plate : 6;
+        int plate = PlayerPrefs.GetInt("TurkiyeAfet.LastProvince", 2);
+        return GetProvince(plate) != null ? plate : 2;
     }
 
     public int GetLastCompletedProvincePlate()
@@ -257,11 +250,11 @@ public sealed class ProvinceManager : MonoBehaviour
         {
             GameManager.DisasterType.Flood => GetFirstFloodProvincePlate(),
             GameManager.DisasterType.Landslide => GetFirstLandslideTrainingProvincePlate(),
-            GameManager.DisasterType.Wildfire => 48,
+            GameManager.DisasterType.Wildfire => 9,
             GameManager.DisasterType.Storm => GetFirstStormTrainingProvincePlate(),
             GameManager.DisasterType.Tornado => GetFirstTornadoTrainingProvincePlate(),
             GameManager.DisasterType.Avalanche => GetFirstAvalancheTrainingProvincePlate(),
-            _ => 6
+            _ => 2
         };
     }
 

@@ -367,10 +367,10 @@ public sealed class ProvinceMapView : MonoBehaviour
         {
             GameManager.DisasterType.Earthquake => new Color32(235, 72, 52, 205),  // quake: vermilion
             GameManager.DisasterType.Flood => new Color32(36, 112, 232, 205),      // flood: blue
-            GameManager.DisasterType.Landslide => new Color32(151, 78, 205, 205),  // landslide: purple
+            GameManager.DisasterType.Landslide => new Color32(151, 91, 49, 215),   // landslide: earth and mud brown
             GameManager.DisasterType.Wildfire => new Color32(245, 139, 34, 215),   // wildfire: orange
             GameManager.DisasterType.Storm => new Color32(35, 191, 190, 205),     // storm: turquoise
-            GameManager.DisasterType.Tornado => new Color32(224, 54, 143, 205),   // tornado: magenta
+            GameManager.DisasterType.Tornado => new Color32(76, 70, 184, 215),    // tornado: storm indigo
             GameManager.DisasterType.Avalanche => new Color32(211, 236, 255, 220),// avalanche: ice
             _ => new Color32(235, 72, 52, 205)
         };

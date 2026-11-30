@@ -19,7 +19,6 @@ public sealed class PrototypeScenario : MonoBehaviour
     private const float FloodRiseDuration = 18f;
     private const float FloodRecessionDelay = 8f;
     private const float FloodRecessionDuration = 8f;
-    private const float FloodSafeZoneHoldDuration = 2f;
     private const float FloodDrowningDuration = 5f;
     private const float LandslideRunDuration = 18f;
     private const float AvalancheRunDuration = 18f;
@@ -33,33 +32,42 @@ public sealed class PrototypeScenario : MonoBehaviour
 
     private static readonly string[] TrappedQuestions =
     {
-        "Toz yoğunlaşıyor ve yanında ince bir kumaş parçası var. En güvenli ilk tepki hangisi?",
-        "Bacağında ağrı ve hareket kısıtlılığı fark ettin. Kendini kurtarmak için ne yapmalısın?",
-        "Yakınlarda arama kurtarma sesleri duydun. Yerini bildirirken nasıl davranırsın?",
-        "Elin yakındaki bir boruya erişiyor; çevredeki parçalar gevşek görünüyor. En güvenli sinyal yöntemi hangisi?",
-        "Telefonun yanında ama pil seviyesi düşük. En uygun kullanım biçimi hangisi?",
-        "Üzerindeki küçük bir parçayı oynatınca üst taraftan toz ve ufak parçalar dökülüyor. Ne yapmalısın?"
+        "Yeni bir hareketle çevredeki toz havalandı. Yakınında kumaş var; solunumunu korurken hangi davranış birleşimi daha güvenlidir?",
+        "Bacağın ağrıyor ve bir parçanın altında sıkışmış olabilir. Durumunu anlamaya çalışırken hangi yaklaşım en az ek risk yaratır?",
+        "Arama kurtarma ekibinin sesini duyuyorsun ama seni henüz fark etmediler. Sesini duyurup enerjini korumak için ne yaparsın?",
+        "Elinin yakınında metal bir boru var; çevresindeki küçük parçaların sabit olup olmadığından emin değilsin. Nasıl sinyal verirsin?",
+        "Şebeke aralıklı geliyor ve telefonun pili düşük. Yardım çağrısı ile pil yönetimini nasıl önceliklendirirsin?",
+        "Yakındaki küçük parçayı oynatınca yukarıdan toz ve kırıntılar döküldü. Yeni bir hareket yapmadan önce neye öncelik vermelisin?"
     };
 
     private static readonly string[][] TrappedChoices =
     {
-        new[] { "Ağzımı ve burnumu kumaşla kapatır, tozu artıracak gereksiz hareketten kaçınırım.", "Kumaşı ıslatmak için enkaz içinde su aramaya başlarım.", "Tozun dağılması için bulunduğum yerde hızla hareket ederim." },
-        new[] { "Bacağımı birkaç kez oynatıp ne kadar hasarlı olduğunu sınarım.", "Ağrıyan bölgeyi mümkün olduğunca sabit tutar, tehlikeli kurtulma hareketlerinden kaçınırım.", "Üzerimdeki parçaları bütün gücümle iterek alan açarım." },
-        new[] { "Sürekli bağırırım; böylece sesim kesilmez.", "Ekiplerin yaklaşmasını beklemeden yer değiştirmeye çalışırım.", "Sesleri dinler, uygun aralıklarla seslenip enerjimi korurum." },
-        new[] { "Boruyu aralıksız ve olabildiğince sert döverim.", "Güvenli biçimde erişebiliyorsam aralıklı vurur, sonra durup ekipleri dinlerim.", "Daha iyi duyulmak için boruyu çekip yerinden oynatırım." },
-        new[] { "Yalnızca acil yardım/konum bildirmek için kullanır, ekranı ve pili gereksiz tüketmem.", "Sürekli fenerini ve sesini açarak çevreyi araştırırım.", "Şebeke gelene kadar art arda arama yapıp telefonu açık tutarım." },
-        new[] { "Parçayı çekip alanı genişletmeye devam ederim.", "Düşen tozu temizlemek için çevremi hızla silkerim.", "Hareketi durdurur, parçayı zorlamaz ve yeniden sesleri dinlerim." }
+        new[] { "Kumaşı ağzıma ve burnuma yerleştirir, tozu artırmamak için gereksiz hareket etmem.", "Kumaşı nemlendirmek için önce çevrede su ararım; bu sırada bulunduğum yerde kalırım.", "Daha rahat nefes almak için kumaşı yüzümden uzaklaştırıp tozun yatışmasını beklerim." },
+        new[] { "Bacağın hareket edip etmediğini birkaç kez dener, sonra nasıl çıkaracağıma karar veririm.", "Bacağı zorlamadan mümkün olduğunca sabit tutar, sıkışmayı artıracak parçaları çekmem ve yardım sinyali veririm.", "Ağrı azalsın diye ağırlığımı diğer tarafa verip bacağımı enkazdan kurtarmaya çalışırım." },
+        new[] { "Sesleri duyduğum sürece bağırmayı sürdürür, ekipler yaklaşana kadar sesimi kesmem.", "Sesin geldiği yöne doğru ilerleyip daha kolay fark edileceğim bir boşluk ararım.", "Önce sesleri dinler, uygun aralıklarla seslenip aralarda yeniden dinleyerek enerjimi korurum." },
+        new[] { "Ekipler sesimi kaçırmasın diye boruya uzun süre ve aralıksız vururum.", "Borunun yerini değiştirmeden kısa aralıklarla vurur, her sinyalden sonra ekipleri dinlerim.", "Daha güçlü ses çıkarmak için yakındaki parçayı boruya vurmak üzere alıp çevredeki malzemeyi oynatırım." },
+        new[] { "Önce konumumu ve acil durumumu 112'ye kısa ve net iletir, sonra ekranı kapatıp olası geri aramayı duyabileceğim biçimde telefonu açık tutarım.", "Sinyal biraz daha güçlenene kadar bekler, bu sırada bağlantı gelip gelmediğini sık sık kontrol ederim.", "Konumumu ilettikten sonra pil az olsa da mesajların ve aramaların durumunu görmek için ekranı açık bırakırım." },
+        new[] { "Gevşek parçayı yavaşça çekip üstümdeki alanı genişletirim.", "Üzerime düşen tozu temizlemek için kısa süre hızla hareket eder, sonra dururum.", "Hareketi keser, gevşek parçayı zorlamaz; başımı koruyup toz yatışınca sesleri dinlerim." }
     };
 
     private static readonly int[] TrappedCorrectChoices = { 0, 1, 2, 1, 0, 2 };
     private static readonly string[] TrappedCorrectFeedback =
     {
-        "Doğru. Kumaş toz solumayı azaltmaya yardımcı olur; gereksiz hareket tozu artırabilir.",
-        "Doğru. Ağrıyan bölgeyi zorlamamak ve riskli kurtulma hareketlerinden kaçınmak daha güvenlidir.",
-        "Doğru. Ekipleri dinlemek ve aralıklı sinyal vermek enerjiyi korumaya yardımcı olur.",
-        "Doğru. Aralıklı vuruşlar ve ardından dinlemek hem sinyal verir hem enerjiyi korur.",
-        "Doğru. Telefonu acil iletişim için saklamak pilin korunmasına yardımcı olur.",
-        "Doğru. Gevşek parçaları zorlamak yeni düşme ve toz riskini artırabilir."
+        "Kumaş ağız ve burnu kapatmaya yardımcı olur; enkaz içinde su aramak ve gereksiz hareket tozu artırabilir.",
+        "Sıkışan veya ağrıyan uzvu çekmek yaralanmayı ağırlaştırabilir ya da çevredeki parçaları oynatabilir. Zorlamadan yardım sinyali ver.",
+        "Aralıklı seslenip aralarda dinlemek hem enerjini korur hem de ekiplerin sesini duymanı sağlar.",
+        "Boruya yalnızca güvenle erişebiliyorsan yerini oynatmadan kısa aralıklarla vur; her sinyalden sonra dinle.",
+        "Önce acil yardım ve konum bilgisini ilet; ardından ekranı kapatıp telefonu olası geri aramayı duyabileceğin biçimde açık tut.",
+        "Toz ve kırıntı yeni bir hareketin parçaları oynatabileceğini gösterir. Dur, başını koru ve hareket etmeden sinyal ver."
+    };
+    private static readonly string[] TrappedWrongFeedback =
+    {
+        "Kumaşı kullanmak tozu solumayı azaltmaya yardımcı olur; enkaz içinde su aramak ve hareket etmek yeni toz kaldırabilir.",
+        "Sıkışan bacağı sınamak veya çekmek yaralanmayı ve üstteki parçaların hareket etme riskini artırabilir.",
+        "Sürekli bağırmak enerjiyi tüketir. Aralıklı seslen ve aralarda ekiplerin sesini dinle.",
+        "Gevşek malzemeyi oynatmak çökme riskini artırabilir. Boruya ancak yerini değiştirmeden güvenle erişebiliyorsan kısa aralıklarla vur.",
+        "Zayıf şebekede tekrar tekrar bağlantı kontrolü yapmak pil tüketir. Acil durum ve konumunu ilet; ardından ekranı kapatıp olası geri arama için telefonu açık tut.",
+        "Toz ve kırıntı dökülmesi parçaların oynayabileceğini gösterir. Hareketi durdur, başını koru ve ekipleri dinle."
     };
 
     private readonly List<PrototypeInteractable> preparationTasks = new List<PrototypeInteractable>();
@@ -98,6 +106,7 @@ public sealed class PrototypeScenario : MonoBehaviour
     private bool exitHintShown;
     private bool collapseOccurred;
     private int trappedQuestionIndex;
+    private int trappedCorrectAnswerCount;
     private bool floodScenario;
     private bool floodEvacuated;
     private Transform floodWater;
@@ -109,11 +118,12 @@ public sealed class PrototypeScenario : MonoBehaviour
     private int floodAfterIndex;
     private FloodDialogueMode floodDialogueMode;
     private int floodDialogueStep;
+    private int avalancheCallStep;
     private PrototypeInteractable floodDialogueTarget;
     private bool floodAllClearAnnounced;
     private bool floodAllClearNoticeShown;
     private bool floodWaterContactNotified;
-    private float floodSafeZoneHoldTimer;
+    private bool floodEvacuationScoreAwarded;
     private float floodDrowningTimer;
     private bool floodDrowningStarted;
     private bool landslideScenario;
@@ -124,7 +134,7 @@ public sealed class PrototypeScenario : MonoBehaviour
     private int landslideCallCorrectAnswers;
     private Vector3 landslideStartPosition;
     private float landslideTimer;
-    private Vector3 landslideSafeCenter = new Vector3(8f, 0f, 7f);
+    private Vector3 landslideSafeCenter = new Vector3(-22f, 0f, 22f);
     private int landslidePreparationIndex;
     private bool avalancheScenario;
     private bool avalancheShelterAwarded;
@@ -203,7 +213,6 @@ public sealed class PrototypeScenario : MonoBehaviour
     public bool IsFloodEvacuated => floodEvacuated;
     public Vector3 FloodSafePosition => floodSafeCenter;
     public bool IsPlayerInFloodSafeZone => player != null && IsInFloodSafeZone(player.transform.position);
-    public float FloodSafeZoneHoldRemaining => Mathf.Max(0f, FloodSafeZoneHoldDuration - floodSafeZoneHoldTimer);
     public bool IsFloodDrowning => floodDrowningStarted;
     public int FloodDrowningSecondsRemaining => Mathf.CeilToInt(Mathf.Max(0f, FloodDrowningDuration - floodDrowningTimer));
     public bool IsPlayerInFloodWater => floodScenario
@@ -880,6 +889,7 @@ public sealed class PrototypeScenario : MonoBehaviour
 
         floodDialogueTarget = target;
         floodDialogueMode = FloodDialogueMode.AvalancheCall;
+        avalancheCallStep = 0;
         target.SetFloodPhoneRaised(true);
         bootstrap.SetPlayerControls(false);
         PrototypeAudio.PlayPhoneRing();
@@ -887,12 +897,12 @@ public sealed class PrototypeScenario : MonoBehaviour
         string province = ProvinceManager.Instance != null && ProvinceManager.Instance.SelectedProvince != null
             ? ProvinceManager.Instance.SelectedProvince.name : "Erzurum";
         bootstrap.ShowFloodDialogue("112 ACİL ÇAĞRI MERKEZİ",
-            "Operatör: Çığ nerede gerçekleşti, bölgede etkilenmiş olabilecek kişiler var mı? Görüşme sonrasında ne yapacaksınız?",
+            "Operatör: " + province + " ilinde dağ evi yakınındaki çığdan söz ediyorsunuz. Tam olarak hangi noktadasınız ve etkilenmiş kişi sayısını biliyor musunuz?",
             new[]
             {
-                province + ' ' + "dağ yolu yakınında çığ oldu. Bildiğim konumu ve olası kişileri aktarıyorum; güvenli kapalı alanda kalıp ekiplerin talimatını bekleyeceğim.",
-                "Konumu daha iyi tarif etmek için yamaç tarafına gidip çevreyi yakından inceleyeceğim.",
-                "Çığ durmuş gibi görünüyor; kimseyi aramadan karın üstünden geçip yardım etmeye çalışacağım."
+                province + " ilindeyim; dağ evinin yakınındaki yol kenarındaki çığ akışını bildiriyorum. Kaç kişinin etkilendiğini bilmiyorum; güvenli noktadayım ve ekiplerin talimatını bekliyorum.",
+                province + " ilindeyim; dağ evi yakınında çığ oldu. Şu an görünür yaralı yok, bu yüzden başka kişilerin etkilenmediğini varsayıyorum.",
+                province + " ilindeyim; dağ evi yakınındaki çığı bildiriyorum. Kişi sayısını netleştirmek için güvenli olduğum kapalı alandan çıkıp yamaçtan kontrol edeceğim."
             }, "Konumu ve olası kişileri güvenli noktadan bildir; çığ alanına kendin girme.");
     }
 
@@ -902,18 +912,30 @@ public sealed class PrototypeScenario : MonoBehaviour
             || choiceIndex < 0 || choiceIndex > 2)
             return;
 
-        if (choiceIndex != 0)
+        bool correct = choiceIndex == 0;
+        if (!correct)
         {
             Score = Mathf.Max(0, Score - 40);
             PrototypeAudio.PlayAnswerWrong();
+        }
+        else
+        {
+            PrototypeAudio.PlayAnswerCorrect();
+            if (avalancheCallStep == 1)
+                Score += 120;
+        }
+
+        if (avalancheCallStep == 0)
+        {
+            avalancheCallStep = 1;
             bootstrap.ShowFloodDialogue("112 ACİL ÇAĞRI MERKEZİ",
-                "Operatör: Çığ bölgesine yaklaşmayın. Güvenli yerde kalın, konumu ve bildiğiniz bilgileri paylaşın; kurtarma ekiplerini bekleyin.",
+                "Operatör: Görüşme sonrasında ne yapacaksınız?",
                 new[]
                 {
-                    "Anlaşıldı. Dağ evinde kalıp güvenli konumumu ve bildiğim bilgileri aktarıyorum.",
-                    "Yine de yamaçtan bakıp etkilenen kişi sayısını kendim kontrol edeceğim.",
-                    "Ekiplerden önce karı kaldırarak yardım etmeye başlayacağım."
-                }, "Çığ alanına dönmek yeni bir çığa yakalanma riski taşır. -40 puan.");
+                    "Dağ evinde kalacağım; yeni bilgi edinmek için dışarı çıkmadan bildiklerimi aktarır, ekiplerin yönlendirmesini beklerim.",
+                    "Çığ durmuş görünüyorsa kısa süreliğine kapıdan çıkıp karın ulaştığı sınırı kontrol eder, sonra içeri dönerim.",
+                    "Yakındaki kişilerin sesini duyarsam konumlarını ekiplere bildiririm; ulaşamıyorsam karı yalnızca yüzeyden açmaya çalışırım."
+                }, correct ? string.Empty : "Yanlış yanıt: -40 puan. Çığ alanına yaklaşma; sıradaki soruya geç.");
             return;
         }
 
@@ -924,10 +946,11 @@ public sealed class PrototypeScenario : MonoBehaviour
         floodDialogueTarget = null;
         bootstrap.HideFloodDialogue();
         bootstrap.SetPlayerControls(true);
-        Score += 120;
-        PrototypeAudio.PlayAnswerCorrect();
         PrototypeAudio.PlayTaskComplete();
-        bootstrap.ShowNotice("112'ye güvenli mesafeden haber verdin. Çığ alanına girme; ekiplerin talimatlarını bekle. +120 puan.");
+        if (correct)
+            bootstrap.ShowNotice("112'ye güvenli mesafeden haber verdin. Çığ alanına girme; ekiplerin talimatlarını bekle. +120 puan.");
+        else
+            bootstrap.ShowNotice("112 görüşmesi tamamlandı. Yanlış yanıt için puan düşürüldü; çığ alanına yaklaşma.");
         FinishScenario();
     }
 
@@ -1364,27 +1387,27 @@ public sealed class PrototypeScenario : MonoBehaviour
         {
             PresentTornadoCallOptions(new[]
             {
-                province + ", simülasyondaki mahalledeyim; evin arka iç bölümündeyim. Konumumu haritadaki işaret ve sokak bilgisiyle tarif ediyorum.",
-                province + " tarafındayım ama sokağı bilmiyorum; adresi bulmak için dışarı çıkıp tabelalara bakacağım.",
-                "Önce hortumun nereden geçtiğini uzun uzun anlatayım, konumu sonra tarif ederim."
+                province + " ilindeyim. Mahalle yolunun yanındaki tek katlı evin iç bölümündeyim; dışarı çıkmadan binanın yola göre yerini tarif ediyorum.",
+                province + " ilindeyim. Evde güvenli bölümdeyim; sokak adını bilmiyorum, ekipler ararsa çevredeki belirgin yapıları tarif edeceğim.",
+                province + " ilindeyim. Mahallede hortum hasarı var; önce çevredeki hasarın kapsamını kontrol edip sonra bulunduğum yeri tarif edeceğim."
             }, 0, feedback);
         }
         else if (floodDialogueStep == 1)
         {
             PresentTornadoCallOptions(new[]
             {
-                "Devrilmiş direk ve kopmuş elektrik hattı var; konumunu bildiriyorum, hattan uzak duruyorum.",
-                "Kablo yerde ama kıvılcım görmüyorum; elektrik kesilmiş olabilir, yakından bakacağım.",
-                "Yolu açmak için direği ve kabloyu kendim kenara çekeceğim."
+                "Devrilmiş direk ve yere düşmüş hat var. Kıvılcım görmesem de hattı enerjili kabul edip yaklaşmadan konumunu bildiriyorum.",
+                "Hat yerde ama kıvılcım yok; elektrik kesilmiş olabilir. Güvenli mesafeden gözleyip sonra konumunu aktaracağım.",
+                "Hat yolun bir kısmını kapatıyor. Dokunmadan direğin diğer tarafından geçip çevrede yaralı var mı kontrol edeceğim."
             }, 0, feedback);
         }
         else
         {
             PresentTornadoCallOptions(new[]
             {
-                "Yardım bekleyen bir kişi gördüm. Konumunu ve durumunu bildirip ekiplerin yönlendirmesini bekleyeceğim.",
-                "Kişiyi hemen ayağa kaldırıp hasarlı yapının yanından geçireceğim.",
-                "Önce çevredeki enkazı kaldırıp yolu tek başıma açacağım."
+                "Yardım isteyen kişiyi ve bulunduğu yeri bildiririm; yapı veya hat tehlikesi varsa yaklaşmadan ekiplerin yönlendirmesini beklerim.",
+                "Kişi yürüyebiliyor görünüyorsa hasarlı yapıdan uzaklaşmasına eşlik eder, ardından 112'ye bilgi veririm.",
+                "Önce kişinin yarasının ne kadar ciddi olduğunu yakından değerlendirir, müdahale edip edemeyeceğime sonra karar veririm."
             }, 0, feedback);
         }
     }
@@ -1446,27 +1469,27 @@ public sealed class PrototypeScenario : MonoBehaviour
         {
             PresentStormCallOptions(new[]
             {
-                "Çanakkale, simülasyondaki Sahil Mahallesi, kıyı yolunun doğu ucu; ev numarası 12. Sağlam evin içindeyim.",
-                "Çanakkale'de sahil tarafındayım. Tam sokağı bilmiyorum; ekipler yaklaşınca dışarı çıkıp tarif ederim.",
-                "Önce fırtınanın hangi yönden estiğini anlatayım; adresi görüşmenin sonunda bulmaya çalışırım."
+                GetSelectedProvinceName() + " ilindeyim. Mahalle yolunun yakınındaki sağlam binanın iç bölümündeyim; ekiplerin ulaşabileceği yolu tarif edebilirim.",
+                GetSelectedProvinceName() + " ilindeyim. Mahalledeki sağlam binanın içindeyim; sokak adını bilmiyorum, dışarı çıkmadan çevredeki belirgin noktaları tarif edeceğim.",
+                GetSelectedProvinceName() + " ilindeyim. Fırtınanın etkilediği mahalledeyim; önce rüzgârın yönünü ve hasarın boyutunu netleştirip sonra adresi tarif edeceğim."
             }, 0, feedback);
         }
         else if (floodDialogueStep == 1)
         {
             PresentStormCallOptions(new[]
             {
-                "Yakında kopmuş elektrik hattı var. Gördüğüm yeri ve varsa yaralı/mahsur kişileri bildiririm; hatta dokunmadım.",
-                "Kablo yerde ama kıvılcım görmedim; elektrik kesilmiş olabilir. Güvenli mesafeden kontrol ederim.",
-                "Kopan hattı kendim kenara çeker, yolu açtıktan sonra ekipleri ararım."
+                "Yere düşmüş hattı ve yerini bildiririm; kıvılcım olmasa da enerjili kabul edip yaklaşmam, yaralı veya mahsur kişi görüp görmediğimi ayrıca söylerim.",
+                "Hattın çevresinde kimseyi görmüyorum. Kıvılcım çıkmadığı için elektrik kesilmiş olabilir; güvenli mesafeden biraz daha gözleyip ararım.",
+                "Hattın geçtiği yolu ve yakınındaki binayı tarif ederim; kabloya dokunmadan çevredeki kişilerin durumunu kontrol etmek için yaklaşırım."
             }, 0, feedback);
         }
         else
         {
             PresentStormCallOptions(new[]
             {
-                "Binanın içinde, pencerelerden ve hattan uzakta kalır; ekiplerin ve resmî duyuruların talimatını beklerim.",
-                "Rüzgâr hafiflediği için dışarı çıkar, çevredeki hasarı ve kabloyu yakından incelerim.",
-                "Yolu kapatan dalları kaldırıp komşuların evlerini kontrol etmek için dışarı çıkarım."
+                "Pencere ve dış duvarlardan uzakta kalırım; yeni bir talimat veya güvenli tahliye yönlendirmesi gelmeden dışarı çıkmam.",
+                "Rüzgâr hafiflediğinde kapıdan kısa süre bakıp yakın çevredeki hasarı kontrol eder, tehlike görürsem içeri dönerim.",
+                "Yakındaki kişilerin durumunu öğrenmek için binadan çıkar, hasarlı alanlara girmeden sokaktan ilerlerim."
             }, 0, feedback);
         }
     }
@@ -1492,7 +1515,7 @@ public sealed class PrototypeScenario : MonoBehaviour
         }
 
         string question = floodDialogueStep == 0
-            ? "Operatör: Fırtına sonrası tehlikeyi hangi mahalle ve yol bölümünde gördünüz? Güvenli bir yerde misiniz?"
+            ? "Operatör: " + GetSelectedProvinceName() + " ilinde hangi mahalle/yol bölümündesiniz? Şu anda nerede ve güvende misiniz?"
             : floodDialogueStep == 1
                 ? "Operatör: Kopmuş hattın veya yaralı olabilecek kişilerin yeri ve durumu hakkında ne biliyorsunuz?"
                 : "Operatör: Görüşmeden sonra nerede kalacaksınız ve nasıl hareket edeceksiniz?";
@@ -1528,27 +1551,27 @@ public sealed class PrototypeScenario : MonoBehaviour
         {
             PresentWildfireCallOptions(new[]
             {
-                "Gördüğüm noktayı ve en yakın yol ya da yerleşimi tarif eder, dumanın yönünü de eklerim.",
-                "İlçe ile en yakın yolu söyler, dumanın yönünü ekipler gelince değerlendirmelerine bırakırım.",
-                "Önce haritadan tam adresi bulur, ekipleri eksik yönlendirmemek için sonra yeniden ararım."
+                GetSelectedProvinceName() + " ilindeyim; orman girişindeki gözetleme kulübesinin yanındaki acil telefondayım. Dumanı patika yönünde görüyorum ve yaklaşmıyorum.",
+                GetSelectedProvinceName() + " ilindeyim; gözetleme kulübesinin yakınındaki orman yolundayım. Dumanın tam başladığı yeri bilmiyorum ama en yakın erişim noktasını tarif edebilirim.",
+                GetSelectedProvinceName() + " ilindeyim; ormanlık alanda duman var. Konumu eksik vermemek için önce en yakın yol tabelasını bulup sonra aramayı sürdüreceğim."
             }, 0, feedback);
         }
         else if (floodDialogueStep == 1)
         {
             PresentWildfireCallOptions(new[]
             {
-                "Güvenli yerde olduğumu, gördüğüm kişileri ve doğrulayabildiğim yardım ihtiyacını aktarırım.",
-                "Güvenli olduğumu ve çevredeki ev sayısını söyler, içeridekilerin durumunu ekiplere bırakırım.",
-                "Önce kendi durumumu ve konumumu bildirir, diğer kişilerle ilgili bilgiyi sorulursa paylaşırım."
+                "Kendi konumumu ve güvenli olduğumu bildirir; gördüğüm kişileri, yaralı veya tahliye desteği bekleyenleri yalnızca doğrulayabildiğim kadarıyla aktarırım.",
+                "Güvenli olduğumu ve yakın çevredeki yapıların yerini bildiririm; içeride kimse olup olmadığını göremediğimi özellikle belirtirim.",
+                "Önce kendi durumumu bildiririm; çevredeki kişilerle ilgili bilgiyi ancak operatör ayrıca sorarsa paylaşırım."
             }, 0, feedback);
         }
         else
         {
             PresentWildfireCallOptions(new[]
             {
-                "Duman ve alevden uzak tahliye güzergâhını izler, güvenli yerde ekiplerin talimatını beklerim.",
-                "En kısa bilinen yolu seçer, yol üzerindeki dumanlı bölümü hızlıca geçip açık alana çıkarım.",
-                "Yakınlarda olabilecek kişileri ekiplere bildirir, onları aramak için güvenli alanın dışına çıkarım."
+                "Duman ve alevden uzak, işaretli tahliye patikasını izler; güvenli açık alana ulaştıktan sonra ekiplerin talimatını beklerim.",
+                "Bilinen en kısa patikayı kullanırım; dumanı kısa bir bölümde geçmem gerekirse hızla geçip açık alana çıkarım.",
+                "Yakında kalmış olabilecek kişileri 112'ye bildiririm; görünmüyorlarsa seslenerek tahliye alanının çevresini kontrol ederim."
             }, 0, feedback);
         }
     }
@@ -1572,14 +1595,19 @@ public sealed class PrototypeScenario : MonoBehaviour
             wildfireShuffledOptions = shuffled.ToArray();
             wildfireCorrectChoice = correctOption;
         }
-        string provinceName = ProvinceManager.Instance != null
-            && ProvinceManager.Instance.SelectedProvince != null
-            ? ProvinceManager.Instance.SelectedProvince.name : "seçilen il";
+        string provinceName = GetSelectedProvinceName();
         bootstrap.ShowFloodDialogue("112 ACİL ÇAĞRI MERKEZİ",
-            floodDialogueStep == 0 ? "Operatör: Yangını nerede gördünüz? Konumu nasıl tarif edebilirsiniz? İl: " + provinceName + "."
+            floodDialogueStep == 0 ? "Operatör: " + provinceName + " ilinde tam olarak hangi noktadasınız? En yakın yol veya yapıyı tarif edin."
                 : floodDialogueStep == 1 ? "Operatör: Siz ve çevredeki kişilerin durumu nedir?"
                 : "Operatör: Görüşme sonrası nasıl hareket edeceksiniz?",
             wildfireShuffledOptions, feedback);
+    }
+
+    private static string GetSelectedProvinceName()
+    {
+        return ProvinceManager.Instance != null && ProvinceManager.Instance.SelectedProvince != null
+            ? ProvinceManager.Instance.SelectedProvince.name
+            : "seçilen il";
     }
 
     private void BeginLandslideEmergencyCall(PrototypeInteractable target)
@@ -1592,13 +1620,14 @@ public sealed class PrototypeScenario : MonoBehaviour
         target.CompleteAction();
         bootstrap.SetPlayerControls(false);
         PrototypeAudio.PlayPhoneRing();
+        string provinceName = GetSelectedProvinceName();
         bootstrap.ShowFloodDialogue("112 ACİL ÇAĞRI MERKEZİ",
-            "Operatör: Heyelanı ve bulunduğunuz yeri anlatın. Güvenli bir noktada mısınız?",
+            "Operatör: Heyelanı ve konumunuzu anlatın. " + provinceName + " ilinde hangi yol veya yerleşim yakınındasınız; güvenli bir noktada mısınız?",
             new[]
             {
-                "Heyelan oldu. İl ve en yakın mahalle/yol bilgisini, ekiplerin yaklaşabileceği yönü bildiriyorum; güvenli alandayım.",
-                "Dağ tarafında bir şey oldu. Açık konumu sonra bulup söylerim.",
-                "Tam emin değilim; tekrar yamaç tarafına gidip kontrol edeceğim."
+                provinceName + " ilindeyim; heyelan mahalle yolunun yamaç tarafında. Güvenli mesafedeyim ve ekiplerin ulaşabileceği yol girişini tarif ediyorum.",
+                provinceName + " ilindeyim; heyelanı yerleşimin üst tarafındaki yolda gördüm. Tam noktayı belirlemek için güvenli alandan biraz daha yaklaşıp tarif edebilirim.",
+                provinceName + " ilindeyim; yamaçtan malzeme indi. Önce yakındaki yolun kapanıp kapanmadığını kontrol edip sonra güvenli olduğum yeri söyleyeceğim."
             }, "Ahizeyi kaldırdın. Konumu açık ve kısa biçimde paylaş.");
     }
 
@@ -1634,17 +1663,17 @@ public sealed class PrototypeScenario : MonoBehaviour
 
             landslideCallStep = 1;
             bootstrap.ShowFloodDialogue("112 ACİL ÇAĞRI MERKEZİ",
-                "Operatör: Heyelan alanında yaralı veya mahsur kalmış olabilecek kişiler var mı? Şimdi ne yapacaksınız?",
+                "Operatör: Yaralı veya mahsur kalmış olabilecek kişiler hakkında ne biliyorsunuz? Heyelan alanına girmeden nasıl hareket edeceksiniz?",
                 new[]
                 {
-                    "Heyelanı ve olası yaralı/mahsur kişileri bildiriyorum. Alana girmeden güvenli yerde kalıp ekipleri bekleyeceğim.",
-                    "Yardım edecek kimseyi göremiyorum; yamaçtan aşağı inip kendim arayacağım.",
-                    "Aramayı bitirip olayın fotoğrafını çekmek için alana yaklaşacağım."
+                    "Görüş alanımda yaralı görmüyorum; bu nedenle kimsenin mahsur kalmadığını varsayıp aramayı bitireceğim.",
+                    "Gördüğüm olası kişileri ve son görüldükleri yeri aktarırım; güvenli alanda kalıp ekiplerin yönlendirmesini beklerim.",
+                    "Kişi sesi duyarsam konumu tarif ederim; ses kesilirse daha net bilgi vermek için yamaç tarafına yaklaşırım."
                 }, feedback);
             return;
         }
 
-        if (choiceIndex == 0)
+        if (choiceIndex == 1)
         {
             landslideCallCorrectAnswers++;
             Score += 50;
@@ -1692,12 +1721,22 @@ public sealed class PrototypeScenario : MonoBehaviour
 
         if (CurrentPhase == Phase.Aftershock && target.Action == PrototypeAction.CallForFloodHelp)
         {
+            if (!floodAllClearAnnounced && !IsPlayerInFloodSafeZone)
+            {
+                bootstrap.ShowNotice("Sel suyu henüz çekilmedi. Üst katta kal ve aşağı inme.");
+                return;
+            }
             BeginFloodEmergencyCall(target);
             return;
         }
 
         if (CurrentPhase == Phase.Aftershock && target.Action == PrototypeAction.WaitForFloodAllClear)
         {
+            if (!IsPlayerInFloodSafeZone)
+            {
+                bootstrap.ShowNotice("Resmî duyuruyu üst katta bekle. Sel suyu çekilene kadar aşağı inme.");
+                return;
+            }
             if (!floodAllClearAnnounced)
             {
                 bootstrap.ShowNotice("Resmî duyuru bekleniyor. Su seviyesi hâlâ yüksek; üst katta kal ve ekrandaki bildirimi takip et.");
@@ -1754,17 +1793,14 @@ public sealed class PrototypeScenario : MonoBehaviour
     {
         if (floodDialogueStep == 0)
         {
-            string provinceName = ProvinceManager.Instance != null
-                && ProvinceManager.Instance.SelectedProvince != null
-                ? ProvinceManager.Instance.SelectedProvince.name : "seçilen il";
+            string provinceName = GetSelectedProvinceName();
             bootstrap.ShowFloodDialogue("112 ACİL ÇAĞRI MERKEZİ",
-                "Operatör: Acil durumunuzu ve bulunduğunuz yeri anlatın.\n\n" +
-                "İl: " + provinceName + ". Açık adresinizi mahalle, sokak ve bina numarasıyla tarif edin.",
+                "Operatör: Sel nedeniyle bulunduğunuz yeri tarif edin. Hangi il ve mahalledesiniz, binanın neresindesiniz ve ekipler hangi yoldan ulaşabilir?",
                 new[]
                 {
-                    "Mahalle ve sokak adını paylaşıyorum. Bina numarasını netleştirince ayrıca iletsem olur mu?",
-                    "Sel nedeniyle üst katta mahsur kaldım. Açık adresimi ve binaya en kolay ulaşılacak yeri şimdi aktarıyorum.",
-                    "Önce içeridekilerin durumunu anlatıp adresi görüşmenin sonunda vereyim."
+                    provinceName + " ilindeyim. Sel Mahallesi'nde su basan iki katlı evin üst katındayım; bina numarasını bilmiyorum, mahalle ana yolundan ulaşılabiliyor.",
+                    provinceName + " ilindeyim. Sel Mahallesi'nde iki katlı evin üst katındayım; numarayı su nedeniyle göremiyorum, ekipler gelince dışarıdan kontrol edebilirim.",
+                    provinceName + " ilindeyim. Sel Mahallesi'ndeyim; mahalle yolundaki kavşağın yakınındayım, ekipler geldiğinde binayı tarif ederim."
                 }, feedback);
         }
         else if (floodDialogueStep == 1)
@@ -1773,9 +1809,9 @@ public sealed class PrototypeScenario : MonoBehaviour
                 "Operatör: Binada kaç kişi var? Yaralı, çocuk, yaşlı veya özel yardıma ihtiyacı olan biri var mı?",
                 new[]
                 {
-                    "İçerideki kişi sayısını veriyorum; yaralanma durumundan emin olmadığım için bunu ekipler geldiğinde netleştirelim.",
-                    "Yardım ihtiyacı olanları belirtiyorum. Diğer kişilerin sayısını gerekirse ekipler geldiğinde tamamlayabilirim.",
-                    "Toplam kişi sayısını; bildiğim yaralanmaları ve özel yardıma ihtiyacı olanları ayrı ayrı aktarıyorum."
+                    "Ben üst kattayım; yaralı değilim. Alt katı göremediğim için binada benden başka kimse olmadığını düşünüyorum.",
+                    "Bu binada şu an yalnızım ve yaralı değilim. Komşu binaların içini göremediğimden diğer kişilerin durumunu doğrulayamıyorum.",
+                    "Kendi durumumu bildiriyorum; komşularımı dışarıda görmediğim için yakın evlerde yardıma ihtiyacı olan olmadığını düşünüyorum."
                 }, feedback);
         }
         else
@@ -1784,9 +1820,9 @@ public sealed class PrototypeScenario : MonoBehaviour
                 "Operatör: Üst katta ve güvenli bir yerde kalın. Su basmış yola ya da akıntıya girmeyin; ekiplerin yönlendirmesini bekleyin ve görevli görüşmeyi bitirene kadar hattı kapatmayın.",
                 new[]
                 {
-                    "Üst katta kalacağım. Hattı açık tutup ekiplerin yönlendirmesini bekliyorum.",
-                    "Üst katta kalırım; su biraz daha çekilince kuru görünen güzergâhtan çıkmayı değerlendiririm.",
-                    "Konumumu ilettim. Telefonumun şarjı az, bu yüzden şimdi kapatıp ihtiyaç olursa tekrar ararım."
+                    "Üst katta kalacağım. Su çekilse bile yetkililer bölgeye dönüşün güvenli olduğunu bildirmeden aşağı inmeyeceğim; yeni bilgi olursa iletirim.",
+                    "Su kapı eşiğinin altına indiğinde önce merdivenleri ve çıkışı kontrol eder, kuru görünüyorsa binadan ayrılırım.",
+                    "Üst katta beklerim; dışarıdan su akışı durduğunda mahalle yolunu kontrol edip tahliye gerekip gerekmediğine karar veririm."
                 }, feedback);
         }
     }
@@ -1803,8 +1839,9 @@ public sealed class PrototypeScenario : MonoBehaviour
             provinceName + " için su seviyesinin düştüğü bildiriliyor. Bu duyuru bölgedeki yolların ve binaların güvenli olduğu anlamına gelmez. Dere yatağına, su basmış yola ve hasarlı binaya yaklaşmayın; yetkililerin tahliye ve dönüş talimatlarını bekleyin.",
             new[]
             {
-                "Su seviyesi düşmüşse çıkışı gözle kontrol eder, kuru görünüyorsa kontrollü biçimde aşağı inerim.",
-                "Anladım. Güvenli alanda kalıp yetkililerin bölgeye dönüş talimatını bekleyeceğim."
+                "Su seviyesi gerilediği için önce binanın dışını ve yolu kontrol eder; hasar görmüyorsam dikkatlice aşağı inerim.",
+                "Binada kalırım; su seviyesinin düşmesi tek başına binanın veya yolun güvenli olduğunu göstermez. Yetkililerin açık dönüş/tahliye talimatını beklerim.",
+                "Üst katta bekler, mahalleden tanıdık biri güvenli olduğunu söylerse onun bilgisine göre binadan çıkarım."
             }, string.Empty);
     }
 
@@ -1829,14 +1866,16 @@ public sealed class PrototypeScenario : MonoBehaviour
             ? stormCallCorrectChoice
             : floodDialogueMode == FloodDialogueMode.OfficialBulletin
             ? 1
-            : floodDialogueStep == 0 ? 1
-            : floodDialogueStep == 1 ? 2 : 0;
-        int optionCount = floodDialogueMode == FloodDialogueMode.OfficialBulletin ? 2 : 3;
+            : floodDialogueStep == 0 ? 0
+            : floodDialogueStep == 1 ? 1 : 0;
+        int optionCount = 3;
         if (choiceIndex < 0 || choiceIndex >= optionCount)
             return;
 
-        if (choiceIndex != correctChoice)
+        bool answerCorrect = choiceIndex == correctChoice;
+        if (!answerCorrect)
         {
+            Score = Mathf.Max(0, Score - 25);
             PrototypeAudio.PlayAnswerWrong();
             string feedback = floodDialogueMode == FloodDialogueMode.WildfireCall
                 ? "Operatör: Yaklaşmayın. Konumu ve gördüğünüz bilgileri net biçimde aktarın; güvenli yerde kalın."
@@ -1847,26 +1886,43 @@ public sealed class PrototypeScenario : MonoBehaviour
                 : floodDialogueMode == FloodDialogueMode.EmergencyCall
                     ? "Operatör: Güvenli alandan ayrılmayın. Konumunuzu ve içeridekilerin durumunu bildirin."
                     : "Duyuru: Su çekilse bile yollar ve yapılar tehlikeli olabilir. Güvenli alanda kalın.";
-            if (floodDialogueMode == FloodDialogueMode.EmergencyCall)
-                ShowFloodCallStep(feedback);
-            else if (floodDialogueMode == FloodDialogueMode.WildfireCall)
-                ShowWildfireCallStep(feedback);
-            else if (floodDialogueMode == FloodDialogueMode.StormCall)
-                ShowStormCallStep(feedback);
-            else if (floodDialogueMode == FloodDialogueMode.TornadoCall)
-                ShowTornadoCallStep(feedback);
-            else
-                bootstrap.ShowFloodDialogue("RESMÎ TAŞKIN BİLGİLENDİRMESİ",
-                    "Su seviyesi düştü; ancak dere yatağına, su basmış yola veya hasarlı binaya yaklaşmayın. Yetkililerin talimatlarını bekleyin.",
-                    new[]
-                    {
-                        "Su seviyesi düşmüşse çıkışı gözle kontrol eder, kuru görünüyorsa kontrollü biçimde aşağı inerim.",
-                        "Anladım. Güvenli alanda kalıp yetkililerin bölgeye dönüş talimatını bekleyeceğim."
-                    }, feedback);
-            return;
+            feedback += " Yanlış yanıt: -25 puan.";
+            RefreshHud();
+            bool is112Call = floodDialogueMode == FloodDialogueMode.EmergencyCall
+                || floodDialogueMode == FloodDialogueMode.WildfireCall
+                || floodDialogueMode == FloodDialogueMode.StormCall
+                || floodDialogueMode == FloodDialogueMode.TornadoCall;
+            if (is112Call && floodDialogueStep < 2)
+            {
+                floodDialogueStep++;
+                if (floodDialogueMode == FloodDialogueMode.WildfireCall)
+                    ShowWildfireCallStep(feedback);
+                else if (floodDialogueMode == FloodDialogueMode.StormCall)
+                    ShowStormCallStep(feedback);
+                else if (floodDialogueMode == FloodDialogueMode.TornadoCall)
+                    ShowTornadoCallStep(feedback);
+                else
+                    ShowFloodCallStep(feedback);
+                return;
+            }
+            if (floodDialogueMode == FloodDialogueMode.OfficialBulletin)
+            {
+                PrototypeInteractable bulletinTarget = floodDialogueTarget;
+                floodDialogueMode = FloodDialogueMode.None;
+                floodDialogueTarget = null;
+                bootstrap.HideFloodDialogue();
+                bootstrap.SetPlayerControls(true);
+                bulletinTarget?.CompleteAction();
+                floodAfterIndex++;
+                bootstrap.ShowNotice("Yanlış seçim: -25 puan. Su seviyesinin düşmesi dönüş izni değildir; yetkililerin açık talimatını bekle.");
+                if (floodAfterIndex >= floodAfterTasks.Count) FinishScenario();
+                RefreshHud();
+                return;
+            }
         }
 
-        PrototypeAudio.PlayAnswerCorrect();
+        if (answerCorrect)
+            PrototypeAudio.PlayAnswerCorrect();
         if ((floodDialogueMode == FloodDialogueMode.EmergencyCall
                 || floodDialogueMode == FloodDialogueMode.WildfireCall
                 || floodDialogueMode == FloodDialogueMode.StormCall
@@ -1900,18 +1956,22 @@ public sealed class PrototypeScenario : MonoBehaviour
         {
             completedTarget.CompleteAction();
             wildfirePreparationIndex++;
-            Score += 100;
+            if (answerCorrect) Score += 100;
             PrototypeAudio.PlayTaskComplete();
-            bootstrap.ShowNotice("Dumanı ve konumu 112'ye bildirdin. Yangına yaklaşmadan tahliye patikasını izle. +100 puan.");
+            bootstrap.ShowNotice(answerCorrect
+                ? "Dumanı ve konumu 112'ye bildirdin. Yangına yaklaşmadan tahliye patikasını izle. +100 puan."
+                : "112 görüşmesi tamamlandı. Yanlış son yanıt için puan düşürüldü; tahliye patikasını izle.");
             if (PreparationComplete()) StartPreparationCountdown();
             RefreshHud();
         }
         else if (completedMode == FloodDialogueMode.StormCall)
         {
             completedTarget.CompleteAction();
-            Score += 120;
+            if (answerCorrect) Score += 120;
             PrototypeAudio.PlayTaskComplete();
-            bootstrap.ShowNotice("Kopmuş elektrik hattını ve konumunu 112'ye bildirdin. Hatta yaklaşmadan içeride kal ve resmî talimatları bekle. +120 puan.");
+            bootstrap.ShowNotice(answerCorrect
+                ? "Kopmuş elektrik hattını ve konumunu 112'ye bildirdin. Hatta yaklaşmadan içeride kal ve resmî talimatları bekle. +120 puan."
+                : "112 görüşmesi tamamlandı. Yanlış son yanıt için puan düşürüldü; içeride kal ve resmî talimatları bekle.");
             FinishScenario();
         }
         else if (completedMode == FloodDialogueMode.TornadoCall)
@@ -1924,16 +1984,27 @@ public sealed class PrototypeScenario : MonoBehaviour
             }
             completedTarget.CompleteAction();
             tornadoAfterIndex = Mathf.Max(tornadoAfterIndex + 1, 2);
-            Score += 120;
+            if (answerCorrect) Score += 120;
             PrototypeAudio.PlayTaskComplete();
-            bootstrap.ShowNotice("Konumunu, kopmuş hattı ve yardım bekleyen kişiyi 112'ye bildirdin. Hattan uzak kal ve ekiplerin yönlendirmesini bekle. +195 puan.");
+            bootstrap.ShowNotice(answerCorrect
+                ? "Konumunu, kopmuş hattı ve yardım bekleyen kişiyi 112'ye bildirdin. Hattan uzak kal ve ekiplerin yönlendirmesini bekle. +195 puan."
+                : "112 görüşmesi tamamlandı. Yanlış son yanıt için puan düşürüldü; hattan uzak kal ve ekiplerin yönlendirmesini bekle.");
+            RefreshHud();
+        }
+        else if (completedMode == FloodDialogueMode.EmergencyCall)
+        {
+            completedTarget.CompleteAction();
+            floodAfterIndex++;
+            if (answerCorrect) Score += 75;
+            bootstrap.ShowNotice(answerCorrect
+                ? "112'ye konum ve kişi bilgilerini ilettin. Talimatları bekle. +75 puan."
+                : "112 görüşmesi tamamlandı. Yanlış son yanıt için puan düşürüldü; güvenli alanda kal ve talimatları bekle.");
+            if (floodAfterIndex >= floodAfterTasks.Count) FinishScenario();
             RefreshHud();
         }
         else
             CompleteFloodAfterTask(completedTarget,
-                completedTarget.Action == PrototypeAction.CallForFloodHelp
-                    ? "112'ye konum ve kişi bilgilerini ilettin. Talimatları bekle. +75 puan."
-                    : "Resmî duyuruyu okudun; güvenli alanda kalma talimatını onayladın. +75 puan.");
+                "Resmî duyuruyu okudun; güvenli alanda kalma talimatını onayladın. +75 puan.");
     }
 
     private void CompleteFloodAfterTask(PrototypeInteractable target, string notice)
@@ -2067,7 +2138,9 @@ public sealed class PrototypeScenario : MonoBehaviour
             ? "Hazırlık tamamlandı. Heyelan senaryosu yaklaşık 5 saniye içinde başlayacak."
             : floodScenario
                 ? "Hazırlık tamamlandı. Sel suyu yaklaşık 5 saniye içinde yükselmeye başlayacak."
-                : "Hazırlık tamamlandı. Deprem yaklaşık 5 saniye içinde başlayacak.");
+                : GameManager.Instance != null && GameManager.Instance.SelectedDisaster == GameManager.DisasterType.Avalanche
+                    ? "Hazırlık tamamlandı. Çığ yaklaşık 5 saniye içinde başlayacak."
+                    : "Hazırlık tamamlandı. Deprem yaklaşık 5 saniye içinde başlayacak.");
         RefreshHud();
     }
 
@@ -2618,13 +2691,14 @@ public sealed class PrototypeScenario : MonoBehaviour
         preparationCountdownRemaining = 0f;
         floodTimer = 0f;
         floodWaterContactNotified = false;
-        floodSafeZoneHoldTimer = 0f;
+        floodEvacuated = false;
+        floodEvacuationScoreAwarded = false;
         floodDrowningTimer = 0f;
         floodDrowningStarted = false;
         if (floodWater != null)
             floodWater.gameObject.SetActive(true);
         GameManager.Instance?.StartScenario();
-        bootstrap.ShowNotice("Sel başladı. Odadan uzağa, duvar dibine değil açık alana bakan ilk basamaktan başla. Yeşil çizgiyi takip edip merdivenlerden üst kata çık; yeşil güvenli alanda dur.");
+        bootstrap.ShowNotice("Sel başladı. Yeşil çizgiyi takip edip merdivenlerden üst kata çık. Üst katın herhangi bir bölümünde, su tamamen çekilene ve resmî uyarı gelene kadar kal.");
         RefreshHud();
     }
 
@@ -3129,26 +3203,30 @@ public sealed class PrototypeScenario : MonoBehaviour
             if (!floodAllClearNoticeShown)
             {
                 floodAllClearNoticeShown = true;
-                bootstrap.ShowNotice("Resmî duyuru: Su seviyesi düşüyor. Bu, yolların ve binaların güvenli olduğu anlamına gelmez; ekrandaki talimatı oku.");
+                bootstrap.ShowNotice("Sel suyu çekildi. Bu, yolların ve binaların güvenli olduğu anlamına gelmez; üst katta kalıp resmî duyuruyu takip et.");
             }
         }
 
-        bool playerInSafeZone = IsPlayerInFloodSafeZone;
-        if (!floodEvacuated && playerInSafeZone)
+        bool playerOnUpperFloor = IsPlayerInFloodSafeZone;
+        if (playerOnUpperFloor && !floodEvacuated)
         {
-            floodSafeZoneHoldTimer += Time.deltaTime;
-            if (floodSafeZoneHoldTimer >= FloodSafeZoneHoldDuration)
+            bool earnedEvacuationPoints = !floodEvacuationScoreAwarded;
+            floodEvacuated = true;
+            if (earnedEvacuationPoints)
             {
-                floodEvacuated = true;
+                floodEvacuationScoreAwarded = true;
                 Score += 100;
-                if (CurrentPhase == Phase.Flooding)
-                    CurrentPhase = Phase.Aftershock;
-                bootstrap.ShowNotice("Yüksek ve güvenli alanda 2 saniye kaldın. Su çekilene kadar burada kal. +100 puan.");
-                RefreshHud();
             }
+            bootstrap.ShowNotice("Üst kata çıktın. Sel tamamen çekilene ve resmî uyarı gelene kadar burada kal."
+                + (earnedEvacuationPoints ? " +100 puan." : string.Empty));
+            RefreshHud();
         }
-        else if (!playerInSafeZone)
-            floodSafeZoneHoldTimer = 0f;
+        else if (!playerOnUpperFloor && floodEvacuated && !floodAllClearAnnounced)
+        {
+            floodEvacuated = false;
+            bootstrap.ShowNotice("Sel tamamen çekilmedi. Üst kattaki herhangi bir bölüme dön ve orada kal.");
+            RefreshHud();
+        }
 
         // Use the character's body position, not the camera: the view can remain above
         // the rendered water plane while the player is still standing in the flooded room.
@@ -3189,10 +3267,8 @@ public sealed class PrototypeScenario : MonoBehaviour
 
     private bool IsInFloodSafeZone(Vector3 position)
     {
-        Vector3 offset = position - floodSafeCenter;
-        return position.y >= floodSafeCenter.y - 0.2f
-            && Mathf.Abs(offset.x) <= 1.15f
-            && Mathf.Abs(offset.z) <= 1.15f;
+        // The whole upper floor is the refuge; there is no small painted safe-zone target.
+        return position.y >= floodSafeCenter.y - 0.2f;
     }
 
     private void FailFloodScenario()
@@ -3245,6 +3321,7 @@ public sealed class PrototypeScenario : MonoBehaviour
         yield return new WaitForSecondsRealtime(BlackoutDuration);
         CurrentPhase = Phase.Trapped;
         trappedQuestionIndex = 0;
+        trappedCorrectAnswerCount = 0;
         bootstrap.ShowTrappedQuestion(1, TrappedQuestions[0], TrappedChoices[0], string.Empty);
         RefreshHud();
     }
@@ -3271,25 +3348,32 @@ public sealed class PrototypeScenario : MonoBehaviour
         if (choiceIndex >= TrappedChoices[trappedQuestionIndex].Length)
             return;
 
-        if (choiceIndex != TrappedCorrectChoices[trappedQuestionIndex])
+        bool answerCorrect = choiceIndex == TrappedCorrectChoices[trappedQuestionIndex];
+        string feedback;
+        if (!answerCorrect)
         {
+            Score = Mathf.Max(0, Score - 25);
             PrototypeAudio.PlayAnswerWrong();
-            bootstrap.SetTrappedFeedback("Bu seçim güvenli değil. Bilgiyi tekrar gözden geçir ve doğru adımı seç.");
-            return;
+            feedback = "Yanlış seçim: -25 puan. " + TrappedWrongFeedback[trappedQuestionIndex];
         }
-
-        PrototypeAudio.PlayAnswerCorrect();
-        Score += TrappedQuestionPoints;
+        else
+        {
+            PrototypeAudio.PlayAnswerCorrect();
+            Score += TrappedQuestionPoints;
+            trappedCorrectAnswerCount++;
+            feedback = TrappedCorrectFeedback[trappedQuestionIndex] + "  +" + TrappedQuestionPoints + " puan.";
+        }
         trappedQuestionIndex++;
         if (trappedQuestionIndex >= TrappedQuestions.Length)
         {
+            bootstrap.SetTrappedFeedback(feedback);
             FinishScenario();
             return;
         }
 
         bootstrap.ShowTrappedQuestion(trappedQuestionIndex + 1,
             TrappedQuestions[trappedQuestionIndex], TrappedChoices[trappedQuestionIndex],
-            TrappedCorrectFeedback[trappedQuestionIndex - 1] + "  +" + TrappedQuestionPoints + " puan.");
+            feedback);
         RefreshHud();
     }
     private void FinishScenario()
@@ -3382,7 +3466,7 @@ public sealed class PrototypeScenario : MonoBehaviour
                 "Deprem anı: " + (safeActionComplete ? "5 saniye çök-kapan-tutun tamamlandı. " : "5 saniyelik güvenli tutunma tamamlanmadı. ");
             if (collapseOccurred)
             {
-                review += "Enkaz altında: " + trappedQuestionIndex + "/" + TrappedQuestions.Length + " doğru güvenlik adımı. " +
+                review += "Enkaz altında: " + trappedCorrectAnswerCount + "/" + TrappedQuestions.Length + " doğru güvenlik adımı. " +
                     "Sakin kal, tozu azalt, tehlikeli hareketlerden kaçın, enerjini koru ve kurtarma ekiplerine kontrollü biçimde ses ver.";
             }
             else
@@ -3602,17 +3686,17 @@ public sealed class PrototypeScenario : MonoBehaviour
             }
             else if (CurrentPhase == Phase.Flooding)
             {
-                floodTasks = "SEL ANI\n▶ AKTİF HEDEF: Yeşil çizginin bittiği, odanın içindeki merdivenin ilk basamağına git.\nDuvar dibinden değil odadan başlayıp üst kata çık; yeşil alanda dur.";
-                if (!floodEvacuated && floodSafeZoneHoldTimer > 0f)
-                    floodTasks += "\nGüvenli alanda kal: " + FloodSafeZoneHoldRemaining.ToString("0.0") + " sn";
+                floodTasks = floodEvacuated
+                    ? "SEL ANI\nÜst kattasın. Sel tamamen çekilene ve resmî uyarı gelene kadar burada kal; aşağı inme."
+                    : "SEL ANI\nYeşil çizgiyi takip edip merdivenlerden üst kata çık. Üst katın herhangi bir bölümü güvenli bekleme alanıdır.";
             }
             else if (CurrentPhase == Phase.Aftershock)
             {
-                floodTasks = floodEvacuated ? "SEL SONRASI\n" : "SEL SONRASI  •  ÖNCE GÜVENLİ ALANA ÇIK\n";
+                floodTasks = floodEvacuated
+                    ? "SEL SONRASI\nÜst katta kal; su tamamen çekilene ve resmî duyuru gelene kadar aşağı inme.\n"
+                    : "SEL SONRASI  •  ÖNCE ÜST KATA ÇIK\n";
                 if (!floodEvacuated)
-                    floodTasks += "Yeşil çizginin gösterdiği açık merdivenden üst kata çık; yeşil alana geç.\n";
-                if (!floodEvacuated && floodSafeZoneHoldTimer > 0f)
-                    floodTasks += "Güvenli alanda kal: " + FloodSafeZoneHoldRemaining.ToString("0.0") + " sn\n";
+                    floodTasks += "Merdivenlerden üst kata çık; üst katın herhangi bir bölümünde bekle.\n";
                 if (floodDrowningStarted)
                     floodTasks += "BOĞULMA TEHLİKESİ: " + FloodDrowningSecondsRemaining + " sn içinde suyun üstüne çık!\n";
                 AppendFloodTasks(ref floodTasks, floodAfterTasks, floodAfterIndex);
@@ -3628,7 +3712,7 @@ public sealed class PrototypeScenario : MonoBehaviour
                 _ => "TATBİKAT TAMAMLANDI"
             };
             bootstrap.RefreshHud(phase, floodTasks,
-                floodEvacuated ? "✓ Yüksek ve güvenli alanda kal" : "○ Üst kattaki güvenli alana çık",
+                floodEvacuated ? "✓ Üst katta kal; sel çekilene kadar aşağı inme" : "○ Üst kata çık ve su çekilene kadar kal",
                 "", "", CurrentPhase == Phase.Completed ? "✓ Resmî uyarıları izle" : "○ Su çekilene kadar geri dönme",
                 Score, 0f);
             return;
