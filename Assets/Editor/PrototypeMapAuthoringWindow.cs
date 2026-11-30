@@ -351,19 +351,23 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         string meshName = MakePreviewAssetFileName(sourceMesh.name);
         string path = SavedPreviewFolder + "/" + disasterType + "_Mesh_"
             + meshAssetIndex.ToString("D4") + "_" + meshName + ".asset";
+        string savedObjectName = Path.GetFileNameWithoutExtension(path);
         meshAssetIndex++;
 
         Mesh savedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
         if (savedMesh == null)
         {
             savedMesh = Instantiate(sourceMesh);
-            savedMesh.name = sourceMesh.name;
+            savedMesh.name = savedObjectName;
             AssetDatabase.CreateAsset(savedMesh, path);
         }
         else
         {
             EditorUtility.CopySerialized(sourceMesh, savedMesh);
-            savedMesh.name = sourceMesh.name;
+            // Unity expects a native asset's main object name to match its filename.
+            // Keep the descriptive source name in the filename suffix, and use the full
+            // asset basename as the Mesh.name to avoid repeated mismatch warnings.
+            savedMesh.name = savedObjectName;
             EditorUtility.SetDirty(savedMesh);
         }
 
