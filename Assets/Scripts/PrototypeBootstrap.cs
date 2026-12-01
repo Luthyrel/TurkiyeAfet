@@ -71,6 +71,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
     private GameObject stormIndoorWaterObject;
     private GameObject stormIndoorFoamObject;
     private Vector3[] stormIndoorWaterVertices;
+    private Vector2[] stormIndoorWaterUVs;
     private float[] stormIndoorWaterArrival;
     private bool[] stormIndoorWaterFilled;
     private readonly List<int> stormIndoorWaterTriangles = new List<int>();
@@ -1026,17 +1027,30 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         Material wood = MakeMaterial("Sel Haritası Ahşap", new Color32(103, 75, 55, 255));
         Material concrete = MakeMaterial("Beton", new Color32(123, 131, 126, 255));
         Material green = MakeMaterial("Güvenli Bölge Yeşili", new Color32(75, 146, 101, 255));
-        Material water = MakeMaterial("Yükselen Sel Suyu", new Color32(33, 98, 119, 200));
-        water.SetOverrideTag("RenderType", "Transparent");
-        if (water.HasProperty("_Surface"))
-            water.SetFloat("_Surface", 1f);
-        water.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-        water.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-        water.SetInt("_ZWrite", 0);
-        water.DisableKeyword("_ALPHATEST_ON");
-        water.EnableKeyword("_ALPHABLEND_ON");
-        water.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-        water.renderQueue = 3000;
+        Material waterPreset = Resources.Load<Material>("WaterSystem/M_Water_Realistic_Plane");
+        Material water;
+        if (waterPreset != null)
+        {
+            water = new Material(waterPreset) { name = "Yükselen Sel Suyu - Gerçekçi Yüzey" };
+            if (water.HasProperty("_Water_Color"))
+                water.SetColor("_Water_Color", new Color(0.045f, 0.32f, 0.40f, 1f));
+            if (water.HasProperty("_Water_Opacity"))
+                water.SetFloat("_Water_Opacity", 0.76f);
+        }
+        else
+        {
+            water = MakeMaterial("Yükselen Sel Suyu", new Color32(33, 98, 119, 200));
+            water.SetOverrideTag("RenderType", "Transparent");
+            if (water.HasProperty("_Surface"))
+                water.SetFloat("_Surface", 1f);
+            water.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            water.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            water.SetInt("_ZWrite", 0);
+            water.DisableKeyword("_ALPHATEST_ON");
+            water.EnableKeyword("_ALPHABLEND_ON");
+            water.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            water.renderQueue = 3000;
+        }
 
         CreateBox("Sel Mahallesi Zemin", new Vector3(0f, -0.18f, 1f), new Vector3(56f, 0.36f, 32f), ground);
         CreateBox("Mahalle Yolu", new Vector3(2f, 0.015f, 3f), new Vector3(25f, 0.05f, 6f), asphalt);
@@ -1046,6 +1060,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             MakeMaterial("Dere Taşı", new Color32(88, 98, 91, 255)));
         GameObject riverSurface = CreateBox("Dere Suyu", new Vector3(1f, -0.04f, 12.5f),
             new Vector3(37f, 0.04f, 4.5f), water);
+        PrepareWaterSurfaceMesh(riverSurface, 37, 5);
         Collider riverCollider = riverSurface.GetComponent<Collider>();
         if (riverCollider != null)
             riverCollider.enabled = false;
@@ -1057,6 +1072,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         floodSurface.transform.position = new Vector3(2f, -0.04f, 2f);
         floodSurface.transform.localScale = new Vector3(37f, 0.05f, 25f);
         floodSurface.GetComponent<Renderer>().sharedMaterial = water;
+        PrepareWaterSurfaceMesh(floodSurface, 37, 25);
         Collider surfaceCollider = floodSurface.GetComponent<Collider>();
         if (surfaceCollider != null)
             surfaceCollider.enabled = false;
@@ -1066,6 +1082,81 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         BuildFloodNeighborhood(concrete, roof, wall, wood);
         BuildFloodTasks(wood, green);
         BuildInvisibleMapBoundary("Sel", new Vector3(0f, 0f, 1f), 56f, 32f);
+    }
+
+    private static void PrepareWaterSurfaceMesh(GameObject waterObject, int segmentsX, int segmentsZ)
+    {
+        if (waterObject == null)
+            return;
+
+        Renderer sourceRenderer = waterObject.GetComponent<Renderer>();
+        if (sourceRenderer == null || sourceRenderer.sharedMaterial == null)
+            return;
+
+        segmentsX = Mathf.Max(1, segmentsX);
+        segmentsZ = Mathf.Max(1, segmentsZ);
+        Vector3 sourceScale = waterObject.transform.localScale;
+        float inverseScaleX = 1f / Mathf.Max(Mathf.Abs(sourceScale.x), 0.0001f);
+        float inverseScaleY = 1f / Mathf.Max(Mathf.Abs(sourceScale.y), 0.0001f);
+        float inverseScaleZ = 1f / Mathf.Max(Mathf.Abs(sourceScale.z), 0.0001f);
+
+        GameObject visualSurface = new GameObject(waterObject.name + " Görsel Yüzeyi");
+        visualSurface.transform.SetParent(waterObject.transform, false);
+        visualSurface.transform.localScale = new Vector3(inverseScaleX, inverseScaleY, inverseScaleZ);
+        MeshFilter meshFilter = visualSurface.AddComponent<MeshFilter>();
+        MeshRenderer waterRenderer = visualSurface.AddComponent<MeshRenderer>();
+        waterRenderer.sharedMaterial = sourceRenderer.sharedMaterial;
+        sourceRenderer.enabled = false;
+
+        int verticesPerRow = segmentsX + 1;
+        Vector3[] vertices = new Vector3[verticesPerRow * (segmentsZ + 1)];
+        Vector2[] uv = new Vector2[vertices.Length];
+        int[] triangles = new int[segmentsX * segmentsZ * 6];
+
+        for (int z = 0; z <= segmentsZ; z++)
+        {
+            float v = z / (float)segmentsZ;
+            for (int x = 0; x <= segmentsX; x++)
+            {
+                float u = x / (float)segmentsX;
+                int index = z * verticesPerRow + x;
+                vertices[index] = new Vector3(
+                    (u - 0.5f) * sourceScale.x,
+                    sourceScale.y * 0.5f,
+                    (v - 0.5f) * sourceScale.z);
+                uv[index] = new Vector2(u, v);
+            }
+        }
+
+        int triangleIndex = 0;
+        for (int z = 0; z < segmentsZ; z++)
+        {
+            for (int x = 0; x < segmentsX; x++)
+            {
+                int bottomLeft = z * verticesPerRow + x;
+                int bottomRight = bottomLeft + 1;
+                int topLeft = bottomLeft + verticesPerRow;
+                int topRight = topLeft + 1;
+
+                triangles[triangleIndex++] = bottomLeft;
+                triangles[triangleIndex++] = topLeft;
+                triangles[triangleIndex++] = bottomRight;
+                triangles[triangleIndex++] = bottomRight;
+                triangles[triangleIndex++] = topLeft;
+                triangles[triangleIndex++] = topRight;
+            }
+        }
+
+        Mesh surfaceMesh = new Mesh { name = waterObject.name + " - Görsel Yüzey Ağı" };
+        surfaceMesh.vertices = vertices;
+        surfaceMesh.uv = uv;
+        surfaceMesh.triangles = triangles;
+        surfaceMesh.RecalculateNormals();
+        surfaceMesh.RecalculateBounds();
+        meshFilter.sharedMesh = surfaceMesh;
+
+        waterRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        waterRenderer.receiveShadows = true;
     }
 
     private void BuildLandslideWorld()
@@ -2819,6 +2910,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         stormIndoorWaterObject = null;
         stormIndoorFoamObject = null;
         stormIndoorWaterVertices = null;
+        stormIndoorWaterUVs = null;
         stormIndoorWaterArrival = null;
         stormIndoorWaterFilled = null;
         stormIndoorWaterTriangles.Clear();
@@ -2873,7 +2965,11 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         Material yellow = MakeMaterial("Fırtına Yönlendirme İşareti", new Color32(230, 181, 80, 255));
         Material darkMetal = MakeMaterial("Elektrik Direği ve Metal", new Color32(43, 52, 55, 255));
         Material wire = MakeMaterial("Islak Elektrik Kablosu", new Color32(25, 34, 37, 255));
-        Material sea = MakeMaterial("Fırtınalı Marmara Denizi", new Color32(37, 69, 82, 255));
+        Material sea = CreateRealisticWaterMaterial("Fırtınalı Marmara Denizi - Gerçekçi Yüzey",
+            new Color(0.07f, 0.18f, 0.24f, 1f), 0.82f);
+        if (sea.HasProperty("_Swell_Height")) sea.SetFloat("_Swell_Height", 0.035f);
+        if (sea.HasProperty("_Wave_1_Height")) sea.SetFloat("_Wave_1_Height", 0.015f);
+        if (sea.HasProperty("_Wave_2_Height")) sea.SetFloat("_Wave_2_Height", 0.012f);
         Material foam = MakeMaterial("Kıyı Köpüğü", new Color32(158, 177, 177, 255));
         Material treeBark = MakeMaterial("Rüzgârda Islak Ağaç Kabuğu", new Color32(69, 58, 47, 255));
         Material foliage = MakeMaterial("Yağmurlu Kıyı Ağacı Yaprakları", new Color32(54, 78, 66, 255));
@@ -2917,7 +3013,11 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 new Vector3(0.9f, 0.025f, 0.08f), darkMetal);
         }
 
-        GameObject ocean = CreateBox("Fırtınalı Kıyı Denizi", new Vector3(0f, -0.08f, 23f), new Vector3(82f, 0.16f, 17f), sea);
+        GameObject ocean = CreateBox("Fırtınalı Kıyı Denizi", new Vector3(0f, 0f, 23f), new Vector3(82f, 0.16f, 17f), sea);
+        PrepareWaterSurfaceMesh(ocean, 82, 17);
+        Transform oceanVisualSurface = ocean.transform.Find(ocean.name + " Görsel Yüzeyi");
+        if (oceanVisualSurface != null)
+            oceanVisualSurface.localPosition = Vector3.up * 0.02f;
         Collider seaCollider = ocean.GetComponent<Collider>();
         if (seaCollider != null) seaCollider.enabled = false;
         CreateBox("Dalgakıran Beton Kıyı", new Vector3(0f, 0.38f, 14.0f), new Vector3(82f, 0.8f, 1.2f), stone);
@@ -3338,8 +3438,11 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         CreateStormRainEmitter("Sağ Kıyı Yağmuru", new Vector3(21f, 0f, 1f), new Vector3(20f, 0.12f, 43f), 560f, 7.5f, 0.8f, rainMaterial);
         CreateStormRainEmitter("Arka Kıyı Yağmuru", new Vector3(0f, 0f, 16f), new Vector3(22f, 0.12f, 12f), 170f, 0f, 3.5f, rainMaterial);
 
-        Material stormWaterMaterial = MakeMaterial("Kapıdan İçeri Akan Fırtına Suyu", new Color32(46, 126, 148, 205));
-        ConfigureStormWaterMaterial(stormWaterMaterial);
+        Material stormWaterMaterial = CreateRealisticWaterMaterial("Kapıdan İçeri Akan Fırtına Suyu - Gerçekçi Yüzey",
+            new Color(0.045f, 0.25f, 0.32f, 1f), 0.78f);
+        if (stormWaterMaterial.HasProperty("_Swell_Height")) stormWaterMaterial.SetFloat("_Swell_Height", 0.025f);
+        if (stormWaterMaterial.HasProperty("_Wave_1_Height")) stormWaterMaterial.SetFloat("_Wave_1_Height", 0.015f);
+        if (stormWaterMaterial.HasProperty("_Wave_2_Height")) stormWaterMaterial.SetFloat("_Wave_2_Height", 0.012f);
         Material stormWaterFrontMaterial = MakeMaterial("Fırtına Suyu Akış Sınırı", new Color32(153, 218, 222, 225));
         ConfigureStormWaterMaterial(stormWaterFrontMaterial);
         BuildStormIndoorWater(stormWaterMaterial, stormWaterFrontMaterial);
@@ -3479,6 +3582,26 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         material.renderQueue = 3000;
     }
 
+    private Material CreateRealisticWaterMaterial(string materialName, Color waterColor, float opacity)
+    {
+        Material preset = Resources.Load<Material>("WaterSystem/M_Water_Realistic_Plane");
+        if (preset == null)
+        {
+            Material fallback = MakeMaterial(materialName, new Color(waterColor.r, waterColor.g, waterColor.b, opacity));
+            ConfigureStormWaterMaterial(fallback);
+            return fallback;
+        }
+
+        Material material = new Material(preset) { name = materialName };
+        if (material.HasProperty("_Water_Color")) material.SetColor("_Water_Color", waterColor);
+        if (material.HasProperty("_Water_Opacity")) material.SetFloat("_Water_Opacity", opacity);
+        if (material.HasProperty("_Normal_Strength")) material.SetFloat("_Normal_Strength", 0.20f);
+        if (material.HasProperty("_Water_Specular")) material.SetFloat("_Water_Specular", 0.12f);
+        if (material.HasProperty("_Wave_1_Speed")) material.SetFloat("_Wave_1_Speed", 0.08f);
+        if (material.HasProperty("_Wave_2_Speed")) material.SetFloat("_Wave_2_Speed", 0.06f);
+        return material;
+    }
+
     private void BuildStormIndoorWater(Material waterMaterial, Material foamMaterial)
     {
         const float minX = -4.75f;
@@ -3489,8 +3612,20 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         int verticesX = stormIndoorWaterCellsX + 1;
         int verticesZ = stormIndoorWaterCellsZ + 1;
         stormIndoorWaterVertices = new Vector3[verticesX * verticesZ];
+        stormIndoorWaterUVs = new Vector2[verticesX * verticesZ];
         stormIndoorWaterArrival = new float[stormIndoorWaterCellsX * stormIndoorWaterCellsZ];
         stormIndoorWaterFilled = new bool[stormIndoorWaterArrival.Length];
+
+        for (int z = 0; z < verticesZ; z++)
+        {
+            for (int x = 0; x < verticesX; x++)
+            {
+                int vertex = z * verticesX + x;
+                stormIndoorWaterUVs[vertex] = new Vector2(
+                    x / (float)stormIndoorWaterCellsX,
+                    z / (float)stormIndoorWaterCellsZ);
+            }
+        }
 
         for (int z = 0; z < stormIndoorWaterCellsZ; z++)
         {
@@ -3513,6 +3648,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         stormIndoorWaterMesh = new Mesh { name = "Düzensiz Dalgalı İç Mekân Su Yüzeyi" };
         stormIndoorWaterMesh.MarkDynamic();
         waterFilter.sharedMesh = stormIndoorWaterMesh;
+        stormIndoorWaterMesh.uv = stormIndoorWaterUVs;
         waterRenderer.sharedMaterial = waterMaterial;
         waterRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         waterRenderer.receiveShadows = false;
@@ -3636,7 +3772,9 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         stormIndoorFoamMesh.Clear(false);
         stormIndoorWaterMesh.vertices = stormIndoorWaterVertices;
         stormIndoorWaterMesh.SetTriangles(stormIndoorWaterTriangles, 0, false);
+        stormIndoorWaterMesh.uv = stormIndoorWaterUVs;
         stormIndoorWaterMesh.RecalculateNormals();
+        stormIndoorWaterMesh.RecalculateTangents();
         stormIndoorWaterMesh.RecalculateBounds();
         stormIndoorFoamMesh.SetVertices(stormIndoorFoamVertices);
         stormIndoorFoamMesh.SetTriangles(stormIndoorFoamTriangles, 0, false);

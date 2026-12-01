@@ -344,7 +344,26 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         ref int meshAssetIndex)
     {
         if (AssetDatabase.Contains(sourceMesh))
+        {
+            // Older preview saves could leave a Mesh asset whose internal name did not
+            // match its filename. Unity warns during SaveAssets and can fail to persist
+            // the preview in that state. Repair only our generated preview mesh assets;
+            // imported or project-owned meshes keep their original names.
+            string existingPath = AssetDatabase.GetAssetPath(sourceMesh);
+            string generatedFolderPrefix = SavedPreviewFolder + "/";
+            if (!string.IsNullOrEmpty(existingPath)
+                && existingPath.StartsWith(generatedFolderPrefix, System.StringComparison.OrdinalIgnoreCase))
+            {
+                string expectedName = Path.GetFileNameWithoutExtension(existingPath);
+                if (sourceMesh.name != expectedName)
+                {
+                    sourceMesh.name = expectedName;
+                    EditorUtility.SetDirty(sourceMesh);
+                }
+            }
+
             return sourceMesh;
+        }
         if (savedMeshes.TryGetValue(sourceMesh, out Mesh existingSavedMesh))
             return existingSavedMesh;
 
@@ -393,8 +412,10 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         if (savedPreview == null)
             return false;
 
-        bool rebuildFromCurrentCode = disasterType == GameManager.DisasterType.Landslide
-            || HasMissingRenderableMesh(savedPreview);
+        // A saved snapshot already contains the edited hierarchy. Restore that exact
+        // hierarchy so manually pasted, reparented, or moved wall children survive a
+        // remove-and-reload cycle. Rebuild only when a saved renderer truly lost its mesh.
+        bool rebuildFromCurrentCode = HasMissingRenderableMesh(savedPreview);
         if (rebuildFromCurrentCode
             && bootstrap.RegenerateMapEditingPreviewFromSavedPrefabForEditor(disasterType, savedPreview))
         {
