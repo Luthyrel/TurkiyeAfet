@@ -349,6 +349,17 @@ public sealed class PrototypeScenario : MonoBehaviour
         floodScenario = true;
         floodWater = water;
         floodWaterStartY = water != null ? water.position.y : 0f;
+        if (water != null)
+        {
+            Transform visualSurface = water.Find("Yükselen Sel Suyu Görsel Yüzeyi");
+            if (visualSurface != null)
+            {
+                Vector3 visualPosition = visualSurface.localPosition;
+                visualPosition.y = -3.2f;
+                visualSurface.localPosition = visualPosition;
+                visualSurface.gameObject.SetActive(false);
+            }
+        }
         floodSafeCenter = safeCenter;
         CurrentPhase = Phase.Preparation;
     }
@@ -2696,7 +2707,17 @@ public sealed class PrototypeScenario : MonoBehaviour
         floodDrowningTimer = 0f;
         floodDrowningStarted = false;
         if (floodWater != null)
+        {
             floodWater.gameObject.SetActive(true);
+            Transform visualSurface = floodWater.Find("Yükselen Sel Suyu Görsel Yüzeyi");
+            if (visualSurface != null)
+            {
+                Vector3 visualPosition = visualSurface.localPosition;
+                visualPosition.y = 0f;
+                visualSurface.localPosition = visualPosition;
+                visualSurface.gameObject.SetActive(true);
+            }
+        }
         GameManager.Instance?.StartScenario();
         bootstrap.ShowNotice("Sel başladı. Yeşil çizgiyi takip edip merdivenlerden üst kata çık. Üst katın herhangi bir bölümünde, su tamamen çekilene ve resmî uyarı gelene kadar kal.");
         RefreshHud();

@@ -259,6 +259,21 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             ? GameManager.Instance.SelectedDisaster : GameManager.DisasterType.Earthquake;
 
         GameObject editingPreview = GameObject.Find("Oyun Haritası - Düzenleme Önizlemesi");
+        if (editingPreview != null)
+        {
+            PrototypeMapPreviewInfo scenePreviewInfo = editingPreview.GetComponent<PrototypeMapPreviewInfo>();
+            GameManager.DisasterType scenePreviewDisaster = scenePreviewInfo != null
+                ? scenePreviewInfo.DisasterType : GameManager.DisasterType.Earthquake;
+            if (scenePreviewDisaster != worldDisasterType)
+            {
+                editingPreview.SetActive(false);
+                Destroy(editingPreview);
+                editingPreview = null;
+                Debug.Log("Sahnede " + scenePreviewDisaster + " önizlemesi vardı; "
+                    + worldDisasterType + " için kendi kayıtlı haritası yüklenecek.");
+            }
+        }
+
         // The authoring window also stores a Resources copy so saved edits survive
         // removing the visible Scene preview and are included in player builds.
         if (editingPreview == null)
@@ -1073,6 +1088,14 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         floodSurface.transform.localScale = new Vector3(37f, 0.05f, 25f);
         floodSurface.GetComponent<Renderer>().sharedMaterial = water;
         PrepareWaterSurfaceMesh(floodSurface, 37, 25);
+        Transform floodVisualSurface = floodSurface.transform.Find("Yükselen Sel Suyu Görsel Yüzeyi");
+        if (floodVisualSurface != null)
+        {
+            Vector3 visualPosition = floodVisualSurface.localPosition;
+            visualPosition.y = -3.2f;
+            floodVisualSurface.localPosition = visualPosition;
+            floodVisualSurface.gameObject.SetActive(false);
+        }
         Collider surfaceCollider = floodSurface.GetComponent<Collider>();
         if (surfaceCollider != null)
             surfaceCollider.enabled = false;
