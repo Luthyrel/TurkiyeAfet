@@ -201,7 +201,7 @@ public sealed class PrototypeUI : MonoBehaviour
 
     private void BuildProvincePage()
     {
-        provincePage = MakePage("İl Seçimi", new Color32(10, 20, 32, 250));
+        provincePage = MakePage("İl Seçimi", new Color32(10, 20, 32, 255));
         AddText(provincePage.transform, "Başlık", "Türkiye haritasından il seç",
             new Vector2(0.04f, 0.87f), new Vector2(0.70f, 0.96f), 38, Color.white, TextAnchor.MiddleLeft);
         provinceMapSubtitle = AddText(provincePage.transform, "Harita açıklaması", "İl sınırlarının üzerine gel; tıklayarak veya ok tuşlarıyla seç",
@@ -255,7 +255,7 @@ public sealed class PrototypeUI : MonoBehaviour
 
     private void BuildIntroPage()
     {
-        introPage = MakePage("Senaryo Tanıtımı", new Color32(10, 20, 32, 250));
+        introPage = MakePage("Senaryo Tanıtımı", new Color32(10, 20, 32, 255));
         introProvinceLabel = AddText(introPage.transform, "Etiket", "İL SEÇİLMEDİ   /   EĞİTİM TATBİKATI",
             new Vector2(0.12f, 0.79f), new Vector2(0.88f, 0.90f), 20, new Color32(94, 215, 196, 255), TextAnchor.MiddleCenter);
         introScenarioTitle = AddText(introPage.transform, "Başlık", "Deprem: Ev içi hazırlık ve güvenli tahliye",
@@ -433,7 +433,7 @@ public sealed class PrototypeUI : MonoBehaviour
 
     private void BuildResultPage()
     {
-        resultPage = MakePage("Sonuç Ekranı", new Color32(7, 15, 25, 245));
+        resultPage = MakePage("Sonuç Ekranı", new Color32(7, 15, 25, 255));
         resultTitle = AddText(resultPage.transform, "Başlık", "Tatbikat tamamlandı",
             new Vector2(0.17f, 0.78f), new Vector2(0.83f, 0.90f), 42, Color.white, TextAnchor.MiddleCenter);
         resultScore = AddText(resultPage.transform, "Sonuç Puanı", "0 PUAN",

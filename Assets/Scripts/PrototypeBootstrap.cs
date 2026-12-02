@@ -204,9 +204,11 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             return;
 
         Transform sourceParent = parentState.SourceObject.transform;
+        HashSet<string> authoredChildKeys = new HashSet<string>();
         for (int sourceIndex = 0; sourceIndex < sourceParent.childCount; sourceIndex++)
         {
             Transform sourceChild = sourceParent.GetChild(sourceIndex);
+            authoredChildKeys.Add(GetAuthoredMapSegment(sourceChild, sourceParent));
             int sameNameIndex = 0;
             Transform runtimeChild = null;
             for (int runtimeIndex = 0; runtimeIndex < item.childCount; runtimeIndex++)
@@ -229,6 +231,20 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             }
 
             ApplyAuthoredMapObject(runtimeChild, key, states);
+        }
+
+        // The saved preview is authoritative for this hierarchy. Remove generated
+        // children that were deleted or moved to another parent in the authored map.
+        for (int runtimeIndex = item.childCount - 1; runtimeIndex >= 0; runtimeIndex--)
+        {
+            Transform runtimeChild = item.GetChild(runtimeIndex);
+            if (authoredChildKeys.Contains(GetAuthoredMapSegment(runtimeChild, item)))
+                continue;
+
+            if (Application.isPlaying)
+                Destroy(runtimeChild.gameObject);
+            else
+                DestroyImmediate(runtimeChild.gameObject);
         }
     }
 
@@ -599,35 +615,12 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         if (frontWall == null || windows.Count == 0)
             return;
 
-        Transform window = windows.Find(item => item.parent == frontWall) ?? windows[0];
-        // Migrate a saved standalone window onto the live wall, retaining its edited pose.
-        for (int i = 0; i < windows.Count; i++)
-        {
-            Transform duplicate = windows[i];
-            if (duplicate == window)
-                continue;
-
-            if (duplicate.parent != frontWall)
-            {
-                window.position = duplicate.position;
-                window.rotation = duplicate.rotation;
-                Vector3 parentScale = frontWall.lossyScale;
-                Vector3 worldScale = duplicate.lossyScale;
-                window.localScale = new Vector3(
-                    worldScale.x / Mathf.Max(0.0001f, parentScale.x),
-                    worldScale.y / Mathf.Max(0.0001f, parentScale.y),
-                    worldScale.z / Mathf.Max(0.0001f, parentScale.z));
-            }
-
-            duplicate.gameObject.SetActive(false);
-            if (Application.isPlaying)
-                Destroy(duplicate.gameObject);
-            else
-                DestroyImmediate(duplicate.gameObject);
-        }
-
-        if (window.parent != frontWall)
-            window.SetParent(frontWall, true);
+        // Keep the authored hierarchy intact. Only the window already attached to
+        // the moving wall should follow it; copied windows on other walls are valid
+        // authored objects and must not be merged into or deleted with this one.
+        Transform movingWallWindow = windows.Find(item => item.parent == frontWall);
+        if (movingWallWindow == null)
+            return;
     }
 
     private void BuildWorld()

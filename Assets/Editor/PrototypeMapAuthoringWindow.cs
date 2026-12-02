@@ -280,9 +280,26 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         EditorUtility.SetDirty(preview);
 
         string path = GetSavedPreviewPath(disasterType);
-        PrefabUtility.SaveAsPrefabAssetAndConnect(
-            preview, path, InteractionMode.AutomatedAction, out bool success);
-        if (!success)
+        GameObject snapshot = Instantiate(preview);
+        snapshot.name = disasterType + "Preview";
+        if (PrefabUtility.IsPartOfPrefabInstance(snapshot))
+        {
+            PrefabUtility.UnpackPrefabInstance(
+                snapshot, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+        }
+
+        GameObject savedPrefab = null;
+        bool success = false;
+        try
+        {
+            savedPrefab = PrefabUtility.SaveAsPrefabAsset(snapshot, path, out success);
+        }
+        finally
+        {
+            DestroyImmediate(snapshot);
+        }
+
+        if (!success || savedPrefab == null)
         {
             Debug.LogError("Harita önizlemesi kalıcı kayda alınamadı: " + path);
             EditorUtility.DisplayDialog(
@@ -293,6 +310,42 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         }
 
         AssetDatabase.SaveAssets();
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+        GameObject verifiedPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        PrototypeMapPreviewInfo verifiedInfo = verifiedPrefab != null
+            ? verifiedPrefab.GetComponent<PrototypeMapPreviewInfo>() : null;
+        if (verifiedPrefab == null || verifiedInfo == null || verifiedInfo.DisasterType != disasterType
+            || !AuthoredPreviewTreesMatch(preview.transform, verifiedPrefab.transform))
+        {
+            Debug.LogError("Harita önizlemesi kaydedildi ancak geri okunup doğrulanamadı: " + path);
+            EditorUtility.DisplayDialog(
+                "Harita kaydı doğrulanamadı",
+                "Kaydedilen harita dosyası tekrar okunamadı veya afet türü/hiyerarşisi eşleşmedi. Mevcut önizleme sahnede korunmuştur.",
+                "Tamam");
+            return false;
+        }
+
+        return true;
+    }
+
+    private static bool AuthoredPreviewTreesMatch(Transform source, Transform saved)
+    {
+        if (source.childCount != saved.childCount
+            || Vector3.Distance(source.localPosition, saved.localPosition) > 0.0001f
+            || Quaternion.Angle(source.localRotation, saved.localRotation) > 0.01f
+            || Vector3.Distance(source.localScale, saved.localScale) > 0.0001f
+            || source.gameObject.activeSelf != saved.gameObject.activeSelf)
+            return false;
+
+        for (int i = 0; i < source.childCount; i++)
+        {
+            Transform sourceChild = source.GetChild(i);
+            Transform savedChild = saved.GetChild(i);
+            if (sourceChild.name != savedChild.name
+                || !AuthoredPreviewTreesMatch(sourceChild, savedChild))
+                return false;
+        }
+
         return true;
     }
 
