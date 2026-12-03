@@ -45,6 +45,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
     private bool earthquakeOutdoorEnvironmentLoaded;
     private GameObject sharedBirchTreePrefab;
     private GameObject wildfireBirchTreePrefab;
+    private GameObject tornadoPlanterPlantPrefab;
     private Transform floodWater;
     private Vector3 floodSafePosition;
     private Vector3 landslideSafePosition;
@@ -156,9 +157,14 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         return !string.IsNullOrEmpty(rootPrefix) && item.name.StartsWith(rootPrefix);
     }
 
-    private static bool PreserveGeneratedTreeHierarchy(Transform item, GameManager.DisasterType disasterType)
+    private static bool PreserveGeneratedRuntimeHierarchy(Transform item, GameManager.DisasterType disasterType)
     {
-        return IsAvalancheTreeRoot(item) || IsSharedBirchTreeRoot(item, disasterType);
+        bool generatedTree = IsAvalancheTreeRoot(item) || IsSharedBirchTreeRoot(item, disasterType);
+        bool generatedTornadoPart = item != null
+            && disasterType == GameManager.DisasterType.Tornado
+            && (item.name == "Hortum VFX - Dönen Hacimli Toz ve Moloz Sütunu"
+                || item.name == "Bahçe Saksısı");
+        return generatedTree || generatedTornadoPart;
     }
 
     private static int GetAuthoredMapNameIndex(Transform item, Transform parent)
@@ -336,6 +342,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         ConfigureLighting();
         sharedBirchTreePrefab = Resources.Load<GameObject>("SharedTrees/birch_medium_001");
         wildfireBirchTreePrefab = Resources.Load<GameObject>("SharedTrees/birch_big_002");
+        tornadoPlanterPlantPrefab = Resources.Load<GameObject>("SharedPlants/CommonReed_LOD0");
 
         worldDisasterType = GameManager.Instance != null
             ? GameManager.Instance.SelectedDisaster : GameManager.DisasterType.Earthquake;
@@ -466,7 +473,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 if (authoredMap.ContainsKey(rootKey))
                 {
                     ApplyAuthoredMapObject(root.transform, "", authoredMap, rootKey,
-                        PreserveGeneratedTreeHierarchy(root.transform, worldDisasterType));
+                        PreserveGeneratedRuntimeHierarchy(root.transform, worldDisasterType));
                     matchedPreviewRoots.Add(rootKey);
                     appliedObjects++;
                 }
@@ -989,7 +996,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             }
 
             ApplyAuthoredMapObject(rebuiltRoot, "", authoredMap, rootKey,
-                PreserveGeneratedTreeHierarchy(rebuiltRoot, disasterType));
+                PreserveGeneratedRuntimeHierarchy(rebuiltRoot, disasterType));
             matchedRoots.Add(rootKey);
         }
 
@@ -2264,6 +2271,141 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         CreateBox(name + " Orta Kayıt", center, new Vector3(0.055f, 0.92f, 0.13f), frame);
     }
 
+    private void CreateTornadoPlanterRim(Transform parent, Material material)
+    {
+        const int segments = 40;
+        const float outerRadius = 0.235f;
+        const float innerRadius = 0.19f;
+        const float bottomY = 0.50f;
+        const float topY = 0.605f;
+
+        GameObject rim = new GameObject("Saksı Ağız Halkası - İçi Açık");
+        rim.transform.SetParent(parent, false);
+        Mesh mesh = new Mesh { name = "Saksı Ağız Halkası Mesh" };
+        List<Vector3> vertices = new List<Vector3>(segments * 16);
+        List<int> triangles = new List<int>(segments * 24);
+
+        void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        {
+            int first = vertices.Count;
+            vertices.Add(a);
+            vertices.Add(b);
+            vertices.Add(c);
+            vertices.Add(d);
+            triangles.Add(first);
+            triangles.Add(first + 1);
+            triangles.Add(first + 2);
+            triangles.Add(first);
+            triangles.Add(first + 2);
+            triangles.Add(first + 3);
+        }
+
+        for (int i = 0; i < segments; i++)
+        {
+            float angleA = i * Mathf.PI * 2f / segments;
+            float angleB = (i + 1) * Mathf.PI * 2f / segments;
+            Vector3 outerBottomA = new Vector3(Mathf.Cos(angleA) * outerRadius, bottomY, Mathf.Sin(angleA) * outerRadius);
+            Vector3 outerBottomB = new Vector3(Mathf.Cos(angleB) * outerRadius, bottomY, Mathf.Sin(angleB) * outerRadius);
+            Vector3 outerTopA = new Vector3(outerBottomA.x, topY, outerBottomA.z);
+            Vector3 outerTopB = new Vector3(outerBottomB.x, topY, outerBottomB.z);
+            Vector3 innerBottomA = new Vector3(Mathf.Cos(angleA) * innerRadius, bottomY, Mathf.Sin(angleA) * innerRadius);
+            Vector3 innerBottomB = new Vector3(Mathf.Cos(angleB) * innerRadius, bottomY, Mathf.Sin(angleB) * innerRadius);
+            Vector3 innerTopA = new Vector3(innerBottomA.x, topY, innerBottomA.z);
+            Vector3 innerTopB = new Vector3(innerBottomB.x, topY, innerBottomB.z);
+
+            AddQuad(outerTopA, innerTopA, innerTopB, outerTopB);
+            AddQuad(outerBottomA, outerBottomB, innerBottomB, innerBottomA);
+            AddQuad(outerBottomA, outerTopA, outerTopB, outerBottomB);
+            AddQuad(innerBottomA, innerBottomB, innerTopB, innerTopA);
+        }
+
+        mesh.SetVertices(vertices);
+        mesh.SetTriangles(triangles, 0);
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        rim.AddComponent<MeshFilter>().sharedMesh = mesh;
+        rim.AddComponent<MeshRenderer>().sharedMaterial = material;
+    }
+
+    private void DisablePlanterPlantWind(GameObject plant)
+    {
+        if (plant == null) return;
+        Renderer[] renderers = plant.GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            if (renderers[i] == null) continue;
+            Material[] materials = renderers[i].materials;
+            for (int materialIndex = 0; materialIndex < materials.Length; materialIndex++)
+            {
+                Material material = materials[materialIndex];
+                if (material == null) continue;
+                if (material.HasProperty("_WindBranchAmpl")) material.SetFloat("_WindBranchAmpl", 0f);
+                if (material.HasProperty("_WindLeafAmpl")) material.SetFloat("_WindLeafAmpl", 0f);
+                if (material.HasProperty("_WindTreeAmpl")) material.SetFloat("_WindTreeAmpl", 0f);
+            }
+        }
+    }
+
+    private void CreateTornadoPlanterBody(Transform parent, Material material)
+    {
+        const int segments = 40;
+        const float bottomRadius = 0.145f;
+        const float topRadius = 0.21f;
+        const float height = 0.56f;
+
+        GameObject body = new GameObject("Seramik Saksı Gövdesi - Yukarı Genişleyen");
+        body.transform.SetParent(parent, false);
+        Mesh mesh = new Mesh { name = "Yukarı Genişleyen Saksı Gövdesi Mesh" };
+        List<Vector3> vertices = new List<Vector3>(segments * 2 + 1);
+        List<int> triangles = new List<int>(segments * 6 + segments * 3);
+        for (int i = 0; i < segments; i++)
+        {
+            float angle = i * Mathf.PI * 2f / segments;
+            float x = Mathf.Cos(angle);
+            float z = Mathf.Sin(angle);
+            vertices.Add(new Vector3(x * bottomRadius, 0f, z * bottomRadius));
+            vertices.Add(new Vector3(x * topRadius, height, z * topRadius));
+        }
+
+        for (int i = 0; i < segments; i++)
+        {
+            int next = (i + 1) % segments;
+            int bottom = i * 2;
+            int top = bottom + 1;
+            int nextBottom = next * 2;
+            int nextTop = nextBottom + 1;
+            triangles.Add(bottom);
+            triangles.Add(top);
+            triangles.Add(nextTop);
+            triangles.Add(bottom);
+            triangles.Add(nextTop);
+            triangles.Add(nextBottom);
+        }
+
+        int bottomCenter = vertices.Count;
+        vertices.Add(Vector3.zero);
+        for (int i = 0; i < segments; i++)
+        {
+            int nextBottom = ((i + 1) % segments) * 2;
+            triangles.Add(bottomCenter);
+            triangles.Add(nextBottom);
+            triangles.Add(i * 2);
+        }
+
+        mesh.SetVertices(vertices);
+        mesh.SetTriangles(triangles, 0);
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        body.AddComponent<MeshFilter>().sharedMesh = mesh;
+        MeshRenderer renderer = body.AddComponent<MeshRenderer>();
+        renderer.sharedMaterial = material;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+        renderer.receiveShadows = true;
+        MeshCollider collider = body.AddComponent<MeshCollider>();
+        collider.sharedMesh = mesh;
+        collider.enabled = false;
+    }
+
     private void CreateTornadoGableWall(string name, Vector3 baseCenter, Material wallMaterial)
     {
         GameObject gable = new GameObject(name);
@@ -2300,7 +2442,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         Material tableWood = MakeMaterial("Hortum Bahçe Masası Sıcak Ahşap", new Color32(139, 99, 65, 255));
         Material darkPlastic = MakeMaterial("Hortum Koyu Plastik", new Color32(48, 52, 55, 255));
         Material potMaterial = MakeMaterial("Hortum Bahçe Saksısı Seramik", new Color32(154, 92, 68, 255));
-        Material leafMaterial = MakeMaterial("Hortum Saksı Bitkisi Yaprakları", new Color32(70, 103, 65, 255));
+        Material potSoilMaterial = MakeMaterial("Hortum Saksı İçi Kahverengi Toprak", new Color32(112, 72, 42, 255));
         Material bagFabric = MakeMaterial("Hortum Acil Çanta Turuncu Kırmızı Kumaş", new Color32(174, 69, 45, 255));
         Material medicalRed = MakeMaterial("Hortum İlk Yardım Seti Kırmızısı", new Color32(177, 47, 42, 255));
         Material cleanWhite = MakeMaterial("Hortum İlk Yardım Seti Beyazı", new Color32(239, 232, 214, 255));
@@ -2370,19 +2512,58 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         RegisterTornadoLooseObject(table.transform, tableTask);
 
         GameObject planter = CreateTornadoProp("Bahçe Saksısı", new Vector3(-3.2f, 0f, 1.1f), new Vector3(0.62f, 0.9f, 0.62f));
-        CreateTornadoPropPart(planter.transform, PrimitiveType.Cylinder, "Seramik Saksı Gövdesi", new Vector3(0f, 0.28f, 0f),
-            new Vector3(0.29f, 0.28f, 0.29f), potMaterial);
-        CreateTornadoPropPart(planter.transform, PrimitiveType.Cylinder, "Saksı Kenarı", new Vector3(0f, 0.55f, 0f),
-            new Vector3(0.34f, 0.055f, 0.34f), potMaterial);
-        for (int leaf = 0; leaf < 5; leaf++)
+        CreateTornadoPlanterBody(planter.transform, potMaterial);
+        CreateTornadoPlanterRim(planter.transform, potMaterial);
+        CreateTornadoPropPart(planter.transform, PrimitiveType.Cylinder, "Saksı İçi Toprak", new Vector3(0f, 0.565f, 0f),
+            new Vector3(0.38f, 0.015f, 0.38f), potSoilMaterial);
+        if (tornadoPlanterPlantPrefab == null)
+            tornadoPlanterPlantPrefab = Resources.Load<GameObject>("SharedPlants/CommonReed_LOD0");
+
+        if (tornadoPlanterPlantPrefab != null)
         {
-            float angle = leaf * 72f;
-            float radians = angle * Mathf.Deg2Rad;
-            Vector3 direction = new Vector3(Mathf.Cos(radians), 0.65f, Mathf.Sin(radians));
-            GameObject blade = CreateTornadoPropPart(planter.transform, PrimitiveType.Sphere, "Saksı Bitkisi Yaprağı",
-                new Vector3(direction.x * 0.16f, 0.73f + (leaf % 2) * 0.05f, direction.z * 0.16f),
-                new Vector3(0.15f, 0.36f, 0.12f), leafMaterial);
-            blade.transform.localRotation = Quaternion.LookRotation(direction, Vector3.up) * Quaternion.Euler(18f, 0f, 0f);
+            GameObject plant = Instantiate(tornadoPlanterPlantPrefab, planter.transform, false);
+            plant.name = "Saksı Bitkisi - CommonReed LOD0";
+            DisablePlanterPlantWind(plant);
+            plant.transform.localPosition = Vector3.zero;
+            plant.transform.localRotation = Quaternion.identity;
+            plant.transform.localScale = Vector3.one;
+
+            Renderer[] plantRenderers = plant.GetComponentsInChildren<Renderer>(true);
+            bool hasPlantBounds = false;
+            Bounds plantBounds = new Bounds(planter.transform.position, Vector3.zero);
+            for (int i = 0; i < plantRenderers.Length; i++)
+            {
+                if (plantRenderers[i] == null) continue;
+                if (!hasPlantBounds)
+                {
+                    plantBounds = plantRenderers[i].bounds;
+                    hasPlantBounds = true;
+                }
+                else plantBounds.Encapsulate(plantRenderers[i].bounds);
+            }
+
+            if (hasPlantBounds && plantBounds.size.y > 0.001f)
+            {
+                plant.transform.localScale = Vector3.one * (0.42f / plantBounds.size.y);
+                bool hasScaledBounds = false;
+                Bounds scaledBounds = new Bounds(planter.transform.position, Vector3.zero);
+                for (int i = 0; i < plantRenderers.Length; i++)
+                {
+                    if (plantRenderers[i] == null) continue;
+                    if (!hasScaledBounds)
+                    {
+                        scaledBounds = plantRenderers[i].bounds;
+                        hasScaledBounds = true;
+                    }
+                    else scaledBounds.Encapsulate(plantRenderers[i].bounds);
+                }
+                if (hasScaledBounds)
+                    plant.transform.position += Vector3.up * (planter.transform.position.y + 0.52f - scaledBounds.min.y);
+            }
+        }
+        else
+        {
+            Debug.LogError("Saksı bitkisi için CommonReed_LOD0 modeli bulunamadı: Resources/SharedPlants/CommonReed_LOD0.");
         }
         PrototypeInteractable planterTask = planter.AddComponent<PrototypeInteractable>();
         planterTask.Configure(PrototypeAction.TornadoPreparation, "Bahçe saksısı");
@@ -2767,14 +2948,28 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         tornadoVfxRoot = new GameObject("Hortum VFX - Dönen Hacimli Toz ve Moloz Sütunu");
         tornadoVfxRoot.transform.position = new Vector3(0f, 0f, 20f);
         tornadoVfxRoot.SetActive(false);
-        Material dust = MakeMaterial("Hortum Toz ve Moloz Parçacığı", Color.white);
+        Shader dustShader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+        if (dustShader == null) dustShader = Shader.Find("Particles/Standard Unlit");
+        if (dustShader == null) dustShader = Shader.Find("Unlit/Transparent");
+        if (dustShader == null) dustShader = Shader.Find("Sprites/Default");
+        Material dust = new Material(dustShader);
+        dust.name = "Hortum Toz ve Moloz Parçacığı";
+        dust.color = Color.white;
         dust.SetOverrideTag("RenderType", "Transparent");
         if (dust.HasProperty("_Surface")) dust.SetFloat("_Surface", 1f);
+        if (dust.HasProperty("_Blend")) dust.SetFloat("_Blend", 0f);
+        if (dust.HasProperty("_AlphaClip")) dust.SetFloat("_AlphaClip", 0f);
+        if (dust.HasProperty("_BaseColor")) dust.SetColor("_BaseColor", Color.white);
+        if (dust.HasProperty("_Color")) dust.SetColor("_Color", Color.white);
         if (dust.HasProperty("_SrcBlend")) dust.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
         if (dust.HasProperty("_DstBlend")) dust.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        if (dust.HasProperty("_SrcBlendAlpha")) dust.SetInt("_SrcBlendAlpha", (int)UnityEngine.Rendering.BlendMode.One);
+        if (dust.HasProperty("_DstBlendAlpha")) dust.SetInt("_DstBlendAlpha", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
         if (dust.HasProperty("_ZWrite")) dust.SetInt("_ZWrite", 0);
         dust.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-        dust.EnableKeyword("_ALPHABLEND_ON");
+        dust.DisableKeyword("_ALPHATEST_ON");
+        dust.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+        dust.DisableKeyword("_ALPHAMODULATE_ON");
         dust.renderQueue = 3000;
         Texture2D softParticle = Application.isPlaying ? CreateTornadoParticleTexture() : Texture2D.whiteTexture;
         if (dust.HasProperty("_BaseMap")) dust.SetTexture("_BaseMap", softParticle);
@@ -2789,14 +2984,14 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             ParticleSystem ps = ringObject.AddComponent<ParticleSystem>();
             var main = ps.main;
             main.playOnAwake = true; main.loop = true; main.duration = 5f;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(2.2f, 4.2f);
-            main.startSpeed = 0f; main.startSize = new ParticleSystem.MinMaxCurve(0.6f, 1.65f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.28f, 0.31f, 0.32f, 0.32f), new Color(0.55f, 0.52f, 0.46f, 0.72f));
-            main.maxParticles = 170; main.simulationSpace = ParticleSystemSimulationSpace.Local;
-            var emission = ps.emission; emission.rateOverTime = 27f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(2.8f, 4.8f);
+            main.startSpeed = 0f; main.startSize = new ParticleSystem.MinMaxCurve(0.72f, 1.48f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.25f, 0.28f, 0.30f, 0.10f), new Color(0.52f, 0.49f, 0.43f, 0.25f));
+            main.maxParticles = 72; main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            var emission = ps.emission; emission.rateOverTime = 9f;
             var shape = ps.shape; shape.shapeType = ParticleSystemShapeType.Circle;
             shape.rotation = new Vector3(90f, 0f, 0f);
-            shape.radius = Mathf.Lerp(0.52f, 3.15f, ring / 5f); shape.radiusThickness = 0.08f;
+            shape.radius = Mathf.Lerp(0.72f, 3.05f, ring / 5f); shape.radiusThickness = 0.16f;
             var vel = ps.velocityOverLifetime; vel.enabled = true;
             // Unity requires x/y/z velocity curves to use the same mode. Keep all three
             // as constants; turbulence and orbital motion provide the natural variation.
@@ -2806,11 +3001,11 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             vel.orbitalX = new ParticleSystem.MinMaxCurve(0f);
             vel.orbitalY = new ParticleSystem.MinMaxCurve(2.4f + ring * 0.32f);
             vel.orbitalZ = new ParticleSystem.MinMaxCurve(0f);
-            var noise = ps.noise; noise.enabled = true; noise.strength = new ParticleSystem.MinMaxCurve(0.55f, 1.15f); noise.frequency = 0.36f; noise.scrollSpeed = 0.8f; noise.damping = true;
+            var noise = ps.noise; noise.enabled = true; noise.strength = new ParticleSystem.MinMaxCurve(0.38f, 0.82f); noise.frequency = 0.31f; noise.scrollSpeed = 0.55f; noise.damping = true;
             var size = ps.sizeOverLifetime; size.enabled = true;
             size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.35f), new Keyframe(0.38f, 1f), new Keyframe(1f, 0.22f)));
             ParticleSystemRenderer renderer = ps.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Billboard; renderer.sharedMaterial = dust;
+            renderer.renderMode = ParticleSystemRenderMode.Billboard; renderer.sortMode = ParticleSystemSortMode.Distance; renderer.sharedMaterial = dust;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; renderer.receiveShadows = false;
         }
 
@@ -2822,7 +3017,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         debrisMain.playOnAwake = true; debrisMain.loop = true; debrisMain.duration = 4f;
         debrisMain.startLifetime = new ParticleSystem.MinMaxCurve(1.1f, 2.7f);
         debrisMain.startSpeed = 0f; debrisMain.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.48f);
-        debrisMain.startColor = new ParticleSystem.MinMaxGradient(new Color(0.18f, 0.19f, 0.17f, 0.82f), new Color(0.4f, 0.34f, 0.27f, 0.9f));
+        debrisMain.startColor = new ParticleSystem.MinMaxGradient(new Color(0.18f, 0.19f, 0.17f, 0.72f), new Color(0.4f, 0.34f, 0.27f, 0.82f));
         debrisMain.maxParticles = 300; debrisMain.simulationSpace = ParticleSystemSimulationSpace.Local;
         var debrisEmission = tornadoDebris.emission; debrisEmission.rateOverTime = 38f;
         var debrisShape = tornadoDebris.shape; debrisShape.shapeType = ParticleSystemShapeType.Circle;
@@ -2836,7 +3031,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         debrisVelocity.orbitalZ = new ParticleSystem.MinMaxCurve(0f);
         var debrisNoise = tornadoDebris.noise; debrisNoise.enabled = true; debrisNoise.strength = new ParticleSystem.MinMaxCurve(0.35f, 0.85f); debrisNoise.frequency = 0.65f;
         var debrisRenderer = tornadoDebris.GetComponent<ParticleSystemRenderer>();
-        debrisRenderer.renderMode = ParticleSystemRenderMode.Billboard; debrisRenderer.sharedMaterial = dust;
+        debrisRenderer.renderMode = ParticleSystemRenderMode.Billboard; debrisRenderer.sortMode = ParticleSystemSortMode.Distance; debrisRenderer.sharedMaterial = dust;
         debrisRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; debrisRenderer.receiveShadows = false;
 
         GameObject groundDustObject = new GameObject("Yerde Genişleyen Hortum Tozu");
@@ -2853,26 +3048,29 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         dustVel.orbitalX = new ParticleSystem.MinMaxCurve(0f);
         dustVel.orbitalY = new ParticleSystem.MinMaxCurve(4.4f);
         dustVel.orbitalZ = new ParticleSystem.MinMaxCurve(0f);
-        var dustRenderer = tornadoFunnel.GetComponent<ParticleSystemRenderer>(); dustRenderer.sharedMaterial = dust;
+        var dustRenderer = tornadoFunnel.GetComponent<ParticleSystemRenderer>(); dustRenderer.renderMode = ParticleSystemRenderMode.Billboard; dustRenderer.sortMode = ParticleSystemSortMode.Distance; dustRenderer.sharedMaterial = dust;
         tornadoCoreLight = tornadoVfxRoot.AddComponent<Light>(); tornadoCoreLight.type = LightType.Point; tornadoCoreLight.color = new Color(0.56f, 0.51f, 0.43f); tornadoCoreLight.range = 7f; tornadoCoreLight.intensity = 0.6f; tornadoCoreLight.shadows = LightShadows.None;
     }
 
     private Texture2D CreateTornadoParticleTexture()
     {
-        tornadoParticleTexture = new Texture2D(64, 64, TextureFormat.RGBA32, false, true);
+        tornadoParticleTexture = new Texture2D(256, 256, TextureFormat.RGBA32, false, true);
         tornadoParticleTexture.name = "Yumuşak Hortum Toz Parçacığı";
         tornadoParticleTexture.wrapMode = TextureWrapMode.Clamp;
         tornadoParticleTexture.filterMode = FilterMode.Bilinear;
-        Color32[] pixels = new Color32[64 * 64];
-        for (int y = 0; y < 64; y++)
-        for (int x = 0; x < 64; x++)
+        Color32[] pixels = new Color32[256 * 256];
+        for (int y = 0; y < 256; y++)
+        for (int x = 0; x < 256; x++)
         {
-            float dx = (x + 0.5f - 32f) / 32f;
-            float dy = (y + 0.5f - 32f) / 32f;
+            float dx = (x + 0.5f - 128f) / 128f;
+            float dy = (y + 0.5f - 128f) / 128f;
             float distance = Mathf.Sqrt(dx * dx + dy * dy);
-            float alpha = Mathf.Pow(Mathf.Clamp01(1f - distance), 1.8f) * 0.82f;
+            float edge = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - distance) / 0.72f));
+            float wisps = Mathf.PerlinNoise(x * 0.055f, y * 0.055f) * 0.22f
+                + Mathf.PerlinNoise(x * 0.018f + 17f, y * 0.018f + 9f) * 0.18f;
+            float alpha = Mathf.Pow(edge, 1.35f) * (0.72f + wisps) * 0.76f;
             byte a = (byte)Mathf.RoundToInt(alpha * 255f);
-            pixels[y * 64 + x] = new Color32(255, 255, 255, a);
+            pixels[y * 256 + x] = new Color32(255, 255, 255, a);
         }
         tornadoParticleTexture.SetPixels32(pixels);
         tornadoParticleTexture.Apply(false, true);

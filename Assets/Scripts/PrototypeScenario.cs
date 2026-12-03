@@ -1265,7 +1265,9 @@ public sealed class PrototypeScenario : MonoBehaviour
             {
                 tornadoHeldGardenItem = target;
                 heldBagItem = target;
-                bool useLowerRightSlot = target == tornadoGardenItems[0] || target == tornadoGardenItems[1];
+                // Garden furniture and the planter use the same prominent, hand-free
+                // carry presentation so the pot does not collapse into the small grip pose.
+                bool useLowerRightSlot = true;
                 player.HoldBagItem(target, useLowerRightSlot);
                 PrototypeAudio.PlayItemPickup();
                 bootstrap.ShowNotice(target.TargetDisplayName + " taşınıyor. Evin açık kapısından geçerek güvenli eşya köşesine götür.");

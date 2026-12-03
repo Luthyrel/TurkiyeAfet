@@ -639,6 +639,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
                 Quaternion facingCamera = Quaternion.LookRotation(-towardCamera, Vector3.up);
                 bool isGardenTable = heldBagItem.ActionName.IndexOf("Bahçe masası", System.StringComparison.OrdinalIgnoreCase) >= 0;
                 bool isGardenChair = heldBagItem.ActionName.IndexOf("Bahçe sandalyesi", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                bool isGardenPlanter = heldBagItem.ActionName.IndexOf("Saksı", System.StringComparison.OrdinalIgnoreCase) >= 0;
                 Quaternion grip = GetGripAxisCorrection(heldBagItem.HeldGripAxis,
                     heldBagItem.HeldGripDirection, heldBagItem.HeldGripFaceAxis);
                 float thirdPersonDisplaySize = isGardenTable
@@ -658,6 +659,8 @@ public sealed class PrototypePlayerController : MonoBehaviour
                 }
                 else if (isGardenTable)
                     carryRotation = characterFacing * grip;
+                else if (isGardenPlanter)
+                    carryRotation = facingCamera * Quaternion.Euler(-34f, 0f, 14f) * grip;
                 else
                     carryRotation = facingCamera * Quaternion.Euler(-34f, 0f, 0f) * grip;
                 heldBagItem.transform.rotation = carryRotation;
@@ -706,6 +709,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
             float largeLocalScale = displaySize / (largeOriginalSize * largeInheritedScale);
             heldBagItem.transform.localScale = Vector3.one * largeLocalScale;
             bool isFirstPersonGardenChair = heldBagItem.ActionName.IndexOf("Bahçe sandalyesi", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            bool isFirstPersonGardenPlanter = heldBagItem.ActionName.IndexOf("Saksı", System.StringComparison.OrdinalIgnoreCase) >= 0;
             if (isFirstPersonGardenChair)
             {
                 if (!heldGardenChairLocalCarryRotationCached)
@@ -720,11 +724,27 @@ public sealed class PrototypePlayerController : MonoBehaviour
                 // karakter gövdesi sandalyenin ekrandaki açısını değiştirmesin.
                 heldBagItem.transform.localRotation = heldGardenChairLocalCarryRotation;
             }
+            else if (isFirstPersonGardenPlanter)
+            {
+                // Lean the planter opening away from the camera instead of toward
+                // the player while the item is carried.
+                heldBagItem.transform.localRotation = Quaternion.Euler(18f, -20f, 24f);
+            }
             else
             {
                 heldBagItem.transform.localRotation = Quaternion.Euler(-38f, -20f, 6f);
             }
-            heldBagItem.transform.localPosition = -heldBagItem.OriginalVisualCenterOffset * largeLocalScale;
+            Vector3 visualCenterOffset = heldBagItem.OriginalVisualCenterOffset;
+            if (isFirstPersonGardenPlanter)
+            {
+                visualCenterOffset = heldBagItem.transform.localRotation * visualCenterOffset;
+                heldBagItem.transform.localPosition = -visualCenterOffset * largeLocalScale
+                    + new Vector3(0f, -0.04f, -0.16f);
+            }
+            else
+            {
+                heldBagItem.transform.localPosition = -visualCenterOffset * largeLocalScale;
+            }
             if (firstPersonHandVisual != null && firstPersonHandVisual.activeSelf)
                 firstPersonHandVisual.SetActive(false);
             return;
