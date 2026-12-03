@@ -43,6 +43,8 @@ public sealed class PrototypeBootstrap : MonoBehaviour
     private GameObject earthquakePlacedAssetsRoot;
     private GameObject earthquakeGeneratedOutdoorRoot;
     private bool earthquakeOutdoorEnvironmentLoaded;
+    private GameObject sharedBirchTreePrefab;
+    private GameObject wildfireBirchTreePrefab;
     private Transform floodWater;
     private Vector3 floodSafePosition;
     private Vector3 landslideSafePosition;
@@ -139,6 +141,26 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         return item != null && item.name.StartsWith("Karlı Dağ Çamı ");
     }
 
+    private static bool IsSharedBirchTreeRoot(Transform item, GameManager.DisasterType disasterType)
+    {
+        if (item == null)
+            return false;
+
+        string rootPrefix = disasterType switch
+        {
+            GameManager.DisasterType.Landslide => "Dağ Çamı ve Yapraklı Ağaç ",
+            GameManager.DisasterType.Wildfire => "Çam Ağacı - Orman Yangını Alanı ",
+            GameManager.DisasterType.Storm => "Fırtınada Eğilen Kıyı Ağacı ",
+            _ => null
+        };
+        return !string.IsNullOrEmpty(rootPrefix) && item.name.StartsWith(rootPrefix);
+    }
+
+    private static bool PreserveGeneratedTreeHierarchy(Transform item, GameManager.DisasterType disasterType)
+    {
+        return IsAvalancheTreeRoot(item) || IsSharedBirchTreeRoot(item, disasterType);
+    }
+
     private static int GetAuthoredMapNameIndex(Transform item, Transform parent)
     {
         int sameNameIndex = 0;
@@ -200,10 +222,13 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             item.localRotation = state.LocalRotation;
             if (preserveHierarchy)
             {
-                // Preserve the current generated model size. Saved tree-root scales
-                // came from earlier procedural/model conversions and must not replace it.
-                float modelScale = item.localScale.y;
-                item.localPosition += Vector3.up * (0.15f * modelScale);
+                // Keep generated tree models and their current size intact when an
+                // older authored snapshot contains the replaced procedural children.
+                if (IsAvalancheTreeRoot(item))
+                {
+                    float modelScale = item.localScale.y;
+                    item.localPosition += Vector3.up * (0.15f * modelScale);
+                }
             }
             else
             {
@@ -309,6 +334,8 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         Time.timeScale = 1f;
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
         ConfigureLighting();
+        sharedBirchTreePrefab = Resources.Load<GameObject>("SharedTrees/birch_medium_001");
+        wildfireBirchTreePrefab = Resources.Load<GameObject>("SharedTrees/birch_big_002");
 
         worldDisasterType = GameManager.Instance != null
             ? GameManager.Instance.SelectedDisaster : GameManager.DisasterType.Earthquake;
@@ -439,7 +466,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 if (authoredMap.ContainsKey(rootKey))
                 {
                     ApplyAuthoredMapObject(root.transform, "", authoredMap, rootKey,
-                        worldDisasterType == GameManager.DisasterType.Avalanche && IsAvalancheTreeRoot(root.transform));
+                        PreserveGeneratedTreeHierarchy(root.transform, worldDisasterType));
                     matchedPreviewRoots.Add(rootKey);
                     appliedObjects++;
                 }
@@ -962,7 +989,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             }
 
             ApplyAuthoredMapObject(rebuiltRoot, "", authoredMap, rootKey,
-                disasterType == GameManager.DisasterType.Avalanche && IsAvalancheTreeRoot(rebuiltRoot));
+                PreserveGeneratedTreeHierarchy(rebuiltRoot, disasterType));
             matchedRoots.Add(rootKey);
         }
 
@@ -3493,43 +3520,11 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         stormTreeBaseRotations.Add(tree.transform.rotation);
 
         float height = 5.2f + (index % 4) * 0.6f;
+        AttachSharedBirchModel(tree, height);
         CapsuleCollider trunkHitbox = tree.AddComponent<CapsuleCollider>();
         trunkHitbox.center = new Vector3(0f, height * 0.46f, 0f);
         trunkHitbox.radius = 0.22f;
         trunkHitbox.height = height * 0.92f;
-
-        GameObject trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        trunk.name = "Islak Ağaç Gövdesi";
-        trunk.transform.SetParent(tree.transform, false);
-        trunk.transform.localPosition = new Vector3(0f, height * 0.46f, 0f);
-        trunk.transform.localScale = new Vector3(0.30f, height * 0.48f, 0.30f);
-        trunk.GetComponent<Renderer>().sharedMaterial = bark;
-        Collider trunkCollider = trunk.GetComponent<Collider>();
-        if (trunkCollider != null) trunkCollider.enabled = false;
-        for (int cluster = 0; cluster < 5; cluster++)
-        {
-            GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            crown.name = "Rüzgârla Sıkışan Yaprak Kümesi";
-            crown.transform.SetParent(tree.transform, false);
-            crown.transform.localPosition = new Vector3(Mathf.Sin(cluster * 4.3f + index) * 0.62f,
-                height * 0.72f + Mathf.Cos(cluster * 2.7f) * 0.45f, Mathf.Cos(cluster * 3.7f + index) * 0.62f);
-            crown.transform.localScale = new Vector3(1.65f, 1.28f, 1.5f);
-            crown.GetComponent<Renderer>().sharedMaterial = foliage;
-            Collider crownCollider = crown.GetComponent<Collider>();
-            if (crownCollider != null) crownCollider.enabled = false;
-        }
-        for (int branch = 0; branch < 3; branch++)
-        {
-            GameObject limb = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            limb.name = "Ağacın Kısa Yan Dalı";
-            limb.transform.SetParent(tree.transform, false);
-            limb.transform.localPosition = new Vector3((branch - 1) * 0.33f, height * (0.55f + branch * 0.055f), Mathf.Sin(branch * 3f) * 0.16f);
-            limb.transform.localRotation = Quaternion.Euler(0f, 0f, (branch - 1) * 25f + 48f);
-            limb.transform.localScale = new Vector3(0.12f, 1.05f, 0.12f);
-            limb.GetComponent<Renderer>().sharedMaterial = bark;
-            Collider branchCollider = limb.GetComponent<Collider>();
-            if (branchCollider != null) branchCollider.enabled = false;
-        }
     }
 
     private void BuildStormUtilities(Material timber, Material metal, Material wire, Material caution)
@@ -3973,40 +3968,68 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
     private void BuildWildfireTree(Vector3 position, int variation, Material bark, Material needles, float height)
     {
-        wildfireTreeCanopies.Add(position + Vector3.up * (height * 0.68f));
+        const float wildfireTreeSizeMultiplier = 1.1f;
+        float treeHeight = height * wildfireTreeSizeMultiplier;
+        wildfireTreeCanopies.Add(position + Vector3.up * (treeHeight * 0.68f));
         GameObject tree = new GameObject("Çam Ağacı - Orman Yangını Alanı " + variation);
         tree.transform.position = position;
         tree.transform.rotation = Quaternion.Euler(0f, variation * 41f, 0f);
-        GameObject trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        trunk.name = "Çam Gövdesi";
-        trunk.transform.SetParent(tree.transform, false);
-        trunk.transform.localPosition = new Vector3(0f, height * 0.42f, 0f);
-        trunk.transform.localScale = new Vector3(0.25f, height * 0.45f, 0.25f);
-        trunk.GetComponent<Renderer>().sharedMaterial = bark;
-        for (int tier = 0; tier < 4; tier++)
-        {
-            GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            crown.name = "Katmanlı Çam Dalları " + tier;
-            crown.transform.SetParent(tree.transform, false);
-            crown.transform.localPosition = new Vector3(0f, height * (0.43f + tier * 0.145f), 0f);
-            float width = 2.0f - tier * 0.34f + (variation % 3) * 0.08f;
-            crown.transform.localScale = new Vector3(width, height * 0.17f, width);
-            crown.GetComponent<Renderer>().sharedMaterial = needles;
-            Collider crownCollider = crown.GetComponent<Collider>();
-            if (crownCollider != null) crownCollider.enabled = false;
-
-            // Compound foliage colliders keep the character from walking through the visible crown.
-            SphereCollider foliageCollider = tree.AddComponent<SphereCollider>();
-            foliageCollider.center = new Vector3(0f, height * (0.43f + tier * 0.145f), 0f);
-            foliageCollider.radius = width * 0.48f;
-        }
+        AttachSharedBirchModel(tree, treeHeight, true);
         Rigidbody body = tree.AddComponent<Rigidbody>();
         body.isKinematic = true;
         body.useGravity = false;
         CapsuleCollider collision = tree.AddComponent<CapsuleCollider>();
-        collision.center = new Vector3(0f, height * 0.45f, 0f);
-        collision.height = height * 0.9f;
-        collision.radius = 0.16f;
+        collision.center = new Vector3(0f, treeHeight * 0.45f, 0f);
+        collision.height = treeHeight * 0.9f;
+        collision.radius = 0.22f;
+        for (int tier = 0; tier < 4; tier++)
+        {
+            float width = 2.0f - tier * 0.34f + (variation % 3) * 0.08f;
+            SphereCollider foliageCollider = tree.AddComponent<SphereCollider>();
+            foliageCollider.center = new Vector3(0f, treeHeight * (0.43f + tier * 0.145f), 0f);
+            foliageCollider.radius = width * 0.48f * wildfireTreeSizeMultiplier;
+        }
+    }
+
+    private void AttachSharedBirchModel(GameObject tree, float targetHeight, bool useLargeWildfireBirch = false)
+    {
+        if (tree == null)
+            return;
+
+        GameObject treePrefab;
+        float sourceTreeHeight;
+        if (useLargeWildfireBirch)
+        {
+            if (wildfireBirchTreePrefab == null)
+                wildfireBirchTreePrefab = Resources.Load<GameObject>("SharedTrees/birch_big_002");
+            treePrefab = wildfireBirchTreePrefab;
+            sourceTreeHeight = 19.066793f;
+        }
+        else
+        {
+            if (sharedBirchTreePrefab == null)
+                sharedBirchTreePrefab = Resources.Load<GameObject>("SharedTrees/birch_medium_001");
+            treePrefab = sharedBirchTreePrefab;
+            sourceTreeHeight = 10.319453f;
+        }
+
+        if (treePrefab == null)
+        {
+            Debug.LogError((useLargeWildfireBirch ? "birch_big_002" : "birch_medium_001")
+                + " ağaç modeli Resources/SharedTrees içinde bulunamadı.");
+            return;
+        }
+
+        GameObject model = Instantiate(treePrefab, tree.transform, false);
+        model.name = useLargeWildfireBirch ? "birch_big_002" : "birch_medium_001";
+        model.transform.localPosition = Vector3.zero;
+        model.transform.localRotation = Quaternion.identity;
+        model.transform.localScale = Vector3.one * (targetHeight / sourceTreeHeight);
+
+        // Keep collision on the generated tree root, where each disaster sets its own gameplay shape.
+        Collider[] importedColliders = model.GetComponentsInChildren<Collider>(true);
+        for (int i = 0; i < importedColliders.Length; i++)
+            importedColliders[i].enabled = false;
     }
 
     private void BuildWildfireFront(Material forest, Material grass, Material flameMaterial)
@@ -4787,30 +4810,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         tree.transform.position = position;
         tree.transform.rotation = Quaternion.Euler(0f, variation * 37f, leanDegrees);
         float width = 0.18f + (variation % 3) * 0.035f;
-        GameObject trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        trunk.name = "Ağaç Gövdesi";
-        trunk.transform.SetParent(tree.transform, false);
-        trunk.transform.localPosition = new Vector3(0f, height * 0.5f, 0f);
-        trunk.transform.localScale = new Vector3(width, height * 0.5f, width);
-        trunk.GetComponent<Renderer>().sharedMaterial = trunkMaterial;
-        Collider trunkCollider = trunk.GetComponent<Collider>();
-        if (trunkCollider != null)
-            trunkCollider.enabled = false;
-
-        for (int cluster = 0; cluster < 5; cluster++)
-        {
-            GameObject foliage = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            foliage.name = "Düzensiz Yaprak Kümesi " + cluster;
-            foliage.transform.SetParent(tree.transform, false);
-            foliage.transform.localPosition = new Vector3(Mathf.Sin(cluster * 2.2f + variation) * 0.36f,
-                height * (0.62f + (cluster % 3) * 0.12f), Mathf.Cos(cluster * 1.7f + variation) * 0.3f);
-            float crown = 0.8f + (cluster % 2) * 0.32f;
-            foliage.transform.localScale = new Vector3(crown, crown * 0.92f, crown);
-            foliage.GetComponent<Renderer>().sharedMaterial = cluster % 2 == 0 ? canopyMaterial : canopyLight;
-            Collider foliageCollider = foliage.GetComponent<Collider>();
-            if (foliageCollider != null)
-                foliageCollider.enabled = false;
-        }
+        AttachSharedBirchModel(tree, height);
 
         Rigidbody body = tree.AddComponent<Rigidbody>();
         body.isKinematic = true;
@@ -4872,6 +4872,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             MakeMaterial("Eğik Ağacın Yaprakları", new Color32(70, 91, 56, 255)), grassDark, 4.0f, false, 18f);
         PrototypeInteractable treeClue = leaningTree.gameObject.AddComponent<PrototypeInteractable>();
         treeClue.Configure(PrototypeAction.InspectLandslideWarnings, "Kök çevresi açılmış eğik ağacı incele");
+        treeClue.SetGuidanceMarker(CreateLandslideTreeGuidanceMarker(leaningTree.transform));
         scenario.AddLandslidePreparationTask(treeClue);
 
         GameObject seepage = new GameObject("İnceleme Noktası - Yamaçtan Yeni Çıkan Su");
@@ -4912,6 +4913,50 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         // Fresh scar markings and exposed roots are environmental evidence, not instruction boards.
         CreateLandslideSlopePatch("Yamaç Üstündeki Taze Kayma İzi", new Vector2(0.5f, -4.8f), 2.0f, 1.0f, clay, 821, 0.12f);
         CreateLandslideSlopePatch("Kayma İzi Yanındaki Koyu Nem", new Vector2(-1.8f, -5.5f), 1.5f, 0.82f, shale, 822, 0.14f);
+    }
+
+    private GameObject CreateLandslideTreeGuidanceMarker(Transform tree)
+    {
+        if (tree == null)
+            return null;
+
+        GameObject marker = new GameObject("Heyelan İnceleme Ağacı - Görsel İşaret");
+        marker.transform.SetParent(tree, true);
+        marker.transform.position = tree.position + Vector3.up * 0.025f;
+        marker.transform.rotation = Quaternion.identity;
+
+        Material markerMaterial = MakeMaterial("Heyelan İnceleme İşareti Altın Sarısı", new Color(1f, 0.64f, 0.12f));
+        if (markerMaterial.HasProperty("_EmissionColor"))
+        {
+            markerMaterial.EnableKeyword("_EMISSION");
+            markerMaterial.SetColor("_EmissionColor", new Color(1f, 0.42f, 0.05f) * 1.15f);
+        }
+
+        const int ringSegments = 40;
+        const float ringRadius = 0.82f;
+        LineRenderer ring = marker.AddComponent<LineRenderer>();
+        ring.useWorldSpace = false;
+        ring.loop = true;
+        ring.positionCount = ringSegments;
+        ring.widthMultiplier = 0.085f;
+        ring.numCornerVertices = 3;
+        ring.numCapVertices = 2;
+        ring.sharedMaterial = markerMaterial;
+        ring.startColor = Color.white;
+        ring.endColor = Color.white;
+        ring.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        ring.receiveShadows = false;
+        for (int i = 0; i < ringSegments; i++)
+        {
+            float angle = i * Mathf.PI * 2f / ringSegments;
+            float x = Mathf.Cos(angle) * ringRadius;
+            float z = Mathf.Sin(angle) * ringRadius;
+            float y = LandslideSlopeHeight(tree.position.x + x, tree.position.z + z) + 0.055f - marker.transform.position.y;
+            ring.SetPosition(i, new Vector3(x, y, z));
+        }
+
+        marker.SetActive(false);
+        return marker;
     }
 
     private void BuildLandslideRefuge(Material safeGreen, Material amber, Material timber,

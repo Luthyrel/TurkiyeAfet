@@ -65,6 +65,8 @@ public sealed class PrototypeInteractable : MonoBehaviour
 
     private Renderer[] renderers;
     private Color[] originalColors;
+    private bool[] originalColorAvailable;
+    private GameObject guidanceMarker;
     private bool guidanceActive;
     private bool preserveAuthoredColors;
     private bool visualMetricsCached;
@@ -449,6 +451,8 @@ public sealed class PrototypeInteractable : MonoBehaviour
         {
             if (guidanceActive)
                 RestoreAuthoredColors();
+            if (guidanceMarker != null)
+                guidanceMarker.SetActive(false);
             return;
         }
         if (guidanceActive == active || IsComplete)
@@ -456,10 +460,12 @@ public sealed class PrototypeInteractable : MonoBehaviour
 
         CacheRenderers();
         guidanceActive = active;
+        if (guidanceMarker != null)
+            guidanceMarker.SetActive(active);
         Color guideColor = new Color(0.30f, 0.92f, 0.78f, 1f);
         for (int i = 0; i < renderers.Length; i++)
         {
-            if (renderers[i] == null)
+            if (renderers[i] == null || !originalColorAvailable[i])
                 continue;
 
             Material material = renderers[i].material;
@@ -487,6 +493,13 @@ public sealed class PrototypeInteractable : MonoBehaviour
         RestoreAuthoredColors();
     }
 
+    public void SetGuidanceMarker(GameObject marker)
+    {
+        guidanceMarker = marker;
+        if (guidanceMarker != null)
+            guidanceMarker.SetActive(guidanceActive && !IsComplete);
+    }
+
     private void RestoreAuthoredColors()
     {
         CacheRenderers();
@@ -494,7 +507,7 @@ public sealed class PrototypeInteractable : MonoBehaviour
         for (int i = 0; i < renderers.Length; i++)
         {
             Renderer renderer = renderers[i];
-            if (renderer == null)
+            if (renderer == null || !originalColorAvailable[i])
                 continue;
 
             Material material = renderer.material;
@@ -590,21 +603,52 @@ public sealed class PrototypeInteractable : MonoBehaviour
 
         renderers = GetComponentsInChildren<Renderer>(true);
         originalColors = new Color[renderers.Length];
+        originalColorAvailable = new bool[renderers.Length];
         for (int i = 0; i < renderers.Length; i++)
         {
-            if (renderers[i] != null)
-            {
-                originalColors[i] = renderers[i].material.color;
-            }
+            if (renderers[i] == null)
+                continue;
+
+            Material sharedMaterial = renderers[i].sharedMaterial;
+            if (!TryGetMaterialColor(sharedMaterial, out originalColors[i]))
+                continue;
+
+            // Only instantiate a material when its shader exposes a supported tint
+            // property. Wind-tree shaders intentionally have no generic _Color.
+            Material material = renderers[i].material;
+            originalColorAvailable[i] = TryGetMaterialColor(material, out originalColors[i]);
         }
     }
 
     private void SetMaterialColor(Material material, Color color)
     {
+        if (material == null)
+            return;
+
         if (material.HasProperty("_BaseColor"))
             material.SetColor("_BaseColor", color);
+        else if (material.HasProperty("_Color"))
+            material.SetColor("_Color", color);
+        else if (material.HasProperty("_TintColor"))
+            material.SetColor("_TintColor", color);
+    }
+
+    private static bool TryGetMaterialColor(Material material, out Color color)
+    {
+        color = Color.white;
+        if (material == null)
+            return false;
+
+        if (material.HasProperty("_BaseColor"))
+            color = material.GetColor("_BaseColor");
+        else if (material.HasProperty("_Color"))
+            color = material.GetColor("_Color");
+        else if (material.HasProperty("_TintColor"))
+            color = material.GetColor("_TintColor");
         else
-            material.color = color;
+            return false;
+
+        return true;
     }
 }
 

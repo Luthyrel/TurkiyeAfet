@@ -3698,7 +3698,10 @@ public sealed class PrototypeScenario : MonoBehaviour
             string responseTask = CurrentPhase == Phase.Aftershock
                 ? "○ Acil cihazdan 112'yi ara; konum ve olası mahsurları bildir"
                 : CurrentPhase == Phase.Completed ? "✓ 112'ye doğru bilgi ver; alana geri dönme" : "";
-            bootstrap.SetLandslideDirectionArrow(CurrentPhase == Phase.Landslide && !landslideEvacuated, landslideSafeCenter);
+            bool showLandslideDirectionArrow = !landslideEvacuated
+                && (CurrentPhase == Phase.Landslide
+                    || (CurrentPhase == Phase.Preparation && preparationCountdownStarted));
+            bootstrap.SetLandslideDirectionArrow(showLandslideDirectionArrow, landslideSafeCenter);
             bootstrap.RefreshHud(phase, landslideTasks, safeTask, "", "", responseTask, Score, 0f);
             return;
         }

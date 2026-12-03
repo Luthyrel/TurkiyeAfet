@@ -467,9 +467,10 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
 
         // A saved snapshot already contains the edited hierarchy. Restore that exact
         // hierarchy so manually pasted, reparented, or moved children survive a
-        // remove-and-reload cycle. Refresh snapshots that still contain the old
-        // procedural avalanche trees so the new spruce model appears in the preview.
+        // remove-and-reload cycle. Refresh snapshots that still contain replaced
+        // procedural trees so the current shared tree model appears in the preview.
         bool rebuildFromCurrentCode = HasMissingRenderableMesh(savedPreview)
+            || HasLegacyProceduralSharedTrees(savedPreview, disasterType)
             || (disasterType == GameManager.DisasterType.Avalanche
                 && (HasLegacyProceduralAvalancheTrees(savedPreview)
                     || HasUntexturedAvalancheTrees(savedPreview)));
@@ -517,6 +518,56 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             MeshFilter meshFilter = meshFilters[i];
             Renderer renderer = meshFilter.GetComponent<Renderer>();
             if (meshFilter.sharedMesh == null && renderer != null && renderer.enabled)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool HasLegacyProceduralSharedTrees(GameObject preview, GameManager.DisasterType disasterType)
+    {
+        string rootPrefix = disasterType switch
+        {
+            GameManager.DisasterType.Landslide => "Dağ Çamı ve Yapraklı Ağaç ",
+            GameManager.DisasterType.Wildfire => "Çam Ağacı - Orman Yangını Alanı ",
+            GameManager.DisasterType.Storm => "Fırtınada Eğilen Kıyı Ağacı ",
+            _ => null
+        };
+        if (string.IsNullOrEmpty(rootPrefix))
+            return false;
+        string expectedModelName = disasterType == GameManager.DisasterType.Wildfire
+            ? "birch_big_002"
+            : "birch_medium_001";
+
+        Transform[] transforms = preview.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < transforms.Length; i++)
+        {
+            Transform item = transforms[i];
+            if (!item.name.StartsWith(rootPrefix))
+                continue;
+
+            bool hasSharedModel = false;
+            bool hasLegacyTreeMarker = false;
+            for (int childIndex = 0; childIndex < item.childCount; childIndex++)
+            {
+                if (item.GetChild(childIndex).name == expectedModelName)
+                {
+                    hasSharedModel = true;
+                }
+            }
+
+            if (disasterType == GameManager.DisasterType.Landslide)
+            {
+                Transform[] treeParts = item.GetComponentsInChildren<Transform>(true);
+                for (int partIndex = 0; partIndex < treeParts.Length; partIndex++)
+                    if (treeParts[partIndex].name == "Ağaç Üstü İnceleme İşareti")
+                    {
+                        hasLegacyTreeMarker = true;
+                        break;
+                    }
+            }
+
+            if (!hasSharedModel || hasLegacyTreeMarker)
                 return true;
         }
 
