@@ -50,6 +50,8 @@ public sealed class PrototypeBootstrap : MonoBehaviour
     private Transform avalancheSnowMass;
     private ParticleSystem avalancheSnowDust;
     private Mesh avalancheConeMesh;
+    private GameObject avalancheTreePrefab;
+    private readonly Dictionary<string, Material> avalancheTreeMaterials = new Dictionary<string, Material>();
     private readonly List<GameObject> avalancheSnowPiles = new List<GameObject>();
     private ParticleSystem landslideDust;
     private int lastLandslideDustBurst = -1;
@@ -132,6 +134,11 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         return item.name.Replace("/", "_") + "#" + GetAuthoredMapNameIndex(item, parent);
     }
 
+    private static bool IsAvalancheTreeRoot(Transform item)
+    {
+        return item != null && item.name.StartsWith("Karlı Dağ Çamı ");
+    }
+
     private static int GetAuthoredMapNameIndex(Transform item, Transform parent)
     {
         int sameNameIndex = 0;
@@ -181,7 +188,8 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         Transform item,
         string parentPath,
         Dictionary<string, AuthoredMapObjectState> states,
-        string rootKey = null)
+        string rootKey = null,
+        bool preserveHierarchy = false)
     {
         string key = string.IsNullOrEmpty(parentPath)
             ? (rootKey ?? GetAuthoredMapSegment(item, null))
@@ -190,7 +198,17 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         {
             item.localPosition = state.LocalPosition;
             item.localRotation = state.LocalRotation;
-            item.localScale = state.LocalScale;
+            if (preserveHierarchy)
+            {
+                // Preserve the current generated model size. Saved tree-root scales
+                // came from earlier procedural/model conversions and must not replace it.
+                float modelScale = item.localScale.y;
+                item.localPosition += Vector3.up * (0.15f * modelScale);
+            }
+            else
+            {
+                item.localScale = state.LocalScale;
+            }
             item.gameObject.SetActive(state.Active);
 
             Renderer[] renderers = item.GetComponents<Renderer>();
@@ -201,6 +219,9 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
         if (!states.TryGetValue(key, out AuthoredMapObjectState parentState)
             || parentState.SourceObject == null)
+            return;
+
+        if (preserveHierarchy)
             return;
 
         Transform sourceParent = parentState.SourceObject.transform;
@@ -417,7 +438,8 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 string rootKey = root.name.Replace("/", "_") + "#" + rootOrdinal;
                 if (authoredMap.ContainsKey(rootKey))
                 {
-                    ApplyAuthoredMapObject(root.transform, "", authoredMap, rootKey);
+                    ApplyAuthoredMapObject(root.transform, "", authoredMap, rootKey,
+                        worldDisasterType == GameManager.DisasterType.Avalanche && IsAvalancheTreeRoot(root.transform));
                     matchedPreviewRoots.Add(rootKey);
                     appliedObjects++;
                 }
@@ -483,7 +505,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             GameManager.DisasterType.Wildfire => new Vector3(0f, 0f, 13f),
             GameManager.DisasterType.Storm => new Vector3(0f, 0f, -7.5f),
             GameManager.DisasterType.Tornado => new Vector3(-8f, 0f, 1.6f),
-            GameManager.DisasterType.Avalanche => new Vector3(-12f, 0f, 2.5f),
+            GameManager.DisasterType.Avalanche => new Vector3(-15f, 0f, 7f),
             _ => new Vector3(-0.4f, 0f, -2.3f)
         };
         float playerYaw = worldDisasterType switch
@@ -493,7 +515,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             GameManager.DisasterType.Wildfire => 180f,
             GameManager.DisasterType.Storm => 0f,
             GameManager.DisasterType.Tornado => 180f,
-            GameManager.DisasterType.Avalanche => 0f,
+            GameManager.DisasterType.Avalanche => 180f,
             _ => 255f
         };
         player.Initialize(scenario, playerSpawn, playerYaw);
@@ -939,7 +961,8 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 continue;
             }
 
-            ApplyAuthoredMapObject(rebuiltRoot, "", authoredMap, rootKey);
+            ApplyAuthoredMapObject(rebuiltRoot, "", authoredMap, rootKey,
+                disasterType == GameManager.DisasterType.Avalanche && IsAvalancheTreeRoot(rebuiltRoot));
             matchedRoots.Add(rootKey);
         }
 
@@ -1410,7 +1433,12 @@ public sealed class PrototypeBootstrap : MonoBehaviour
     private void BuildAvalancheForest(Material trunk, Material pine, Material pineLight,
         Material pineSnow, Material snow, Material rock, Material rockLight)
     {
-        avalancheConeMesh = CreateAvalancheConeMesh("Çığ Dağ Çamı Düşük Poligon Konisi");
+        avalancheTreePrefab = Resources.Load<GameObject>("Agac/SnowySpruce");
+        avalancheTreeMaterials.Clear();
+        if (avalancheTreePrefab != null)
+            CreateAvalancheTreeMaterials();
+        if (avalancheTreePrefab == null)
+            avalancheConeMesh = CreateAvalancheConeMesh("Çığ Dağ Çamı Düşük Poligon Konisi");
         for (int i = 0; i < 28; i++)
         {
             float x = -20f + ((i * 13.71f) % 40f);
@@ -1447,9 +1475,98 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         }
     }
 
+    private void CreateAvalancheTreeMaterials()
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null)
+            shader = Shader.Find("Standard");
+        if (shader == null)
+            return;
+
+        AddAvalancheTreeMaterial("bark", "bark_color_128", "bark_normal_128",
+            new Color(0.25f, 0.23f, 0.22f), false, false, 0.1f);
+        AddAvalancheTreeMaterial("branch", "bark_color_128", "bark_normal_128",
+            new Color(0.25f, 0.23f, 0.22f), false, true, 0.1f);
+        AddAvalancheTreeMaterial("needles", "needles_color_1024", "needles_normal",
+            Color.white, true, true, 0.2f);
+        AddAvalancheTreeMaterial("snow", "snow_color", "snow_normal",
+            Color.white, false, true, 0.25f);
+    }
+
+    private void AddAvalancheTreeMaterial(string key, string colorTextureName, string normalTextureName,
+        Color tint, bool alphaClip, bool doubleSided, float smoothness)
+    {
+        Texture2D colorTexture = Resources.Load<Texture2D>("Agac/Textures/snowy_spruce_" + colorTextureName);
+        if (colorTexture == null)
+            return;
+
+        Texture2D normalTexture = Resources.Load<Texture2D>("Agac/Textures/snowy_spruce_" + normalTextureName);
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+        Material material = new Material(shader) { name = "Çığ Ladin " + key + " (URP)" };
+        string baseMapProperty = material.HasProperty("_BaseMap") ? "_BaseMap" : "_MainTex";
+        material.SetTexture(baseMapProperty, colorTexture);
+        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", tint);
+        else if (material.HasProperty("_Color")) material.SetColor("_Color", tint);
+        if (normalTexture != null && material.HasProperty("_BumpMap"))
+        {
+            material.SetTexture("_BumpMap", normalTexture);
+            material.EnableKeyword("_NORMALMAP");
+        }
+        if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", smoothness);
+        if (material.HasProperty("_Cull")) material.SetFloat("_Cull", doubleSided ? 0f : 2f);
+        if (material.HasProperty("_Surface")) material.SetFloat("_Surface", 0f);
+        if (material.HasProperty("_AlphaClip")) material.SetFloat("_AlphaClip", alphaClip ? 1f : 0f);
+        if (material.HasProperty("_Cutoff")) material.SetFloat("_Cutoff", 0.5f);
+        if (alphaClip)
+        {
+            material.EnableKeyword("_ALPHATEST_ON");
+            material.SetOverrideTag("RenderType", "TransparentCutout");
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+        }
+
+        avalancheTreeMaterials[key] = material;
+    }
+
     private void CreateAvalanchePine(Vector3 position, float height, int variation,
         Material trunkMaterial, Material foliage, Material snow)
     {
+        if (avalancheTreePrefab != null)
+        {
+            const float modelHeight = 10.13f;
+            float modelScale = height / modelHeight;
+            GameObject importedTree = Instantiate(avalancheTreePrefab);
+            // Keep the historical root name so saved avalanche map layouts match this
+            // model instance instead of reintroducing their old procedural tree mesh.
+            importedTree.name = "Karlı Dağ Çamı " + variation;
+            importedTree.transform.rotation = Quaternion.Euler(0f, variation * 31f, 0f);
+            importedTree.transform.localScale = Vector3.one * modelScale;
+            importedTree.transform.position = position + Vector3.up * (0.15f * modelScale);
+            Renderer[] renderers = importedTree.GetComponentsInChildren<Renderer>(true);
+            for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)
+            {
+                Material[] treeMaterials = renderers[rendererIndex].sharedMaterials;
+                bool changed = false;
+                for (int materialIndex = 0; materialIndex < treeMaterials.Length; materialIndex++)
+                {
+                    Material original = treeMaterials[materialIndex];
+                    if (original == null) continue;
+                    string materialName = original.name.ToLowerInvariant();
+                    string materialKey = materialName.Contains("needles") ? "needles"
+                        : materialName.Contains("snow") ? "snow"
+                        : materialName.Contains("branch") ? "branch"
+                        : materialName.Contains("bark") ? "bark" : null;
+                    if (materialKey != null && avalancheTreeMaterials.TryGetValue(materialKey, out Material replacement))
+                    {
+                        treeMaterials[materialIndex] = replacement;
+                        changed = true;
+                    }
+                }
+                if (changed)
+                    renderers[rendererIndex].sharedMaterials = treeMaterials;
+            }
+            return;
+        }
+
         GameObject tree = new GameObject("Karlı Dağ Çamı " + variation);
         tree.transform.position = position;
         tree.transform.rotation = Quaternion.Euler(0f, variation * 31f, 0f);

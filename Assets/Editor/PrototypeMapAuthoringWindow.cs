@@ -466,9 +466,13 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             return false;
 
         // A saved snapshot already contains the edited hierarchy. Restore that exact
-        // hierarchy so manually pasted, reparented, or moved wall children survive a
-        // remove-and-reload cycle. Rebuild only when a saved renderer truly lost its mesh.
-        bool rebuildFromCurrentCode = HasMissingRenderableMesh(savedPreview);
+        // hierarchy so manually pasted, reparented, or moved children survive a
+        // remove-and-reload cycle. Refresh snapshots that still contain the old
+        // procedural avalanche trees so the new spruce model appears in the preview.
+        bool rebuildFromCurrentCode = HasMissingRenderableMesh(savedPreview)
+            || (disasterType == GameManager.DisasterType.Avalanche
+                && (HasLegacyProceduralAvalancheTrees(savedPreview)
+                    || HasUntexturedAvalancheTrees(savedPreview)));
         if (rebuildFromCurrentCode
             && bootstrap.RegenerateMapEditingPreviewFromSavedPrefabForEditor(disasterType, savedPreview))
         {
@@ -478,7 +482,11 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
 
             // Rebuild from current scene-generation code, then merge the saved map edits.
             // This keeps prior placements while allowing corrections to reach the preview.
-            SavePreviewSnapshot(refreshedPreview, disasterType);
+            if (!SavePreviewSnapshot(refreshedPreview, disasterType))
+                return false;
+
+            if (oldPreview != null)
+                Undo.DestroyObjectImmediate(oldPreview);
             return true;
         }
 
@@ -510,6 +518,63 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             Renderer renderer = meshFilter.GetComponent<Renderer>();
             if (meshFilter.sharedMesh == null && renderer != null && renderer.enabled)
                 return true;
+        }
+
+        return false;
+    }
+
+    private static bool HasLegacyProceduralAvalancheTrees(GameObject preview)
+    {
+        Transform[] transforms = preview.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < transforms.Length; i++)
+        {
+            Transform item = transforms[i];
+            if (!item.name.StartsWith("Karlı Dağ Çamı "))
+                continue;
+
+            for (int childIndex = 0; childIndex < item.childCount; childIndex++)
+                if (item.GetChild(childIndex).name == "Çam Gövdesi")
+                    return true;
+        }
+
+        return false;
+    }
+
+    private static bool HasUntexturedAvalancheTrees(GameObject preview)
+    {
+        Transform[] transforms = preview.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < transforms.Length; i++)
+        {
+            Transform item = transforms[i];
+            if (!item.name.StartsWith("Karlı Dağ Çamı "))
+                continue;
+
+            Renderer[] renderers = item.GetComponentsInChildren<Renderer>(true);
+            for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)
+            {
+                Material[] materials = renderers[rendererIndex].sharedMaterials;
+                for (int materialIndex = 0; materialIndex < materials.Length; materialIndex++)
+                {
+                    Material material = materials[materialIndex];
+                    if (material == null)
+                        continue;
+
+                    string name = material.name.ToLowerInvariant();
+                    if (!name.Contains("needles") && !name.Contains("snow")
+                        && !name.Contains("branch") && !name.Contains("bark"))
+                        continue;
+
+                    Texture baseTexture = material.HasProperty("_BaseMap")
+                        ? material.GetTexture("_BaseMap")
+                        : material.HasProperty("_MainTex") ? material.GetTexture("_MainTex") : null;
+                    if (baseTexture == null)
+                        return true;
+
+                    if (name.Contains("needles") && material.HasProperty("_AlphaClip")
+                        && material.GetFloat("_AlphaClip") < 0.5f)
+                        return true;
+                }
+            }
         }
 
         return false;
