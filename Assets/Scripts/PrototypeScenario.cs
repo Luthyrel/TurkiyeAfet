@@ -2462,7 +2462,13 @@ public sealed class PrototypeScenario : MonoBehaviour
     private void UpdateStorm()
     {
         if (CurrentPhase != Phase.Storm)
+        {
+            // The wind ends before water that entered through an open door may have
+            // fully drained. Keep advancing the shoreline during the after-storm phase.
+            if (CurrentPhase == Phase.Aftershock)
+                bootstrap.SetStormDoorExposureVisual(false);
             return;
+        }
 
         stormTimer += Time.deltaTime;
         bool doorOpen = stormDoor != null && stormDoor.IsStormDoorOpen;
