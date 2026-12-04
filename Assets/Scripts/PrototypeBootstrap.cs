@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -116,9 +117,8 @@ public sealed class PrototypeBootstrap : MonoBehaviour
     private readonly List<Vector3> tornadoLooseObjectVelocities = new List<Vector3>();
     private readonly List<PrototypeInteractable> tornadoLooseObjectPreparationTasks = new List<PrototypeInteractable>();
     private readonly List<GameObject> tornadoDamageProps = new List<GameObject>();
-    private Animator tornadoResidentAnimator;
     private Transform tornadoResidentModelRoot;
-    private Coroutine tornadoResidentPoseRoutine;
+    private bool tornadoResidentRenderDiagnosticLoggedAfterMeshCheck;
 
     public PrototypeScenario Scenario => scenario;
 
@@ -2231,6 +2231,8 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
     private void BuildTornadoWorld()
     {
+        tornadoResidentModelRoot = null;
+        tornadoResidentRenderDiagnosticLoggedAfterMeshCheck = false;
         tornadoLooseObjects.Clear();
         tornadoLooseObjectHomes.Clear();
         tornadoLooseObjectHomeRotations.Clear();
@@ -2893,40 +2895,64 @@ public sealed class PrototypeBootstrap : MonoBehaviour
     {
         GameObject root = new GameObject("Yardım Bekleyen Yaralı Mahalle Sakini");
         root.transform.position = position;
-        CapsuleCollider collider = root.AddComponent<CapsuleCollider>();
-        collider.direction = 2;
-        collider.center = new Vector3(0f, 0.31f, 0f);
-        collider.height = 1.65f;
-        collider.radius = 0.30f;
+        BoxCollider collider = root.AddComponent<BoxCollider>();
+        collider.center = new Vector3(0f, 0.18f, 0f);
+        collider.size = new Vector3(0.78f, 0.38f, 1.70f);
 
-        GameObject civilianPrefab = Resources.Load<GameObject>("PlayerCharacter/Models/CivilianMale_FootRig");
+        GameObject civilianPrefab = Resources.Load<GameObject>("Tornado/Characters/CarlosLying/CarlosLying");
         if (civilianPrefab != null)
         {
             GameObject model = Instantiate(civilianPrefab, root.transform, false);
             model.name = "Yaralı Sivil Karakter Modeli";
+            model.transform.localRotation = Quaternion.identity;
             tornadoResidentModelRoot = model.transform;
+            Transform[] modelParts = model.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < modelParts.Length; i++)
+            {
+                modelParts[i].gameObject.SetActive(true);
+                modelParts[i].gameObject.layer = root.layer;
+            }
+            BakeTornadoResidentSkinnedMeshes(model);
+            ApplyCarlosModelMaterials(model);
             Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
             if (renderers.Length > 0)
             {
                 Bounds bounds = renderers[0].bounds;
                 for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
-                float scale = bounds.size.y > 0.01f ? 1.62f / bounds.size.y : 1f;
+                // Carlos is authored already lying down, so match the body length on
+                // the ground plane instead of scaling its small vertical thickness.
+                float bodyLength = Mathf.Max(bounds.size.x, bounds.size.z);
+                float scale = bodyLength > 0.01f ? 1.85f / bodyLength : 1f;
                 model.transform.localScale = Vector3.one * scale;
-                model.transform.localPosition = new Vector3(0f, -(bounds.min.y - root.transform.position.y) * scale, 0f);
+                Vector3 boundsOffset = bounds.center - root.transform.position;
+                model.transform.localPosition = new Vector3(
+                    -boundsOffset.x * scale,
+                    -(bounds.min.y - root.transform.position.y) * scale,
+                    -boundsOffset.z * scale);
+                // Keep the interaction and collision area centered on the lying body.
+                // A capsule here looked like a large round obstacle and did not match
+                // the broad, low silhouette of the replacement model.
+                collider.center = new Vector3(0f, bounds.size.y * scale * 0.5f, 0f);
+                collider.size = new Vector3(
+                    Mathf.Max(0.24f, bounds.size.x * scale + 0.06f),
+                    Mathf.Max(0.22f, bounds.size.y * scale + 0.05f),
+                    Mathf.Max(0.30f, bounds.size.z * scale + 0.18f));
             }
-            Animator animator = model.GetComponentInChildren<Animator>(true);
-            RuntimeAnimatorController controller = Resources.Load<RuntimeAnimatorController>("PlayerCharacter/PlayerCharacterController");
-            if (animator != null)
+            for (int i = 0; i < renderers.Length; i++)
             {
-                if (controller != null) animator.runtimeAnimatorController = controller;
-                animator.applyRootMotion = false;
-                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                tornadoResidentAnimator = animator;
-
+                if (renderers[i] == null) continue;
+                renderers[i].enabled = true;
+                renderers[i].forceRenderingOff = false;
+                renderers[i].allowOcclusionWhenDynamic = false;
+                renderers[i].gameObject.layer = root.layer;
             }
+            if (renderers.Length == 0)
+                Debug.LogError("Carlos karakter modeli yüklendi ancak içinde çizilebilir Renderer bulunamadı.");
+            AddTornadoResidentFootwear(model);
         }
         else
         {
+            Debug.LogError("Carlos karakter modeli Resources/Tornado/Characters/CarlosLying/CarlosLying yolundan yüklenemedi.");
             Material clothes = MakeMaterial("Yaralı Sivil Kıyafeti", new Color32(69, 102, 119, 255));
             Material skin = MakeMaterial("Yaralı Sivil Ten", new Color32(179, 132, 101, 255));
             CreateTornadoPropPart(root.transform, PrimitiveType.Capsule, "Sivil Gövde", new Vector3(0f, 0.72f, 0f),
@@ -2936,6 +2962,375 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         }
         root.SetActive(false);
         return root;
+    }
+
+    private void BakeTornadoResidentSkinnedMeshes(GameObject model)
+    {
+        SkinnedMeshRenderer[] skinnedRenderers = model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        for (int i = 0; i < skinnedRenderers.Length; i++)
+        {
+            SkinnedMeshRenderer skinned = skinnedRenderers[i];
+            if (skinned == null || skinned.sharedMesh == null)
+            {
+                Debug.LogError("Carlos yaralı modeli için SkinnedMeshRenderer mesh'i bulunamadı.", model);
+                continue;
+            }
+
+            // The downloaded lying figure is static, but Unity imported it as a
+            // skinned renderer with no root bone. Bake its authored pose so it
+            // does not depend on a missing runtime rig to draw the body.
+            Mesh bakedMesh = new Mesh();
+            bakedMesh.name = skinned.sharedMesh.name + " (Yaralı Sivil Statik)";
+            skinned.BakeMesh(bakedMesh);
+            if (bakedMesh.vertexCount == 0)
+            {
+                Destroy(bakedMesh);
+                Debug.LogError("Carlos yaralı modeli statik mesh'e dönüştürülemedi.", skinned);
+                continue;
+            }
+
+            MeshFilter meshFilter = skinned.GetComponent<MeshFilter>();
+            if (meshFilter == null) meshFilter = skinned.gameObject.AddComponent<MeshFilter>();
+            meshFilter.sharedMesh = bakedMesh;
+
+            MeshRenderer meshRenderer = skinned.GetComponent<MeshRenderer>();
+            if (meshRenderer == null) meshRenderer = skinned.gameObject.AddComponent<MeshRenderer>();
+            meshRenderer.sharedMaterials = skinned.sharedMaterials;
+            meshRenderer.enabled = true;
+            meshRenderer.shadowCastingMode = skinned.shadowCastingMode;
+            meshRenderer.receiveShadows = skinned.receiveShadows;
+            meshRenderer.allowOcclusionWhenDynamic = false;
+            meshRenderer.forceRenderingOff = false;
+            meshRenderer.gameObject.layer = model.layer;
+
+            skinned.enabled = false;
+            Destroy(skinned);
+            Debug.Log("Carlos yaralı modeli kök kemiğe bağlı olmayan rig yerine statik mesh olarak hazırlandı: " +
+                bakedMesh.vertexCount + " verteks.", meshRenderer);
+        }
+
+        Animator[] animators = model.GetComponentsInChildren<Animator>(true);
+        for (int i = 0; i < animators.Length; i++)
+            if (animators[i] != null) animators[i].enabled = false;
+    }
+
+    private bool ReplaceTornadoResidentWithCarlos(GameObject residentRoot)
+    {
+        if (residentRoot == null) return false;
+
+        GameObject civilianPrefab = Resources.Load<GameObject>("Tornado/Characters/CarlosLying/CarlosLying");
+        if (civilianPrefab == null)
+        {
+            Debug.LogError("Carlos OBJ modeli Resources/Tornado/Characters/CarlosLying/CarlosLying yolundan yüklenemedi.", residentRoot);
+            return false;
+        }
+
+        // Keep the existing task/collider root and restore its authored location.
+        // Only replace the visual child; never move it to the camera or change its pose.
+        residentRoot.transform.position = new Vector3(0.8f, 0f, 1.9f);
+        Transform oldModel = residentRoot.transform.Find("Yaralı Sivil Karakter Modeli");
+        GameObject model = Instantiate(civilianPrefab, residentRoot.transform, false);
+        model.name = "Yaralı Sivil Karakter Modeli";
+        model.transform.localRotation = Quaternion.identity;
+        tornadoResidentModelRoot = model.transform;
+
+        Transform[] parts = model.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < parts.Length; i++)
+        {
+            parts[i].gameObject.SetActive(true);
+            parts[i].gameObject.layer = residentRoot.layer;
+        }
+
+        ApplyCarlosModelMaterials(model);
+        Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0)
+        {
+            Debug.LogError("Carlos OBJ yüklendi ancak görünür Renderer bulunamadı.", model);
+            Destroy(model);
+            return false;
+        }
+
+        if (oldModel != null && oldModel != model.transform)
+        {
+            oldModel.gameObject.SetActive(false);
+            Destroy(oldModel.gameObject);
+        }
+
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+            if (renderers[i] != null) bounds.Encapsulate(renderers[i].bounds);
+
+        // The supplied OBJ is authored lying on its side: its long axis is Z and
+        // its feet already have shoes. Center that unchanged pose over the task root.
+        float bodyLength = Mathf.Max(bounds.size.x, bounds.size.z);
+        float scale = bodyLength > 0.01f ? 1.85f / bodyLength : 1f;
+        Vector3 rootPosition = residentRoot.transform.position;
+        Vector3 boundsOffset = bounds.center - rootPosition;
+        model.transform.localScale = Vector3.one * scale;
+        model.transform.localPosition = new Vector3(
+            -boundsOffset.x * scale,
+            -(bounds.min.y - rootPosition.y) * scale,
+            -boundsOffset.z * scale);
+
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            if (renderers[i] == null) continue;
+            renderers[i].enabled = true;
+            renderers[i].forceRenderingOff = false;
+            renderers[i].allowOcclusionWhenDynamic = false;
+            renderers[i].gameObject.layer = residentRoot.layer;
+        }
+
+        AddTornadoResidentFootwear(model);
+
+        BoxCollider collider = residentRoot.GetComponent<BoxCollider>();
+        if (collider != null)
+        {
+            collider.center = new Vector3(0f, bounds.size.y * scale * 0.5f, 0f);
+            collider.size = new Vector3(
+                Mathf.Max(0.24f, bounds.size.x * scale + 0.06f),
+                Mathf.Max(0.22f, bounds.size.y * scale + 0.05f),
+                Mathf.Max(0.30f, bounds.size.z * scale + 0.18f));
+        }
+
+        tornadoResidentRenderDiagnosticLoggedAfterMeshCheck = false;
+        Debug.Log("Carlos OBJ yaralı modeli (ayakkabılarıyla) görev karakterinin görseline yüklendi; görev konumu korundu.", model);
+        return true;
+    }
+
+    private void AddTornadoResidentFootwear(GameObject model)
+    {
+        if (model == null || model.transform.Find("Yaralı Sivil Ayakkabıları") != null) return;
+
+        Transform pair = new GameObject("Yaralı Sivil Ayakkabıları").transform;
+        pair.SetParent(model.transform, false);
+        pair.localPosition = Vector3.zero;
+        pair.localRotation = Quaternion.identity;
+        pair.localScale = Vector3.one;
+        pair.gameObject.layer = model.layer;
+
+        Material upper = MakeMaterial("Carlos Ayakkabı Üstü", new Color32(39, 53, 69, 255));
+        Material outsole = MakeMaterial("Carlos Ayakkabı Tabanı", new Color32(17, 23, 31, 255));
+        Material laces = MakeMaterial("Carlos Ayakkabı Bağcığı", new Color32(145, 158, 169, 255));
+
+        float[] z = { -0.25f, -0.20f, -0.12f, -0.05f, 0.03f, 0.11f, 0.16f };
+        float[] widths = { 0.035f, 0.065f, 0.092f, 0.102f, 0.100f, 0.076f, 0.035f };
+        float[] upperBottom = { 0.018f, 0.020f, 0.024f, 0.030f, 0.050f, 0.080f, 0.105f };
+        float[] upperTop = { 0.150f, 0.190f, 0.240f, 0.310f, 0.350f, 0.340f, 0.280f };
+        float[] soleBottom = { 0.004f, 0.004f, 0.004f, 0.004f, 0.004f, 0.004f, 0.004f };
+        float[] soleTop = { 0.043f, 0.048f, 0.052f, 0.055f, 0.055f, 0.050f, 0.040f };
+        Mesh upperMesh = CreateTornadoShoeLoft("Carlos Yuvarlak Burunlu Ayakkabı", z, widths, upperBottom, upperTop);
+        Mesh soleMesh = CreateTornadoShoeLoft("Carlos Kalın Ayakkabı Tabanı", z, widths, soleBottom, soleTop);
+
+        for (int side = -1; side <= 1; side += 2)
+        {
+            GameObject shoe = new GameObject(side < 0 ? "Sol Ayakkabı" : "Sağ Ayakkabı");
+            shoe.transform.SetParent(pair, false);
+            shoe.transform.localPosition = new Vector3(side * 0.145f, 0f, 0f);
+            shoe.transform.localRotation = Quaternion.identity;
+            shoe.transform.localScale = Vector3.one;
+            shoe.layer = model.layer;
+
+            GameObject solePart = new GameObject("Kalın Kauçuk Taban");
+            solePart.transform.SetParent(shoe.transform, false);
+            solePart.layer = model.layer;
+            solePart.AddComponent<MeshFilter>().sharedMesh = soleMesh;
+            MeshRenderer soleRenderer = solePart.AddComponent<MeshRenderer>();
+            soleRenderer.sharedMaterial = outsole;
+            soleRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            soleRenderer.receiveShadows = true;
+
+            GameObject upperPart = new GameObject("Burunlu Ayakkabı Gövdesi");
+            upperPart.transform.SetParent(shoe.transform, false);
+            upperPart.layer = model.layer;
+            upperPart.AddComponent<MeshFilter>().sharedMesh = upperMesh;
+            MeshRenderer upperRenderer = upperPart.AddComponent<MeshRenderer>();
+            upperRenderer.sharedMaterial = upper;
+            upperRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            upperRenderer.receiveShadows = true;
+
+            // Three raised cross-laces make the closed toe box read as footwear,
+            // and the extended toe sits slightly ahead of the imported bare toes.
+            float[] laceZ = { -0.075f, -0.020f, 0.035f };
+            float[] laceY = { 0.281f, 0.328f, 0.339f };
+            for (int i = 0; i < laceZ.Length; i++)
+            {
+                GameObject lace = CreateTornadoPropPart(shoe.transform, PrimitiveType.Cube,
+                    "Ayakkabı Bağcığı " + (i + 1), new Vector3(0f, laceY[i], laceZ[i]),
+                    new Vector3(0.078f, 0.010f, 0.014f), laces,
+                    Quaternion.Euler(0f, 0f, i % 2 == 0 ? -7f : 7f));
+                lace.layer = model.layer;
+            }
+        }
+
+        Debug.Log("Yaralı sivil için ayak parmaklarını örten, bağcıklı iki ayakkabı eklendi.", pair.gameObject);
+    }
+
+    private Mesh CreateTornadoShoeLoft(string name, float[] z, float[] halfWidths, float[] bottomY, float[] topY)
+    {
+        const int ringSegments = 12;
+        List<Vector3> vertices = new List<Vector3>((z.Length + 2) * ringSegments);
+        List<int> triangles = new List<int>(z.Length * ringSegments * 6);
+
+        for (int ring = 0; ring < z.Length; ring++)
+        {
+            for (int segment = 0; segment < ringSegments; segment++)
+            {
+                float angle = segment * (Mathf.PI * 2f / ringSegments);
+                float x = Mathf.Sin(angle) * halfWidths[ring];
+                float y = bottomY[ring] + (topY[ring] - bottomY[ring]) * (0.5f + 0.5f * Mathf.Cos(angle));
+                vertices.Add(new Vector3(x, y, z[ring]));
+            }
+        }
+
+        int startCenter = vertices.Count;
+        vertices.Add(new Vector3(0f, (bottomY[0] + topY[0]) * 0.5f, z[0]));
+        int endCenter = vertices.Count;
+        int lastRing = (z.Length - 1) * ringSegments;
+        vertices.Add(new Vector3(0f, (bottomY[z.Length - 1] + topY[z.Length - 1]) * 0.5f, z[z.Length - 1]));
+
+        for (int ring = 0; ring < z.Length - 1; ring++)
+        {
+            int current = ring * ringSegments;
+            int next = (ring + 1) * ringSegments;
+            for (int segment = 0; segment < ringSegments; segment++)
+            {
+                int nextSegment = (segment + 1) % ringSegments;
+                int a = current + segment;
+                int b = current + nextSegment;
+                int c = next + segment;
+                int d = next + nextSegment;
+                triangles.Add(a); triangles.Add(c); triangles.Add(b);
+                triangles.Add(b); triangles.Add(c); triangles.Add(d);
+            }
+        }
+
+        for (int segment = 0; segment < ringSegments; segment++)
+        {
+            int nextSegment = (segment + 1) % ringSegments;
+            triangles.Add(startCenter); triangles.Add(segment); triangles.Add(nextSegment);
+            triangles.Add(endCenter); triangles.Add(lastRing + nextSegment); triangles.Add(lastRing + segment);
+        }
+
+        Mesh mesh = new Mesh();
+        mesh.name = name;
+        mesh.SetVertices(vertices);
+        mesh.SetTriangles(triangles, 0, false);
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
+    }
+
+    private void ApplyCarlosModelMaterials(GameObject model)
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        if (shader == null)
+        {
+            Debug.LogError("Carlos modeli için kullanılabilir materyal shader'ı bulunamadı.");
+            return;
+        }
+
+        const string textureRoot = "Tornado/Characters/CarlosLying/Textures/";
+        string[] materialNames =
+        {
+            "CarlosMat_0", "CarlosMat_1", "CarlosMat_2", "CarlosMat_3",
+            "CarlosMat_4", "CarlosMat_5", "CarlosMat_6", "Carlos_Sole", "Carlos_Shoes"
+        };
+        string[] textureNames =
+        {
+            "tex_0_middleage_lightskinned_male_diffuse",
+            "tex_1_eyebrow001",
+            "tex_2_eyelashes01",
+            "tex_3_eye_color",
+            "tex_5_shirt_color",
+            "tex_6_hair_color",
+            "tex_7_teeth",
+            null,
+            null
+        };
+        Color[] materialColors =
+        {
+            Color.white, Color.white, Color.white, Color.white,
+            Color.white, Color.white, Color.white,
+            new Color(0.07f, 0.09f, 0.12f, 1f),
+            new Color(0.13f, 0.18f, 0.23f, 1f)
+        };
+        Texture2D[] textures = new Texture2D[textureNames.Length];
+        for (int i = 0; i < textureNames.Length; i++)
+        {
+            if (string.IsNullOrEmpty(textureNames[i])) continue;
+            textures[i] = Resources.Load<Texture2D>(textureRoot + textureNames[i]);
+            if (textures[i] == null)
+                Debug.LogError("Carlos modeli dokusu yüklenemedi: " + textureRoot + textureNames[i]);
+        }
+
+        Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
+        int mappedTextureCount = 0;
+        for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)
+        {
+            Renderer renderer = renderers[rendererIndex];
+            if (renderer == null) continue;
+
+            Material[] importedMaterials = renderer.sharedMaterials;
+            MeshFilter meshFilter = renderer.GetComponent<MeshFilter>();
+            int subMeshCount = meshFilter != null && meshFilter.sharedMesh != null
+                ? meshFilter.sharedMesh.subMeshCount
+                : importedMaterials.Length;
+            int materialCount = Mathf.Max(1, Mathf.Max(importedMaterials.Length, subMeshCount));
+            Material[] runtimeMaterials = new Material[materialCount];
+
+            for (int materialIndex = 0; materialIndex < materialCount; materialIndex++)
+            {
+                string importedName = materialIndex < importedMaterials.Length && importedMaterials[materialIndex] != null
+                    ? importedMaterials[materialIndex].name
+                    : string.Empty;
+                int mappedIndex = -1;
+                for (int i = 0; i < materialNames.Length; i++)
+                {
+                    if (importedName.IndexOf(materialNames[i], StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        mappedIndex = i;
+                        break;
+                    }
+                }
+                if (mappedIndex < 0)
+                {
+                    string normalizedName = importedName.ToLowerInvariant();
+                    if (normalizedName.Contains("skin")) mappedIndex = 0;
+                    else if (normalizedName.Contains("eyebrow")) mappedIndex = 1;
+                    else if (normalizedName.Contains("eyelash")) mappedIndex = 2;
+                    else if (normalizedName.Contains("eye")) mappedIndex = 3;
+                    else if (normalizedName.Contains("shirt")) mappedIndex = 4;
+                    else if (normalizedName.Contains("hair")) mappedIndex = 5;
+                    else if (normalizedName.Contains("teeth")) mappedIndex = 6;
+                    else if (normalizedName.Contains("sole")) mappedIndex = 7;
+                    else if (normalizedName.Contains("shoe")) mappedIndex = 8;
+                }
+
+                Material runtimeMaterial = new Material(shader);
+                runtimeMaterial.name = mappedIndex >= 0 ? materialNames[mappedIndex] + " (Carlos URP)" : "Carlos URP Material";
+                Color tint = mappedIndex >= 0 ? materialColors[mappedIndex] : Color.white;
+                string lowerMaterialName = importedName.ToLowerInvariant();
+                if (mappedIndex < 0 && (lowerMaterialName.Contains("pant") || lowerMaterialName.Contains("sock")))
+                    tint = new Color(0.09f, 0.12f, 0.16f, 1f);
+                runtimeMaterial.color = tint;
+                if (runtimeMaterial.HasProperty("_BaseColor")) runtimeMaterial.SetColor("_BaseColor", tint);
+                if (runtimeMaterial.HasProperty("_Color")) runtimeMaterial.SetColor("_Color", tint);
+
+                if (mappedIndex >= 0 && textures[mappedIndex] != null)
+                {
+                    if (runtimeMaterial.HasProperty("_BaseMap")) runtimeMaterial.SetTexture("_BaseMap", textures[mappedIndex]);
+                    if (runtimeMaterial.HasProperty("_MainTex")) runtimeMaterial.SetTexture("_MainTex", textures[mappedIndex]);
+                    mappedTextureCount++;
+                }
+                runtimeMaterials[materialIndex] = runtimeMaterial;
+            }
+            renderer.sharedMaterials = runtimeMaterials;
+        }
+
+        if (mappedTextureCount == 0)
+            Debug.LogError("Carlos modelindeki hiçbir PNG dokusu materyale bağlanamadı.");
     }
 
     private void CreateTornadoCable(string name, Vector3 start, Vector3 end, Material material)
@@ -3278,56 +3673,157 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         RenderSettings.fogDensity = tornadoOriginalFogDensity;
         RenderSettings.fogColor = tornadoOriginalFogColor;
         foreach (GameObject damage in tornadoDamageProps) if (damage != null) damage.SetActive(true);
-        if (tornadoResidentAnimator != null)
+        // The resident is a dynamically loaded model under a hidden-after-build root.
+        // Explicitly activate both levels so the imported mesh cannot remain hidden
+        // while its interaction collider is enabled.
+        if (tornadoResidentModelRoot != null)
         {
-            if (tornadoResidentPoseRoutine != null) StopCoroutine(tornadoResidentPoseRoutine);
-            tornadoResidentPoseRoutine = StartCoroutine(ApplyTornadoResidentPose());
+            GameObject residentObject = tornadoResidentModelRoot.root.gameObject;
+            residentObject.SetActive(true);
+            Renderer[] residentRenderers = tornadoResidentModelRoot.GetComponentsInChildren<Renderer>(true);
+            bool hasBounds = false;
+            bool hasBodyBounds = false;
+            Bounds residentBounds = new Bounds(residentObject.transform.position, Vector3.zero);
+            Bounds residentBodyBounds = residentBounds;
+            Transform footwearRoot = tornadoResidentModelRoot.Find("Yaralı Sivil Ayakkabıları");
+            for (int i = 0; i < residentRenderers.Length; i++)
+            {
+                if (residentRenderers[i] == null) continue;
+                if (!hasBounds)
+                {
+                    residentBounds = residentRenderers[i].bounds;
+                    hasBounds = true;
+                }
+                else residentBounds.Encapsulate(residentRenderers[i].bounds);
+
+                bool isFootwear = footwearRoot != null &&
+                    (residentRenderers[i].transform == footwearRoot || residentRenderers[i].transform.IsChildOf(footwearRoot));
+                if (isFootwear) continue;
+                if (!hasBodyBounds)
+                {
+                    residentBodyBounds = residentRenderers[i].bounds;
+                    hasBodyBounds = true;
+                }
+                else residentBodyBounds.Encapsulate(residentRenderers[i].bounds);
+            }
+
+            if (hasBounds)
+            {
+                if (!hasBodyBounds) residentBodyBounds = residentBounds;
+                Vector3 centerOffset = residentBodyBounds.center - residentObject.transform.position;
+                tornadoResidentModelRoot.localPosition -= new Vector3(centerOffset.x, 0f, centerOffset.z);
+                tornadoResidentModelRoot.localPosition += Vector3.up * (residentObject.transform.position.y - residentBodyBounds.min.y);
+
+                BoxCollider residentCollider = residentObject.GetComponent<BoxCollider>();
+                if (residentCollider != null)
+                {
+                    Vector3 colliderCenterOffset = residentBounds.center - residentBodyBounds.center;
+                    residentCollider.center = new Vector3(colliderCenterOffset.x,
+                        residentBounds.center.y - residentBodyBounds.min.y, colliderCenterOffset.z);
+                    residentCollider.size = new Vector3(
+                        Mathf.Max(0.24f, residentBounds.size.x + 0.06f),
+                        Mathf.Max(0.22f, residentBounds.size.y + 0.05f),
+                        Mathf.Max(0.30f, residentBounds.size.z + 0.06f));
+                }
+            }
+
+            for (int i = 0; i < residentRenderers.Length; i++)
+            {
+                if (residentRenderers[i] == null) continue;
+                residentRenderers[i].gameObject.SetActive(true);
+                residentRenderers[i].enabled = true;
+                residentRenderers[i].forceRenderingOff = false;
+                residentRenderers[i].allowOcclusionWhenDynamic = false;
+                residentRenderers[i].gameObject.layer = residentObject.layer;
+            }
         }
     }
 
-    private IEnumerator ApplyTornadoResidentPose()
+    private void Update()
     {
-        // Stop the mismatched death clip from twisting the civilian's feet away from the
-        // body. Lay the intact civilian rig face-up, then ground its whole mesh.
-        yield return null;
-        if (tornadoResidentAnimator == null)
-            yield break;
-        tornadoResidentAnimator.applyRootMotion = false;
-        tornadoResidentAnimator.speed = 0f;
-        tornadoResidentAnimator.enabled = false;
-        if (tornadoResidentModelRoot != null)
-            tornadoResidentModelRoot.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-        GroundTornadoResidentModel();
-        tornadoResidentPoseRoutine = null;
-    }
+        if (tornadoResidentModelRoot == null)
+        {
+            GameObject residentRoot = GameObject.Find("Yardım Bekleyen Yaralı Mahalle Sakini");
+            if (residentRoot != null)
+                tornadoResidentModelRoot = residentRoot.transform.Find("Yaralı Sivil Karakter Modeli");
+        }
+        if (tornadoResidentModelRoot == null) return;
 
-    private void GroundTornadoResidentModel()
-    {
-        if (tornadoResidentModelRoot == null || tornadoResidentAnimator == null)
+        GameObject modelObject = tornadoResidentModelRoot.gameObject;
+        SkinnedMeshRenderer[] staleSkinnedRenderers = modelObject.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        if (staleSkinnedRenderers.Length > 0)
+        {
+            GameObject residentRoot = tornadoResidentModelRoot.root.gameObject;
+            if (ReplaceTornadoResidentWithCarlos(residentRoot)) return;
+        }
+
+        if (modelObject.transform.Find("Yaralı Sivil Ayakkabıları") == null)
+        {
+            AddTornadoResidentFootwear(modelObject);
+            tornadoResidentRenderDiagnosticLoggedAfterMeshCheck = false;
+        }
+
+        GameObject resident = tornadoResidentModelRoot.root.gameObject;
+        Camera camera = Camera.main;
+        if (camera == null || !resident.activeInHierarchy ||
+            Vector3.Distance(camera.transform.position, resident.transform.position) > 15f)
             return;
 
+        if (tornadoResidentRenderDiagnosticLoggedAfterMeshCheck) return;
+
+        tornadoResidentRenderDiagnosticLoggedAfterMeshCheck = true;
         Renderer[] renderers = tornadoResidentModelRoot.GetComponentsInChildren<Renderer>(true);
-        bool found = false;
-        Bounds bounds = new Bounds(tornadoResidentModelRoot.position, Vector3.zero);
+        System.Text.StringBuilder report = new System.Text.StringBuilder();
+        report.Append("HORTUM YARALI MODEL DURUMU: rootActive=").Append(resident.activeInHierarchy)
+            .Append(" modelActive=").Append(tornadoResidentModelRoot.gameObject.activeInHierarchy)
+            .Append(" rootPos=").Append(resident.transform.position)
+            .Append(" rendererCount=").Append(renderers.Length)
+            .Append(" camera=").Append(camera.name)
+            .Append(" cameraMask=").Append(camera.cullingMask);
+        Debug.LogWarning(report.ToString(), resident);
+
         for (int i = 0; i < renderers.Length; i++)
         {
-            if (renderers[i] == null)
-                continue;
-            if (!found)
+            Renderer renderer = renderers[i];
+            if (renderer == null) continue;
+            MeshFilter filter = renderer.GetComponent<MeshFilter>();
+            SkinnedMeshRenderer skinned = renderer as SkinnedMeshRenderer;
+            Mesh mesh = filter != null ? filter.sharedMesh : skinned != null ? skinned.sharedMesh : null;
+            Vector3 viewport = camera.WorldToViewportPoint(renderer.bounds.center);
+            report.Length = 0;
+            report.Append("HORTUM YARALI RENDERER: name=").Append(renderer.name)
+                .Append(" type=").Append(renderer.GetType().Name)
+                .Append(" active=").Append(renderer.gameObject.activeInHierarchy)
+                .Append(" enabled=").Append(renderer.enabled)
+                .Append(" forceOff=").Append(renderer.forceRenderingOff)
+                .Append(" layer=").Append(renderer.gameObject.layer)
+                .Append(" cameraSeesLayer=").Append((camera.cullingMask & (1 << renderer.gameObject.layer)) != 0)
+                .Append(" isVisible=").Append(renderer.isVisible)
+                .Append(" bounds=").Append(renderer.bounds)
+                .Append(" viewport=").Append(viewport)
+                .Append(" mesh=").Append(mesh != null ? mesh.name : "none")
+                .Append(" vertices=").Append(mesh != null ? mesh.vertexCount : 0)
+                .Append(" subMeshes=").Append(mesh != null ? mesh.subMeshCount : 0)
+                .Append(" skinnedBones=").Append(skinned != null && skinned.bones != null ? skinned.bones.Length : 0)
+                .Append(" rootBone=").Append(skinned != null && skinned.rootBone != null ? skinned.rootBone.name : "none");
+            Material[] rendererMaterials = renderer.sharedMaterials;
+            for (int materialIndex = 0; materialIndex < rendererMaterials.Length; materialIndex++)
             {
-                bounds = renderers[i].bounds;
-                found = true;
+                Material material = rendererMaterials[materialIndex];
+                report.Append(" material[").Append(materialIndex).Append("]=");
+                if (material == null)
+                {
+                    report.Append("null");
+                    continue;
+                }
+                report.Append(material.name)
+                    .Append(" shader=").Append(material.shader != null ? material.shader.name : "none")
+                    .Append(" queue=").Append(material.renderQueue)
+                    .Append(" baseMap=").Append(material.HasProperty("_BaseMap") && material.GetTexture("_BaseMap") != null
+                        ? material.GetTexture("_BaseMap").name
+                        : "none");
             }
-            else
-            {
-                bounds.Encapsulate(renderers[i].bounds);
-            }
-        }
-
-        if (found)
-        {
-            float floorY = tornadoResidentAnimator.transform.root.position.y + 0.015f;
-            tornadoResidentModelRoot.position += Vector3.up * (floorY - bounds.min.y);
+            Debug.LogWarning(report.ToString(), renderer);
         }
     }
 

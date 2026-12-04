@@ -1,0 +1,42 @@
+newmtl CarlosMat_0
+Kd 1.000000 1.000000 1.000000
+d 1.000000
+map_Kd Textures/tex_0_middleage_lightskinned_male_diffuse.png
+
+newmtl CarlosMat_1
+Kd 1.000000 1.000000 1.000000
+d 1.000000
+map_Kd Textures/tex_1_eyebrow001.png
+
+newmtl CarlosMat_2
+Kd 1.000000 1.000000 1.000000
+d 1.000000
+map_Kd Textures/tex_2_eyelashes01.png
+
+newmtl CarlosMat_3
+Kd 1.000000 1.000000 1.000000
+d 1.000000
+map_Kd Textures/tex_3_eye_color.png
+
+newmtl CarlosMat_4
+Kd 1.000000 1.000000 1.000000
+d 1.000000
+map_Kd Textures/tex_5_shirt_color.png
+
+newmtl CarlosMat_5
+Kd 1.000000 1.000000 1.000000
+d 1.000000
+map_Kd Textures/tex_6_hair_color.png
+
+newmtl CarlosMat_6
+Kd 1.000000 1.000000 1.000000
+d 1.000000
+map_Kd Textures/tex_7_teeth.png
+
+newmtl Carlos_Shoes
+Kd 0.13 0.18 0.23
+d 1.0
+
+newmtl Carlos_Sole
+Kd 0.07 0.09 0.12
+d 1.0
