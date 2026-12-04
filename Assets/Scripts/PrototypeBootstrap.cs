@@ -2914,12 +2914,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         shoeRoot.SetActive(false);
         shoeRoot.name = "Carlos Ayakkabıları";
 
-        shoeRoot.transform.localPosition =
-            new Vector3(-0.0426714f, 0.098f, 0.889f);
-
-        shoeRoot.transform.localRotation = Quaternion.identity;
-        shoeRoot.transform.localScale = Vector3.one;
-
         Transform leftShoe = FindChildRecursive(shoeRoot.transform, "Left_Shoe");
         Transform rightShoe = FindChildRecursive(shoeRoot.transform, "Right_Shoe");
 
