@@ -472,7 +472,10 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 // The scenario controller is created before the world is built but is
                 // intentionally not part of the authored map preview. Never treat it as
                 // a deleted map object, or the pause/mission system loses its reference.
-                if (root == editingPreview || root == scenario.gameObject || rootsBeforeRuntimeWorld.Contains(root))
+                if (root == editingPreview
+                    || root == scenario.gameObject
+                    || root == tornadoResidentShoes
+                    || rootsBeforeRuntimeWorld.Contains(root))
                     continue;
 
                 rootNameOrdinals.TryGetValue(root.name, out int rootOrdinal);
@@ -2913,7 +2916,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         shoeRoot.transform.position = new Vector3(0.7573286f, 0.098f, 2.789f);
         shoeRoot.transform.rotation = Quaternion.identity;
         shoeRoot.transform.localScale = Vector3.one;
-        shoeRoot.SetActive(true);
+        shoeRoot.SetActive(false);
         Debug.Log(
             $"AYAKKABI KONTROL: {shoeRoot.name} | " +
             $"Aktif: {shoeRoot.activeInHierarchy} | " +
