@@ -3657,9 +3657,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 }
                 else residentBounds.Encapsulate(residentRenderers[i].bounds);
 
-                bool isFootwear = footwearRoot != null &&
-                    (residentRenderers[i].transform == footwearRoot || residentRenderers[i].transform.IsChildOf(footwearRoot));
-                if (isFootwear) continue;
                 if (!hasBodyBounds)
                 {
                     residentBodyBounds = residentRenderers[i].bounds;
