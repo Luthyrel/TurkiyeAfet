@@ -2895,6 +2895,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
     private void AddTornadoResidentShoes(Transform residentRoot)
     {
+        Debug.Log("AYAKKABI METODU ÇALIŞTI!");
         GameObject shoePrefab = Resources.Load<GameObject>(
             "Tornado/Characters/CarlosLying/Shoes/canvas-high-top"
         );
@@ -2906,12 +2907,19 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         }
 
         GameObject shoeRoot = Instantiate(shoePrefab);
+        Debug.Log("AYAKKABI OLUŞTURULDU: " + shoeRoot.name, shoeRoot);
         tornadoResidentShoes = shoeRoot;
         shoeRoot.name = "Carlos Ayakkabıları";
         shoeRoot.transform.position = new Vector3(0.7573286f, 0.098f, 2.789f);
         shoeRoot.transform.rotation = Quaternion.identity;
         shoeRoot.transform.localScale = Vector3.one;
-        shoeRoot.SetActive(false);
+        shoeRoot.SetActive(true);
+        Debug.Log(
+            $"AYAKKABI KONTROL: {shoeRoot.name} | " +
+            $"Aktif: {shoeRoot.activeInHierarchy} | " +
+            $"Sahne: {shoeRoot.scene.name}",
+            shoeRoot
+        );
         shoeRoot.name = "Carlos Ayakkabıları";
 
         Transform leftShoe = FindChildRecursive(shoeRoot.transform, "Left_Shoe");
@@ -2930,6 +2938,9 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         rightShoe.localPosition = new Vector3(0.20411f, 0.05535f, 0.00289f);
         rightShoe.localRotation = Quaternion.Euler(-76.471f, -4f, 0f);
         rightShoe.localScale = new Vector3(1.447766f, 1.365798f, 1f);
+        Debug.Log("AYAKKABI SAHNEDE Mİ: " +
+            shoeRoot.scene.isLoaded + " | " +
+            shoeRoot.gameObject.scene.name, shoeRoot);
     }
 
     private Transform FindChildRecursive(Transform parent, string targetName)
