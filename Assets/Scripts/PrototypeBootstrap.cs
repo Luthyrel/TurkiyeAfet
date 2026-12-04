@@ -119,6 +119,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
     private readonly List<GameObject> tornadoDamageProps = new List<GameObject>();
     private Transform tornadoResidentModelRoot;
     private bool tornadoResidentRenderDiagnosticLoggedAfterMeshCheck;
+    private bool tornadoResidentShoeAlignmentApplied;
 
     public PrototypeScenario Scenario => scenario;
 
@@ -2936,7 +2937,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 collider.size = new Vector3(
                     Mathf.Max(0.24f, bounds.size.x * scale + 0.06f),
                     Mathf.Max(0.22f, bounds.size.y * scale + 0.05f),
-                    Mathf.Max(0.30f, bounds.size.z * scale + 0.18f));
+                    Mathf.Max(0.30f, bounds.size.z * scale + 0.06f));
             }
             for (int i = 0; i < renderers.Length; i++)
             {
@@ -2948,7 +2949,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             }
             if (renderers.Length == 0)
                 Debug.LogError("Carlos karakter modeli yüklendi ancak içinde çizilebilir Renderer bulunamadı.");
-            AddTornadoResidentFootwear(model);
+            AddTornadoResidentShoeAsset(model);
         }
         else
         {
@@ -3081,7 +3082,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             renderers[i].gameObject.layer = residentRoot.layer;
         }
 
-        AddTornadoResidentFootwear(model);
+        AddTornadoResidentShoeAsset(model);
 
         BoxCollider collider = residentRoot.GetComponent<BoxCollider>();
         if (collider != null)
@@ -3090,7 +3091,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             collider.size = new Vector3(
                 Mathf.Max(0.24f, bounds.size.x * scale + 0.06f),
                 Mathf.Max(0.22f, bounds.size.y * scale + 0.05f),
-                Mathf.Max(0.30f, bounds.size.z * scale + 0.18f));
+                Mathf.Max(0.30f, bounds.size.z * scale + 0.06f));
         }
 
         tornadoResidentRenderDiagnosticLoggedAfterMeshCheck = false;
@@ -3098,127 +3099,138 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         return true;
     }
 
-    private void AddTornadoResidentFootwear(GameObject model)
+    private void AddTornadoResidentShoeAsset(GameObject model)
     {
-        if (model == null || model.transform.Find("Yaralı Sivil Ayakkabıları") != null) return;
+        if (model == null) return;
+        tornadoResidentShoeAlignmentApplied = false;
 
-        Transform pair = new GameObject("Yaralı Sivil Ayakkabıları").transform;
-        pair.SetParent(model.transform, false);
-        pair.localPosition = Vector3.zero;
-        pair.localRotation = Quaternion.identity;
-        pair.localScale = Vector3.one;
-        pair.gameObject.layer = model.layer;
-
-        Material upper = MakeMaterial("Carlos Ayakkabı Üstü", new Color32(39, 53, 69, 255));
-        Material outsole = MakeMaterial("Carlos Ayakkabı Tabanı", new Color32(17, 23, 31, 255));
-        Material laces = MakeMaterial("Carlos Ayakkabı Bağcığı", new Color32(145, 158, 169, 255));
-
-        float[] z = { -0.25f, -0.20f, -0.12f, -0.05f, 0.03f, 0.11f, 0.16f };
-        float[] widths = { 0.035f, 0.065f, 0.092f, 0.102f, 0.100f, 0.076f, 0.035f };
-        float[] upperBottom = { 0.018f, 0.020f, 0.024f, 0.030f, 0.050f, 0.080f, 0.105f };
-        float[] upperTop = { 0.150f, 0.190f, 0.240f, 0.310f, 0.350f, 0.340f, 0.280f };
-        float[] soleBottom = { 0.004f, 0.004f, 0.004f, 0.004f, 0.004f, 0.004f, 0.004f };
-        float[] soleTop = { 0.043f, 0.048f, 0.052f, 0.055f, 0.055f, 0.050f, 0.040f };
-        Mesh upperMesh = CreateTornadoShoeLoft("Carlos Yuvarlak Burunlu Ayakkabı", z, widths, upperBottom, upperTop);
-        Mesh soleMesh = CreateTornadoShoeLoft("Carlos Kalın Ayakkabı Tabanı", z, widths, soleBottom, soleTop);
-
-        for (int side = -1; side <= 1; side += 2)
+        Transform readyPair = model.transform.Find("Yaralı Sivil Hazır Ayakkabıları");
+        Transform legacyPair = model.transform.Find("Yaralı Sivil Ayakkabıları");
+        GameObject shoePair = readyPair != null ? readyPair.gameObject : null;
+        if (shoePair == null)
         {
-            GameObject shoe = new GameObject(side < 0 ? "Sol Ayakkabı" : "Sağ Ayakkabı");
-            shoe.transform.SetParent(pair, false);
-            shoe.transform.localPosition = new Vector3(side * 0.145f, 0f, 0f);
-            shoe.transform.localRotation = Quaternion.identity;
-            shoe.transform.localScale = Vector3.one;
-            shoe.layer = model.layer;
-
-            GameObject solePart = new GameObject("Kalın Kauçuk Taban");
-            solePart.transform.SetParent(shoe.transform, false);
-            solePart.layer = model.layer;
-            solePart.AddComponent<MeshFilter>().sharedMesh = soleMesh;
-            MeshRenderer soleRenderer = solePart.AddComponent<MeshRenderer>();
-            soleRenderer.sharedMaterial = outsole;
-            soleRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-            soleRenderer.receiveShadows = true;
-
-            GameObject upperPart = new GameObject("Burunlu Ayakkabı Gövdesi");
-            upperPart.transform.SetParent(shoe.transform, false);
-            upperPart.layer = model.layer;
-            upperPart.AddComponent<MeshFilter>().sharedMesh = upperMesh;
-            MeshRenderer upperRenderer = upperPart.AddComponent<MeshRenderer>();
-            upperRenderer.sharedMaterial = upper;
-            upperRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-            upperRenderer.receiveShadows = true;
-
-            // Three raised cross-laces make the closed toe box read as footwear,
-            // and the extended toe sits slightly ahead of the imported bare toes.
-            float[] laceZ = { -0.075f, -0.020f, 0.035f };
-            float[] laceY = { 0.281f, 0.328f, 0.339f };
-            for (int i = 0; i < laceZ.Length; i++)
+            GameObject shoePrefab = Resources.Load<GameObject>(
+                "Tornado/Characters/CarlosLying/Shoes/OBJ/shoe");
+            if (shoePrefab == null)
             {
-                GameObject lace = CreateTornadoPropPart(shoe.transform, PrimitiveType.Cube,
-                    "Ayakkabı Bağcığı " + (i + 1), new Vector3(0f, laceY[i], laceZ[i]),
-                    new Vector3(0.078f, 0.010f, 0.014f), laces,
-                    Quaternion.Euler(0f, 0f, i % 2 == 0 ? -7f : 7f));
-                lace.layer = model.layer;
+                Debug.LogError("Hazır ayakkabı asset'i Resources/Tornado/Characters/CarlosLying/Shoes/OBJ/shoe yolundan yüklenemedi.", model);
+                return;
             }
+            shoePair = Instantiate(shoePrefab, model.transform, false);
+            shoePair.name = "Yaralı Sivil Hazır Ayakkabıları";
         }
 
-        Debug.Log("Yaralı sivil için ayak parmaklarını örten, bağcıklı iki ayakkabı eklendi.", pair.gameObject);
+        Transform shoeTransform = shoePair.transform;
+        shoeTransform.localPosition = Vector3.zero;
+        shoeTransform.localRotation = Quaternion.identity;
+        shoeTransform.localScale = Vector3.one;
+
+        Renderer[] shoeRenderers = shoePair.GetComponentsInChildren<Renderer>(true);
+        if (shoeRenderers.Length == 0)
+        {
+            Debug.LogError("Hazır ayakkabı asset'i yüklendi ancak çizilebilir model bulunamadı.", shoePair);
+            Destroy(shoePair);
+            return;
+        }
+
+        Transform shoeMeshTransform = shoeRenderers[0].transform;
+        shoeMeshTransform.localPosition = new Vector3(5.113784e-10f, 0.1742487f, 0.09142119f);
+        shoeMeshTransform.localRotation = Quaternion.Euler(-75.545f, 0f, 0f);
+        shoeMeshTransform.localScale = new Vector3(1.2f, 1.2f, 1.2f);
+
+        for (int i = 0; i < shoeRenderers.Length; i++)
+        {
+            Renderer renderer = shoeRenderers[i];
+            if (renderer == null) continue;
+            renderer.enabled = true;
+            renderer.forceRenderingOff = false;
+            renderer.allowOcclusionWhenDynamic = false;
+            renderer.gameObject.layer = model.layer;
+        }
+        ApplyTornadoShoeAssetMaterials(shoePair);
+
+        if (legacyPair != null) Destroy(legacyPair.gameObject);
+        tornadoResidentShoeAlignmentApplied = true;
+        Debug.Log("Hazır CC0 deri ayakkabı asset'i yaralı karaktere eklendi.", shoePair);
     }
 
-    private Mesh CreateTornadoShoeLoft(string name, float[] z, float[] halfWidths, float[] bottomY, float[] topY)
+    private Bounds GetTornadoShoeAssetBoundsInModelSpace(Renderer[] renderers, Transform modelTransform)
     {
-        const int ringSegments = 12;
-        List<Vector3> vertices = new List<Vector3>((z.Length + 2) * ringSegments);
-        List<int> triangles = new List<int>(z.Length * ringSegments * 6);
-
-        for (int ring = 0; ring < z.Length; ring++)
+        bool hasBounds = false;
+        Bounds result = new Bounds(Vector3.zero, Vector3.zero);
+        for (int i = 0; i < renderers.Length; i++)
         {
-            for (int segment = 0; segment < ringSegments; segment++)
+            Renderer renderer = renderers[i];
+            if (renderer == null) continue;
+            Bounds bounds = renderer.bounds;
+            Vector3 min = bounds.min;
+            Vector3 max = bounds.max;
+            for (int corner = 0; corner < 8; corner++)
             {
-                float angle = segment * (Mathf.PI * 2f / ringSegments);
-                float x = Mathf.Sin(angle) * halfWidths[ring];
-                float y = bottomY[ring] + (topY[ring] - bottomY[ring]) * (0.5f + 0.5f * Mathf.Cos(angle));
-                vertices.Add(new Vector3(x, y, z[ring]));
+                Vector3 worldPoint = new Vector3(
+                    (corner & 1) == 0 ? min.x : max.x,
+                    (corner & 2) == 0 ? min.y : max.y,
+                    (corner & 4) == 0 ? min.z : max.z);
+                Vector3 point = modelTransform.InverseTransformPoint(worldPoint);
+                if (!hasBounds)
+                {
+                    result = new Bounds(point, Vector3.zero);
+                    hasBounds = true;
+                }
+                else result.Encapsulate(point);
             }
         }
+        return result;
+    }
 
-        int startCenter = vertices.Count;
-        vertices.Add(new Vector3(0f, (bottomY[0] + topY[0]) * 0.5f, z[0]));
-        int endCenter = vertices.Count;
-        int lastRing = (z.Length - 1) * ringSegments;
-        vertices.Add(new Vector3(0f, (bottomY[z.Length - 1] + topY[z.Length - 1]) * 0.5f, z[z.Length - 1]));
+    private void ApplyTornadoShoeAssetMaterials(GameObject shoePair)
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) return;
 
-        for (int ring = 0; ring < z.Length - 1; ring++)
+        Renderer[] renderers = shoePair.GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < renderers.Length; i++)
         {
-            int current = ring * ringSegments;
-            int next = (ring + 1) * ringSegments;
-            for (int segment = 0; segment < ringSegments; segment++)
+            Renderer renderer = renderers[i];
+            if (renderer == null) continue;
+            Material[] importedMaterials = renderer.sharedMaterials;
+            Material[] urpMaterials = new Material[importedMaterials.Length];
+            for (int materialIndex = 0; materialIndex < importedMaterials.Length; materialIndex++)
             {
-                int nextSegment = (segment + 1) % ringSegments;
-                int a = current + segment;
-                int b = current + nextSegment;
-                int c = next + segment;
-                int d = next + nextSegment;
-                triangles.Add(a); triangles.Add(c); triangles.Add(b);
-                triangles.Add(b); triangles.Add(c); triangles.Add(d);
+                Material source = importedMaterials[materialIndex];
+                if (source == null) continue;
+                Material material = new Material(shader);
+                material.name = source.name + " (URP)";
+                Texture baseMap = GetImportedShoeTexture(source, "_BaseMap", "_BaseColorMap", "_MainTex", "_DiffuseColor");
+                Texture normalMap = GetImportedShoeTexture(source, "_BumpMap", "_NormalMap");
+                Color baseColor = source.HasProperty("_BaseColor") ? source.GetColor("_BaseColor") :
+                    source.HasProperty("_Color") ? source.GetColor("_Color") : Color.white;
+                if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", baseColor);
+                if (baseMap != null && material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", baseMap);
+                if (normalMap != null && material.HasProperty("_BumpMap"))
+                {
+                    material.SetTexture("_BumpMap", normalMap);
+                    material.EnableKeyword("_NORMALMAP");
+                }
+                if (source.HasProperty("_Metallic") && material.HasProperty("_Metallic"))
+                    material.SetFloat("_Metallic", source.GetFloat("_Metallic"));
+                if (source.HasProperty("_Smoothness") && material.HasProperty("_Smoothness"))
+                    material.SetFloat("_Smoothness", source.GetFloat("_Smoothness"));
+                urpMaterials[materialIndex] = material;
             }
+            renderer.sharedMaterials = urpMaterials;
         }
+    }
 
-        for (int segment = 0; segment < ringSegments; segment++)
-        {
-            int nextSegment = (segment + 1) % ringSegments;
-            triangles.Add(startCenter); triangles.Add(segment); triangles.Add(nextSegment);
-            triangles.Add(endCenter); triangles.Add(lastRing + nextSegment); triangles.Add(lastRing + segment);
-        }
-
-        Mesh mesh = new Mesh();
-        mesh.name = name;
-        mesh.SetVertices(vertices);
-        mesh.SetTriangles(triangles, 0, false);
-        mesh.RecalculateNormals();
-        mesh.RecalculateBounds();
-        return mesh;
+    private Texture GetImportedShoeTexture(Material material, params string[] propertyNames)
+    {
+        for (int i = 0; i < propertyNames.Length; i++)
+            if (material.HasProperty(propertyNames[i]))
+            {
+                Texture texture = material.GetTexture(propertyNames[i]);
+                if (texture != null) return texture;
+            }
+        return null;
     }
 
     private void ApplyCarlosModelMaterials(GameObject model)
@@ -3311,12 +3323,20 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 Material runtimeMaterial = new Material(shader);
                 runtimeMaterial.name = mappedIndex >= 0 ? materialNames[mappedIndex] + " (Carlos URP)" : "Carlos URP Material";
                 Color tint = mappedIndex >= 0 ? materialColors[mappedIndex] : Color.white;
+                if (mappedIndex == 7 || mappedIndex == 8)
+                    tint.a = 0f;
                 string lowerMaterialName = importedName.ToLowerInvariant();
                 if (mappedIndex < 0 && (lowerMaterialName.Contains("pant") || lowerMaterialName.Contains("sock")))
                     tint = new Color(0.09f, 0.12f, 0.16f, 1f);
                 runtimeMaterial.color = tint;
                 if (runtimeMaterial.HasProperty("_BaseColor")) runtimeMaterial.SetColor("_BaseColor", tint);
                 if (runtimeMaterial.HasProperty("_Color")) runtimeMaterial.SetColor("_Color", tint);
+                if (mappedIndex == 7 || mappedIndex == 8)
+                {
+                    runtimeMaterial.SetFloat("_AlphaClip", 1f);
+                    runtimeMaterial.SetFloat("_Cutoff", 0.5f);
+                    runtimeMaterial.EnableKeyword("_ALPHATEST_ON");
+                }
 
                 if (mappedIndex >= 0 && textures[mappedIndex] != null)
                 {
@@ -3685,7 +3705,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             bool hasBodyBounds = false;
             Bounds residentBounds = new Bounds(residentObject.transform.position, Vector3.zero);
             Bounds residentBodyBounds = residentBounds;
-            Transform footwearRoot = tornadoResidentModelRoot.Find("Yaralı Sivil Ayakkabıları");
+            Transform footwearRoot = tornadoResidentModelRoot.Find("Yaralı Sivil Hazır Ayakkabıları");
             for (int i = 0; i < residentRenderers.Length; i++)
             {
                 if (residentRenderers[i] == null) continue;
@@ -3757,9 +3777,11 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             if (ReplaceTornadoResidentWithCarlos(residentRoot)) return;
         }
 
-        if (modelObject.transform.Find("Yaralı Sivil Ayakkabıları") == null)
+        if (!tornadoResidentShoeAlignmentApplied ||
+            modelObject.transform.Find("Yaralı Sivil Hazır Ayakkabıları") == null ||
+            modelObject.transform.Find("Yaralı Sivil Ayakkabıları") != null)
         {
-            AddTornadoResidentFootwear(modelObject);
+            AddTornadoResidentShoeAsset(modelObject);
             tornadoResidentRenderDiagnosticLoggedAfterMeshCheck = false;
         }
 
