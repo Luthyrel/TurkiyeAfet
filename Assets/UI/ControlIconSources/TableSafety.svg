@@ -1,13 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <g fill="#C6D3E0" stroke="#C6D3E0" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M15 23 Q15 19 19 19 H109 Q113 19 113 23 V30 H15 Z" stroke="none"/>
-    <path d="M22 30 H30 V108 H22 Z M98 30 H106 V108 H98 Z" stroke="none"/>
-    <!-- Head tucked below the tabletop, one arm protecting it, the other holding a leg. -->
-    <circle cx="62" cy="51" r="7" stroke="none"/>
-    <path d="M58 58 C64 56 69 60 70 65 L70 75 C69 79 65 81 61 79 L56 73 L55 64 C55 61 56 59 58 58 Z" stroke="none"/>
-    <path d="M59 64 C56 60 56 57 59 54 L65 53 L69 57" fill="none" stroke-width="6"/>
-    <path d="M68 64 L79 64 L100 68" fill="none" stroke-width="6"/>
-    <path d="M63 77 L51 85 L53 96 L64 99" fill="none" stroke-width="8"/>
-    <path d="M66 77 L78 84 L76 96 L67 99" fill="none" stroke-width="8"/>
+  <g fill="#C6D3E0">
+    <path d="M10 13 Q10 10 14 10 H114 Q118 10 118 13 V21 H10 Z"/>
+    <path d="M24 21 H32 V61 H24 Z"/>
+    <path d="M24 78 H32 V112 H24 Z"/>
+    <path d="M96 21 H104 V112 H96 Z"/>
+    <!-- Upright kneeling person, facing the near table leg. -->
+    <path d="M57 47 C62 44 68 47 71 52 L76 63 C78 67 76 71 72 73 L66 76 C62 78 58 75 56 71 L52 60 C50 55 52 49 57 47 Z"/>
+    <!-- Arms reach to one leg; hands are wrapped around it at two low points. -->
+    <path d="M58 52 Q50 56 44 60 L29 64" fill="none" stroke="#C6D3E0" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M63 56 Q53 62 44 67 L29 73" fill="none" stroke="#C6D3E0" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M25 64 Q28 61 33 64 Q36 66 33 68 Q28 70 25 67 Z"/>
+    <path d="M25 73 Q28 70 33 73 Q36 75 33 77 Q28 79 25 76 Z"/>
+    <!-- One knee rests down; the other foot is planted for a balanced brace. -->
+    <path d="M68 71 C72 70 76 73 77 77 L79 82 C80 85 78 88 75 89 L66 90 L62 97 C60 100 57 101 54 99 C52 97 53 94 55 92 L61 81 L61 76 C61 73 64 71 68 71 Z"/>
+    <path d="M69 72 C65 70 61 72 59 76 L54 83 C52 86 54 90 58 91 L68 93 L77 98 C80 100 83 99 84 96 C85 93 83 91 80 89 L71 84 L75 79 C77 76 74 73 69 72 Z"/>
+    <circle cx="56" cy="41" r="6.5"/>
   </g>
 </svg>

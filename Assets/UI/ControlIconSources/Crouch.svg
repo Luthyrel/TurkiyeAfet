@@ -1,11 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <g fill="#C6D3E0" stroke="#C6D3E0" stroke-linecap="round" stroke-linejoin="round">
-    <!-- Neutral squat: upright head, hands resting on the knees, feet planted. -->
-    <circle cx="64" cy="24" r="8" stroke="none"/>
-    <path d="M59 34 C65 32 71 36 72 42 L70 58 C69 62 65 64 61 62 L56 56 L55 42 C55 38 57 35 59 34 Z" stroke="none"/>
-    <path d="M59 42 L55 55 L46 68" fill="none" stroke-width="7"/>
-    <path d="M68 42 L73 55 L82 68" fill="none" stroke-width="7"/>
-    <path d="M62 61 L48 70 L49 91 L41 96" fill="none" stroke-width="9"/>
-    <path d="M65 61 L80 70 L79 91 L87 96" fill="none" stroke-width="9"/>
+  <g fill="#C6D3E0">
+    <!-- Bent-forward crouch, matching the in-game pose. -->
+    <path d="M52 37 C58 35 64 39 68 44 L76 56 C79 60 78 65 74 68 L68 72 C64 74 60 71 58 67 L52 56 L46 51 C42 47 45 40 52 37 Z"/>
+    <circle cx="50" cy="32" r="7.5"/>
+    <!-- Both arms lower toward the floor in front of the body. -->
+    <path d="M57 43 C53 42 49 45 46 50 L39 62 C37 65 39 69 42 70 C45 71 47 69 49 66 L55 57 L63 53 L61 47 C60 45 59 43 57 43 Z"/>
+    <path d="M63 45 C59 44 56 47 54 52 L48 64 C46 67 47 71 50 72 C53 73 55 71 57 68 L63 58 L69 55 L68 49 C67 47 65 45 63 45 Z"/>
+    <!-- Knees bent deeply, with both soles resting flat on the floor. -->
+    <path d="M69 63 C74 62 79 65 82 70 L88 79 C90 82 88 86 85 87 C82 88 79 86 77 83 L70 76 L62 81 C59 83 55 82 54 79 C53 76 55 73 58 71 Z"/>
+    <path d="M82 82 C85 80 89 82 90 85 L93 94 C94 97 92 99 89 99 H76 C73 99 72 97 74 95 L82 90 L79 87 C78 85 79 83 82 82 Z"/>
+    <path d="M65 69 C69 68 73 71 72 75 L68 84 L61 92 L60 96 C59 99 57 101 54 101 H40 C37 101 36 99 38 97 L47 92 L52 81 C53 78 56 76 59 75 Z"/>
+    <path d="M54 94 C57 94 60 96 59 99 C58 101 56 102 53 102 H39 C36 102 35 100 37 98 L44 95 C47 94 51 94 54 94 Z"/>
   </g>
 </svg>

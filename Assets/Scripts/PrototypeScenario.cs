@@ -130,6 +130,7 @@ public sealed class PrototypeScenario : MonoBehaviour
     private bool landslideEvacuated;
     private bool landslideWrongDirectionWarned;
     private bool landslideCallActive;
+    private PrototypeInteractable landslideCallTarget;
     private int landslideCallStep;
     private int landslideCallCorrectAnswers;
     private Vector3 landslideStartPosition;
@@ -904,9 +905,18 @@ public sealed class PrototypeScenario : MonoBehaviour
         target.SetFloodPhoneRaised(true);
         bootstrap.SetPlayerControls(false);
         PrototypeAudio.PlayPhoneRing();
-        PrototypeAudio.PlayPhoneConnect();
         string province = ProvinceManager.Instance != null && ProvinceManager.Instance.SelectedProvince != null
             ? ProvinceManager.Instance.SelectedProvince.name : "Erzurum";
+        StartCoroutine(ConnectAvalancheEmergencyCall(target, province));
+    }
+
+    private IEnumerator ConnectAvalancheEmergencyCall(PrototypeInteractable target, string province)
+    {
+        yield return new WaitForSecondsRealtime(1.1f);
+        if (floodDialogueMode != FloodDialogueMode.AvalancheCall || floodDialogueTarget != target)
+            yield break;
+
+        PrototypeAudio.PlayPhoneConnect();
         bootstrap.ShowFloodDialogue("112 ACİL ÇAĞRI MERKEZİ",
             "Operatör: " + province + " ilinde dağ evi yakınındaki çığdan söz ediyorsunuz. Tam olarak hangi noktadasınız ve etkilenmiş kişi sayısını biliyor musunuz?",
             new[]
@@ -1631,9 +1641,21 @@ public sealed class PrototypeScenario : MonoBehaviour
         landslideCallActive = true;
         landslideCallStep = 0;
         landslideCallCorrectAnswers = 0;
+        landslideCallTarget = target;
+        target.SetFloodPhoneRaised(true);
         target.CompleteAction();
         bootstrap.SetPlayerControls(false);
         PrototypeAudio.PlayPhoneRing();
+        StartCoroutine(ConnectLandslideEmergencyCall());
+    }
+
+    private IEnumerator ConnectLandslideEmergencyCall()
+    {
+        yield return new WaitForSecondsRealtime(1.1f);
+        if (!landslideCallActive || landslideCallTarget == null)
+            yield break;
+
+        PrototypeAudio.PlayPhoneConnect();
         string provinceName = GetSelectedProvinceName();
         bootstrap.ShowFloodDialogue("112 ACİL ÇAĞRI MERKEZİ",
             "Operatör: Heyelanı ve konumunuzu anlatın. " + provinceName + " ilinde hangi yol veya yerleşim yakınındasınız; güvenli bir noktada mısınız?",
@@ -1710,6 +1732,8 @@ public sealed class PrototypeScenario : MonoBehaviour
     private void CompleteLandslideEmergencyCall()
     {
         landslideCallActive = false;
+        landslideCallTarget?.SetFloodPhoneRaised(false);
+        landslideCallTarget = null;
         bootstrap.HideFloodDialogue();
         bootstrap.SetPlayerControls(true);
         PrototypeAudio.PlayTaskComplete();

@@ -84,7 +84,6 @@ public sealed class PrototypeInteractable : MonoBehaviour
     private Vector3 floodPhoneRestPosition;
     private Quaternion floodPhoneRestRotation;
     private Coroutine floodPhoneMotion;
-    private bool keepTornadoPhoneOnCradle;
 
     public PrototypeAction Action => action;
     public string ActionName => actionName;
@@ -268,12 +267,11 @@ public sealed class PrototypeInteractable : MonoBehaviour
     public void ConfigureTornadoPhoneVisual(Transform handset)
     {
         ConfigureFloodPhoneVisual(handset);
-        keepTornadoPhoneOnCradle = true;
     }
 
     public void SetFloodPhoneRaised(bool raised)
     {
-        if (floodPhoneHandset == null || keepTornadoPhoneOnCradle)
+        if (floodPhoneHandset == null)
             return;
 
         if (floodPhoneMotion != null)

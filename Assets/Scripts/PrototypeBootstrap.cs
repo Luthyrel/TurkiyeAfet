@@ -1354,6 +1354,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         Material warning = MakeMaterial("Çığ Uyarı Levhası", new Color32(193, 54, 42, 255));
         Material phone = MakeMaterial("Çığ Acil Telefonu", new Color32(37, 60, 66, 255));
         Material beacon = MakeMaterial("Çığ Sığınağı Yeşil Işığı", new Color32(63, 207, 154, 255));
+        Material phoneEmergency = MakeMaterial("Çığ Acil Çağrı Düğmesi", new Color32(182, 59, 48, 255));
 
         CreateBox("Karla Kaplı Dağ Eteği", new Vector3(0f, -0.32f, 4f), new Vector3(58f, 0.64f, 58f), snow);
         BuildAvalancheMountain(rock, rockLight, snow, snowBright, snowShadow);
@@ -1371,8 +1372,24 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             new Vector3(0.5f, 0.38f, 0.22f), phone);
         CreateChildBox(emergencyPhone.transform, "Telefon Ekranı", new Vector3(0f, 0.015f, 0.52f),
             new Vector3(0.28f, 0.18f, 0.035f), beacon);
+        GameObject avalancheCallButton = CreateChildBox(emergencyPhone.transform, "Telefon Acil Çağrı Tuşu",
+            new Vector3(0f, -0.29f, 0.52f), new Vector3(0.13f, 0.07f, 0.035f), phoneEmergency);
+        Collider avalancheButtonCollider = avalancheCallButton.GetComponent<Collider>();
+        if (avalancheButtonCollider != null) avalancheButtonCollider.enabled = false;
+        GameObject avalancheHandsetPivot = new GameObject("Çığ Telefon Ahizesi Menteşesi");
+        avalancheHandsetPivot.transform.position = new Vector3(12.9f, 1.72f, 5.22f);
+        GameObject avalancheHandset = CreateChildBox(avalancheHandsetPivot.transform, "Çığ Telefon Ahizesi",
+            Vector3.zero, new Vector3(0.38f, 0.065f, 0.07f), phone);
+        GameObject avalancheHandsetLeft = CreateChildBox(avalancheHandsetPivot.transform, "Ahize Sol Ucu",
+            new Vector3(-0.15f, -0.015f, 0f), new Vector3(0.06f, 0.12f, 0.085f), phone);
+        GameObject avalancheHandsetRight = CreateChildBox(avalancheHandsetPivot.transform, "Ahize Sağ Ucu",
+            new Vector3(0.15f, -0.015f, 0f), new Vector3(0.06f, 0.12f, 0.085f), phone);
+        foreach (Collider visualCollider in new[]
+                 { avalancheHandset.GetComponent<Collider>(), avalancheHandsetLeft.GetComponent<Collider>(), avalancheHandsetRight.GetComponent<Collider>() })
+            if (visualCollider != null) visualCollider.enabled = false;
         PrototypeInteractable callTask = emergencyPhone.AddComponent<PrototypeInteractable>();
         callTask.Configure(PrototypeAction.CallForAvalancheHelp, "Güvenli yerden 112'yi ara");
+        callTask.ConfigureFloodPhoneVisual(avalancheHandsetPivot.transform);
         scenario.SetAvalancheAfterTask(callTask);
 
         BuildAvalancheMovingSnow(snowBright, snowShadow);
@@ -5240,13 +5257,16 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             new Vector3(0.61f, 0.29f, 0.035f), screen);
         GameObject callButton = CreateBox("112 Çağrı Düğmesi", station + new Vector3(0f, 1.25f, 0.225f),
             new Vector3(0.24f, 0.18f, 0.06f), red);
-        GameObject handset = CreateBox("Acil Çağrı Cihazı Ahizesi", station + new Vector3(-0.24f, 1.48f, 0.25f),
-            new Vector3(0.09f, 0.46f, 0.09f), amber);
-        handset.transform.rotation = Quaternion.Euler(0f, 0f, -18f);
+        GameObject handsetPivot = new GameObject("Heyelan Acil Cihazı Ahize Menteşesi");
+        handsetPivot.transform.position = station + new Vector3(-0.24f, 1.48f, 0.25f);
+        GameObject handset = CreateChildBox(handsetPivot.transform, "Acil Çağrı Cihazı Ahizesi",
+            Vector3.zero, new Vector3(0.09f, 0.46f, 0.09f), amber);
+        handset.transform.localRotation = Quaternion.Euler(0f, 0f, -18f);
         GameObject beacon = CreateBox("Güvenli Alan Yeşil Feneri", station + new Vector3(0f, 2.3f, 0f),
             new Vector3(0.28f, 0.16f, 0.28f), safeGreen);
         foreach (Collider visualCollider in new[] { callScreen.GetComponent<Collider>(), callButton.GetComponent<Collider>(), handset.GetComponent<Collider>(), beacon.GetComponent<Collider>() })
             if (visualCollider != null) visualCollider.enabled = false;
+        emergency.ConfigureFloodPhoneVisual(handsetPivot.transform);
         Renderer beaconRenderer = beacon.GetComponent<Renderer>();
         if (beaconRenderer != null && beaconRenderer.sharedMaterial != null && beaconRenderer.sharedMaterial.HasProperty("_EmissionColor"))
         {
