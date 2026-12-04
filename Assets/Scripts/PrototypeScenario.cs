@@ -932,8 +932,7 @@ public sealed class PrototypeScenario : MonoBehaviour
         else
         {
             PrototypeAudio.PlayAnswerCorrect();
-            if (avalancheCallStep == 1)
-                Score += 120;
+            Score += 60;
         }
 
         if (avalancheCallStep == 0)
@@ -946,7 +945,9 @@ public sealed class PrototypeScenario : MonoBehaviour
                     "Dağ evinde kalacağım; yeni bilgi edinmek için dışarı çıkmadan bildiklerimi aktarır, ekiplerin yönlendirmesini beklerim.",
                     "Çığ durmuş görünüyorsa kısa süreliğine kapıdan çıkıp karın ulaştığı sınırı kontrol eder, sonra içeri dönerim.",
                     "Yakındaki kişilerin sesini duyarsam konumlarını ekiplere bildiririm; ulaşamıyorsam karı yalnızca yüzeyden açmaya çalışırım."
-                }, correct ? string.Empty : "Yanlış yanıt: -40 puan. Çığ alanına yaklaşma; sıradaki soruya geç.");
+                }, correct
+                    ? "Doğru. Güvenli alanda kalıp konumu ve bildiğin bilgileri paylaş; çığ bölgesine girme. +60 puan."
+                    : "Yanlış yanıt: -40 puan. Çığ alanına yaklaşma; sıradaki soruya geç.");
             return;
         }
 
@@ -959,7 +960,7 @@ public sealed class PrototypeScenario : MonoBehaviour
         bootstrap.SetPlayerControls(true);
         PrototypeAudio.PlayTaskComplete();
         if (correct)
-            bootstrap.ShowNotice("112'ye güvenli mesafeden haber verdin. Çığ alanına girme; ekiplerin talimatlarını bekle. +120 puan.");
+            bootstrap.ShowNotice("112'ye güvenli mesafeden haber verdin. Çığ alanına girme; ekiplerin talimatlarını bekle.");
         else
             bootstrap.ShowNotice("112 görüşmesi tamamlandı. Yanlış yanıt için puan düşürüldü; çığ alanına yaklaşma.");
         FinishScenario();
@@ -1858,6 +1859,33 @@ public sealed class PrototypeScenario : MonoBehaviour
             }, string.Empty);
     }
 
+    private string GetCorrect112StepFeedback(FloodDialogueMode mode, int answeredStep)
+    {
+        int points = GetCorrect112StepPoints(mode, answeredStep);
+        if (mode == FloodDialogueMode.WildfireCall)
+            return "Doğru. Yangına yaklaşmadan konumu ve gördüğün tehlikeyi aktar; tahliye uyarılarını izle. +" + points + " puan.";
+        if (mode == FloodDialogueMode.TornadoCall)
+            return answeredStep == 0
+                ? "Doğru. Bulunduğun yeri ve güvenli durumda olduğunu netçe bildir. +" + points + " puan."
+                : "Doğru. Yalnızca doğrulayabildiğin bilgileri paylaş; tehlikeye yaklaşma. +" + points + " puan.";
+        if (mode == FloodDialogueMode.StormCall)
+            return answeredStep == 0
+                ? "Doğru. Konumunu ve güvenli durumda olup olmadığını bildir. +" + points + " puan."
+                : "Doğru. Kopmuş hatta yaklaşmadan tehlikeyi bildir ve içeride kal. +" + points + " puan.";
+        return answeredStep == 0
+            ? "Doğru. İl, mahalle, bulunduğun kat ve ekiplerin ulaşabileceği yolu tarif et. +" + points + " puan."
+            : "Doğru. Yalnızca kendi durumunu ve doğrulayabildiğin kişileri bildir; güvenli yerde kal. +" + points + " puan.";
+    }
+
+    private int GetCorrect112StepPoints(FloodDialogueMode mode, int answeredStep)
+    {
+        if (mode == FloodDialogueMode.WildfireCall)
+            return answeredStep == 2 ? 34 : 33;
+        if (mode == FloodDialogueMode.StormCall || mode == FloodDialogueMode.TornadoCall)
+            return 40;
+        return 25;
+    }
+
     public void SelectFloodDialogueChoice(int choiceIndex)
     {
         if (floodDialogueMode == FloodDialogueMode.AvalancheCall)
@@ -1935,22 +1963,30 @@ public sealed class PrototypeScenario : MonoBehaviour
         }
 
         if (answerCorrect)
+        {
             PrototypeAudio.PlayAnswerCorrect();
+            if (floodDialogueMode == FloodDialogueMode.EmergencyCall
+                || floodDialogueMode == FloodDialogueMode.WildfireCall
+                || floodDialogueMode == FloodDialogueMode.StormCall
+                || floodDialogueMode == FloodDialogueMode.TornadoCall)
+                Score += GetCorrect112StepPoints(floodDialogueMode, floodDialogueStep);
+        }
         if ((floodDialogueMode == FloodDialogueMode.EmergencyCall
                 || floodDialogueMode == FloodDialogueMode.WildfireCall
                 || floodDialogueMode == FloodDialogueMode.StormCall
                 || floodDialogueMode == FloodDialogueMode.TornadoCall)
             && floodDialogueStep < 2)
         {
+            string feedback = GetCorrect112StepFeedback(floodDialogueMode, floodDialogueStep);
             floodDialogueStep++;
             if (floodDialogueMode == FloodDialogueMode.WildfireCall)
-                ShowWildfireCallStep(string.Empty);
+                ShowWildfireCallStep(feedback);
             else if (floodDialogueMode == FloodDialogueMode.StormCall)
-                ShowStormCallStep(string.Empty);
+                ShowStormCallStep(feedback);
             else if (floodDialogueMode == FloodDialogueMode.TornadoCall)
-                ShowTornadoCallStep(string.Empty);
+                ShowTornadoCallStep(feedback);
             else
-                ShowFloodCallStep(string.Empty);
+                ShowFloodCallStep(feedback);
             return;
         }
 
@@ -1969,10 +2005,9 @@ public sealed class PrototypeScenario : MonoBehaviour
         {
             completedTarget.CompleteAction();
             wildfirePreparationIndex++;
-            if (answerCorrect) Score += 100;
             PrototypeAudio.PlayTaskComplete();
             bootstrap.ShowNotice(answerCorrect
-                ? "Dumanı ve konumu 112'ye bildirdin. Yangına yaklaşmadan tahliye patikasını izle. +100 puan."
+                ? "Dumanı ve konumu 112'ye bildirdin. Yangına yaklaşmadan tahliye patikasını izle."
                 : "112 görüşmesi tamamlandı. Yanlış son yanıt için puan düşürüldü; tahliye patikasını izle.");
             if (PreparationComplete()) StartPreparationCountdown();
             RefreshHud();
@@ -1980,10 +2015,9 @@ public sealed class PrototypeScenario : MonoBehaviour
         else if (completedMode == FloodDialogueMode.StormCall)
         {
             completedTarget.CompleteAction();
-            if (answerCorrect) Score += 120;
             PrototypeAudio.PlayTaskComplete();
             bootstrap.ShowNotice(answerCorrect
-                ? "Kopmuş elektrik hattını ve konumunu 112'ye bildirdin. Hatta yaklaşmadan içeride kal ve resmî talimatları bekle. +120 puan."
+                ? "Kopmuş elektrik hattını ve konumunu 112'ye bildirdin. Hatta yaklaşmadan içeride kal ve resmî talimatları bekle."
                 : "112 görüşmesi tamamlandı. Yanlış son yanıt için puan düşürüldü; içeride kal ve resmî talimatları bekle.");
             FinishScenario();
         }
@@ -1997,10 +2031,9 @@ public sealed class PrototypeScenario : MonoBehaviour
             }
             completedTarget.CompleteAction();
             tornadoAfterIndex = Mathf.Max(tornadoAfterIndex + 1, 2);
-            if (answerCorrect) Score += 120;
             PrototypeAudio.PlayTaskComplete();
             bootstrap.ShowNotice(answerCorrect
-                ? "Konumunu, kopmuş hattı ve yardım bekleyen kişiyi 112'ye bildirdin. Hattan uzak kal ve ekiplerin yönlendirmesini bekle. +195 puan."
+                ? "Konumunu, kopmuş hattı ve yardım bekleyen kişiyi 112'ye bildirdin. Hattan uzak kal ve ekiplerin yönlendirmesini bekle."
                 : "112 görüşmesi tamamlandı. Yanlış son yanıt için puan düşürüldü; hattan uzak kal ve ekiplerin yönlendirmesini bekle.");
             RefreshHud();
         }
@@ -2008,9 +2041,8 @@ public sealed class PrototypeScenario : MonoBehaviour
         {
             completedTarget.CompleteAction();
             floodAfterIndex++;
-            if (answerCorrect) Score += 75;
             bootstrap.ShowNotice(answerCorrect
-                ? "112'ye konum ve kişi bilgilerini ilettin. Talimatları bekle. +75 puan."
+                ? "112'ye konum ve kişi bilgilerini ilettin. Talimatları bekle."
                 : "112 görüşmesi tamamlandı. Yanlış son yanıt için puan düşürüldü; güvenli alanda kal ve talimatları bekle.");
             if (floodAfterIndex >= floodAfterTasks.Count) FinishScenario();
             RefreshHud();

@@ -11,6 +11,7 @@ public sealed class PrototypeUI : MonoBehaviour
     private Font font;
     private Canvas canvas;
     private GameObject mainPage;
+    private GameObject controlsPage;
     private GameObject provincePage;
     private GameObject introPage;
     private GameObject hudPage;
@@ -80,6 +81,7 @@ public sealed class PrototypeUI : MonoBehaviour
         }
 
         BuildMainPage();
+        BuildControlsPage();
         BuildProvincePage();
         BuildIntroPage();
         BuildHud();
@@ -189,14 +191,213 @@ public sealed class PrototypeUI : MonoBehaviour
         AddText(card, "Kart Açıklaması", "İl seçerek afet farkındalık tatbikatına katıl.",
             new Vector2(0.08f, 0.64f), new Vector2(0.92f, 0.79f), 20, Color.white, TextAnchor.UpperLeft);
 
-        AddButton(card, "Yeni Oyun", "YENİ TATBİKAT", new Vector2(0.08f, 0.47f), new Vector2(0.92f, 0.61f), true,
+        AddButton(card, "Yeni Oyun", "YENİ TATBİKAT", new Vector2(0.08f, 0.56f), new Vector2(0.92f, 0.70f), true,
             ShowProvincePage);
+        AddButton(card, "Tuşlar", "TUŞLAR", new Vector2(0.08f, 0.39f), new Vector2(0.92f, 0.52f), false,
+            ShowControlsPage);
         resetProgressButton = AddButton(card, "İlerlemeyi Sıfırla", "İLERLEMEYİ SIFIRLA",
-            new Vector2(0.08f, 0.30f), new Vector2(0.92f, 0.44f), false, ResetProgress);
-        AddText(card, "Kontroller", "WASD hareket   •   Fare bakış   •   E / Sol tık etkileşim\nShift koş   •   C çök   •   Esc duraklat",
-            new Vector2(0.08f, 0.08f), new Vector2(0.92f, 0.25f), 16, new Color32(175, 193, 208, 255), TextAnchor.MiddleLeft);
+            new Vector2(0.08f, 0.21f), new Vector2(0.92f, 0.34f), false, ResetProgress);
+        AddText(card, "Kısa Kontrol Özeti", "WASD hareket  •  E / Sol tık etkileşim\nShift koş  •  C çömel  •  Esc duraklat",
+            new Vector2(0.08f, 0.055f), new Vector2(0.92f, 0.18f), 14, new Color32(175, 193, 208, 255), TextAnchor.MiddleLeft);
         AddText(mainPage.transform, "Alt Bilgi", "3D OYNANABİLİR PROTOTİP     •     TÜRKÇE     •     WINDOWS",
             new Vector2(0.07f, 0.035f), new Vector2(0.93f, 0.085f), 15, new Color32(112, 137, 158, 255), TextAnchor.MiddleLeft);
+    }
+
+    private void BuildControlsPage()
+    {
+        controlsPage = MakePage("Tuşlar ve Kontroller", new Color32(3, 8, 15, 255));
+        Color cyan = new Color32(112, 137, 158, 255);
+        Color blue = new Color32(198, 211, 224, 255);
+        Color muted = new Color32(177, 198, 213, 255);
+        AddText(controlsPage.transform, "Başlık", "TUŞLAR VE KONTROLLER",
+            new Vector2(0.08f, 0.87f), new Vector2(0.92f, 0.96f), 34, cyan, TextAnchor.MiddleLeft);
+        AddText(controlsPage.transform, "Açıklama", "Hareket ve etkileşim tuşları",
+            new Vector2(0.08f, 0.81f), new Vector2(0.92f, 0.87f), 18, muted, TextAnchor.MiddleLeft);
+
+        AddControlCard(controlsPage.transform, "Hareket", "W A S D", "Yürü ve yön değiştir", 0, 0, cyan, blue);
+        AddControlCard(controlsPage.transform, "Etkileşim", "E  /  SOL TIK", "Nesnelerle etkileş; görev nesnesini kullan", 1, 0, cyan, blue);
+        AddControlCard(controlsPage.transform, "Koş", "SHIFT", "Basılı tutarak koş", 2, 0, cyan, blue);
+        AddControlCard(controlsPage.transform, "Çömel", "C", "Çömel veya ayağa kalk", 0, 1, cyan, blue);
+        AddControlCard(controlsPage.transform, "Duraklat", "ESC", "Oyunu duraklat veya menüyü aç", 1, 1, cyan, blue);
+        AddControlCard(controlsPage.transform, "İncele", "E  /  SOL TIK", "Bazı bulguları yakından incelemek için basılı tut", 2, 1, cyan, blue);
+
+        RectTransform tableCard = MakeRect(controlsPage.transform, "Deprem Masaya Tutunma Kartı",
+            new Vector2(0.08f, 0.12f), new Vector2(0.92f, 0.29f));
+        AddImage(tableCard.gameObject, new Color32(10, 23, 36, 255));
+        DrawTableHoldIcon(tableCard, cyan, blue);
+        AddText(tableCard, "Masa Tuşu", "E  /  SOL TIK",
+            new Vector2(0.20f, 0.53f), new Vector2(0.43f, 0.86f), 22, cyan, TextAnchor.MiddleLeft);
+        AddText(tableCard, "Masa Açıklaması", "Depremde güvenli masanın yanına geç ve E veya sol tıkla tutun. Sarsıntı sürerken masanın altında kal.",
+            new Vector2(0.20f, 0.14f), new Vector2(0.93f, 0.55f), 18, Color.white, TextAnchor.MiddleLeft);
+        AddButton(controlsPage.transform, "Tuşlar Geri", "ANA MENÜYE DÖN",
+            new Vector2(0.39f, 0.035f), new Vector2(0.61f, 0.10f), false, ShowMainPage);
+    }
+
+    private void AddControlCard(Transform parent, string title, string keys, string description,
+        int column, int row, Color cyan, Color blue)
+    {
+        float left = 0.08f + column * 0.285f;
+        float bottom = row == 0 ? 0.56f : 0.34f;
+        RectTransform card = MakeRect(parent, title + " Kontrol Kartı",
+            new Vector2(left, bottom), new Vector2(left + 0.265f, bottom + 0.20f));
+        AddImage(card.gameObject, new Color32(10, 23, 36, 255));
+        DrawControlIcon(card, title, cyan, blue);
+        AddText(card, "Kontrol Başlığı", title, new Vector2(0.33f, 0.67f), new Vector2(0.95f, 0.90f),
+            18, Color.white, TextAnchor.MiddleLeft);
+        AddText(card, "Tuş İkonu", keys, new Vector2(0.33f, 0.39f), new Vector2(0.95f, 0.68f),
+            21, column == 1 ? blue : cyan, TextAnchor.MiddleLeft);
+        AddText(card, "Kontrol Açıklaması", description, new Vector2(0.33f, 0.07f), new Vector2(0.95f, 0.38f),
+            15, new Color32(177, 198, 213, 255), TextAnchor.MiddleLeft);
+    }
+
+    private void DrawControlIcon(Transform parent, string kind, Color cyan, Color blue)
+    {
+        RectTransform sign = MakeRect(parent, kind + " Kare İşaret", new Vector2(0.045f, 0.14f), new Vector2(0.29f, 0.87f));
+        AddImage(sign.gameObject, new Color32(20, 37, 53, 255));
+        Transform icon = sign.transform;
+        DrawStroke(icon, "Piktogram Üst Çerçeve", 0.5f, 0.96f, 0.88f, 0.025f, 0f, cyan);
+        DrawStroke(icon, "Piktogram Alt Çerçeve", 0.5f, 0.04f, 0.88f, 0.025f, 0f, cyan);
+        DrawStroke(icon, "Piktogram Sol Çerçeve", 0.04f, 0.5f, 0.025f, 0.88f, 0f, cyan);
+        DrawStroke(icon, "Piktogram Sağ Çerçeve", 0.96f, 0.5f, 0.025f, 0.88f, 0f, cyan);
+        Image pictogram = MakeRect(icon, kind + " Trafik Levhası Piktogramı",
+            new Vector2(0.11f, 0.11f), new Vector2(0.89f, 0.89f)).gameObject.AddComponent<Image>();
+        if (kind == "Koş")
+            pictogram.sprite = LoadVectorControlSprite("Run");
+        else if (kind == "Çömel")
+            pictogram.sprite = LoadVectorControlSprite("Crouch");
+        else
+            pictogram.sprite = CreateControlPictogram(kind, new Color32(198, 211, 224, 255));
+        pictogram.preserveAspect = true;
+    }
+
+    private Sprite LoadVectorControlSprite(string assetName)
+    {
+        Texture2D texture = Resources.Load<Texture2D>("ControlIcons/" + assetName);
+        if (texture == null)
+        {
+            Debug.LogError("Kontrol piktogramı bulunamadı: ControlIcons/" + assetName);
+            return null;
+        }
+        return Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height),
+            new Vector2(0.5f, 0.5f), 100f);
+    }
+
+    private Sprite CreateControlPictogram(string kind, Color tint)
+    {
+        const int size = 96;
+        Color32[] pixels = new Color32[size * size];
+        Color32 ink = tint;
+        void Dot(int x, int y)
+        {
+            if (x >= 0 && x < size && y >= 0 && y < size)
+                pixels[y * size + x] = ink;
+        }
+        void Disc(float cx, float cy, float radius)
+        {
+            int r = Mathf.CeilToInt(radius);
+            for (int y = -r; y <= r; y++)
+            for (int x = -r; x <= r; x++)
+                if (x * x + y * y <= radius * radius)
+                    Dot(Mathf.RoundToInt(cx) + x, Mathf.RoundToInt(cy) + y);
+        }
+        void Bar(Vector2 a, Vector2 b, float thickness)
+        {
+            float minX = Mathf.Min(a.x, b.x) - thickness;
+            float maxX = Mathf.Max(a.x, b.x) + thickness;
+            float minY = Mathf.Min(a.y, b.y) - thickness;
+            float maxY = Mathf.Max(a.y, b.y) + thickness;
+            float lengthSq = (b - a).sqrMagnitude;
+            for (int y = Mathf.FloorToInt(minY); y <= Mathf.CeilToInt(maxY); y++)
+            for (int x = Mathf.FloorToInt(minX); x <= Mathf.CeilToInt(maxX); x++)
+            {
+                Vector2 p = new Vector2(x, y);
+                float t = lengthSq > 0f ? Mathf.Clamp01(Vector2.Dot(p - a, b - a) / lengthSq) : 0f;
+                if ((p - (a + (b - a) * t)).sqrMagnitude <= thickness * thickness)
+                    Dot(x, y);
+            }
+        }
+        void Arrow(Vector2 start, Vector2 end, float thickness, float head)
+        {
+            Bar(start, end, thickness);
+            Vector2 direction = (end - start).normalized;
+            Vector2 side = new Vector2(-direction.y, direction.x);
+            Bar(end, end - direction * head + side * head * 0.72f, thickness);
+            Bar(end, end - direction * head - side * head * 0.72f, thickness);
+        }
+
+        if (kind == "Hareket")
+        {
+            Arrow(new Vector2(48, 49), new Vector2(48, 80), 5f, 13f);
+            Arrow(new Vector2(47, 48), new Vector2(16, 48), 5f, 13f);
+            Arrow(new Vector2(49, 48), new Vector2(80, 48), 5f, 13f);
+            Arrow(new Vector2(48, 47), new Vector2(48, 16), 5f, 13f);
+        }
+        else if (kind == "Etkileşim")
+        {
+            // Arrow activating a clear square button.
+            Bar(new Vector2(55, 40), new Vector2(81, 40), 3f);
+            Bar(new Vector2(81, 40), new Vector2(81, 68), 3f);
+            Bar(new Vector2(81, 68), new Vector2(55, 68), 3f);
+            Bar(new Vector2(55, 68), new Vector2(55, 40), 3f);
+            Disc(68, 54, 5f);
+            Arrow(new Vector2(15, 54), new Vector2(46, 54), 5f, 12f);
+        }
+        else if (kind == "Duraklat")
+        {
+            for (int y = 22; y <= 74; y++)
+            for (int x = 28; x <= 39; x++) Dot(x, y);
+            for (int y = 22; y <= 74; y++)
+            for (int x = 57; x <= 68; x++) Dot(x, y);
+        }
+        else if (kind == "İncele")
+        {
+            for (int y = 43; y <= 77; y++)
+            for (int x = 18; x <= 52; x++)
+            {
+                float distance = Mathf.Abs(Vector2.Distance(new Vector2(x, y), new Vector2(35, 60)) - 17f);
+                if (distance < 3.5f) Dot(x, y);
+            }
+            Bar(new Vector2(49, 46), new Vector2(77, 18), 5f);
+        }
+        Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            name = kind + " Kare Piktogram",
+            filterMode = FilterMode.Bilinear,
+            wrapMode = TextureWrapMode.Clamp
+        };
+        texture.SetPixels32(pixels);
+        texture.Apply(false, true);
+        return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+    }
+
+    private void DrawStroke(Transform parent, string name, float centerX, float centerY,
+        float width, float height, float angle, Color color)
+    {
+        RectTransform stroke = MakeRect(parent, name,
+            new Vector2(centerX - width * 0.5f, centerY - height * 0.5f),
+            new Vector2(centerX + width * 0.5f, centerY + height * 0.5f));
+        stroke.localRotation = Quaternion.Euler(0f, 0f, angle);
+        AddImage(stroke.gameObject, color);
+    }
+
+    private void DrawTableHoldIcon(Transform parent, Color cyan, Color blue)
+    {
+        RectTransform sign = MakeRect(parent, "Deprem Kare İşareti", new Vector2(0.035f, 0.08f), new Vector2(0.17f, 0.92f));
+        AddImage(sign.gameObject, new Color32(20, 37, 53, 255));
+        DrawStroke(sign, "Deprem Piktogram Çerçeve Üst", 0.5f, 0.96f, 0.88f, 0.025f, 0f, cyan);
+        DrawStroke(sign, "Deprem Piktogram Çerçeve Alt", 0.5f, 0.04f, 0.88f, 0.025f, 0f, cyan);
+        DrawStroke(sign, "Deprem Piktogram Çerçeve Sol", 0.04f, 0.5f, 0.025f, 0.88f, 0f, cyan);
+        DrawStroke(sign, "Deprem Piktogram Çerçeve Sağ", 0.96f, 0.5f, 0.025f, 0.88f, 0f, cyan);
+        Image pictogram = MakeRect(sign, "Masa Altında Korunma Piktogramı",
+            new Vector2(0.11f, 0.11f), new Vector2(0.89f, 0.89f)).gameObject.AddComponent<Image>();
+        pictogram.sprite = LoadVectorControlSprite("TableSafety");
+        pictogram.preserveAspect = true;
+    }
+
+    private void ShowControlsPage()
+    {
+        SetPages(controlsPage);
+        owner.SetPlayerControls(false);
     }
 
     private void BuildProvincePage()
@@ -966,6 +1167,7 @@ public sealed class PrototypeUI : MonoBehaviour
     private void SetPages(GameObject active)
     {
         mainPage.SetActive(active == mainPage);
+        controlsPage.SetActive(active == controlsPage);
         provincePage.SetActive(active == provincePage);
         introPage.SetActive(active == introPage);
         hudPage.SetActive(active == hudPage);

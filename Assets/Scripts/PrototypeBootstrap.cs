@@ -164,7 +164,13 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             && disasterType == GameManager.DisasterType.Tornado
             && (item.name == "Hortum VFX - Dönen Hacimli Toz ve Moloz Sütunu"
                 || item.name == "Bahçe Saksısı");
-        return generatedTree || generatedTornadoPart;
+        bool generatedAvalancheSnow = item != null
+            && disasterType == GameManager.DisasterType.Avalanche
+            && item.name == "Çığ Sahnesi Yoğun Kar Yağışı";
+        bool generatedWildfireFlame = item != null
+            && disasterType == GameManager.DisasterType.Wildfire
+            && item.name.StartsWith("Orman Yangını Alev Cephesi Dalgası ");
+        return generatedTree || generatedTornadoPart || generatedAvalancheSnow || generatedWildfireFlame;
     }
 
     private static int GetAuthoredMapNameIndex(Transform item, Transform parent)
@@ -483,7 +489,11 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                     // deleted by the map author; keep that deletion in Play Mode/build.
                     // Water roots added after older snapshots remain required gameplay
                     // objects and should use the current generation code.
-                    if (IsRequiredRuntimeWaterRoot(root.name))
+                    if (IsRequiredRuntimeWaterRoot(root.name)
+                        || (worldDisasterType == GameManager.DisasterType.Avalanche
+                            && root.name == "Çığ Sahnesi Yoğun Kar Yağışı")
+                        || (worldDisasterType == GameManager.DisasterType.Wildfire
+                            && root.name.StartsWith("Orman Yangını Alev Cephesi Dalgası ")))
                         continue;
 
                     Destroy(root);
@@ -1367,8 +1377,51 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
         BuildAvalancheMovingSnow(snowBright, snowShadow);
         CreateAvalancheSnowDust(snowBright);
+        CreateAvalancheFallingSnow();
         BuildAvalancheSnowPiles(snow, snowBright, snowShadow);
         BuildInvisibleMapBoundary("Çığ", new Vector3(0f, 0f, 3f), 58f, 58f);
+    }
+
+    private void CreateAvalancheFallingSnow()
+    {
+        GameObject snowObject = new GameObject("Çığ Sahnesi Yoğun Kar Yağışı");
+        snowObject.transform.position = new Vector3(0f, 0f, 7f);
+        ParticleSystem particles = snowObject.AddComponent<ParticleSystem>();
+        particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+        ParticleSystem.MainModule main = particles.main;
+        main.loop = true;
+        main.duration = 8f;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(1.1f, 1.7f);
+        main.startSpeed = 0f;
+        main.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.045f);
+        main.startColor = new ParticleSystem.MinMaxGradient(new Color32(246, 250, 255, 235));
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.maxParticles = 5000;
+        main.gravityModifier = 0f;
+
+        ParticleSystem.EmissionModule emission = particles.emission;
+        emission.rateOverTime = 1250f;
+
+        ParticleSystem.ShapeModule shape = particles.shape;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.scale = new Vector3(54f, 0.12f, 54f);
+        shape.position = new Vector3(0f, 18f, 0f);
+
+        ParticleSystem.VelocityOverLifetimeModule velocity = particles.velocityOverLifetime;
+        velocity.enabled = true;
+        velocity.x = new ParticleSystem.MinMaxCurve(-0.8f, 0.8f);
+        velocity.y = new ParticleSystem.MinMaxCurve(-13f, -10f);
+        velocity.z = new ParticleSystem.MinMaxCurve(-1.5f, 1.5f);
+
+        ParticleSystemRenderer renderer = particles.GetComponent<ParticleSystemRenderer>();
+        renderer.renderMode = ParticleSystemRenderMode.Stretch;
+        renderer.lengthScale = 0.55f;
+        renderer.velocityScale = 0.018f;
+        Material snowParticleMaterial = CreateStormParticleMaterial(
+            "Çığ Kar Yağışı Beyaz Damla Materyali", new Color(0.94f, 0.97f, 1f, 0.82f));
+        renderer.sharedMaterial = snowParticleMaterial;
+        particles.Play(true);
     }
 
     private void BuildAvalancheMountain(Material rock, Material rockLight, Material snow,
@@ -4364,14 +4417,14 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
     private Texture2D CreateWildfireFlameTexture()
     {
-        const int width = 128;
-        const int height = 192;
+        const int width = 512;
+        const int height = 768;
         Texture2D texture = new Texture2D(width, height, TextureFormat.RGBA32, true)
         {
             name = "Organik Alev Dili Flipbook Maskesi",
             wrapMode = TextureWrapMode.Clamp,
-            filterMode = FilterMode.Bilinear,
-            anisoLevel = 2
+            filterMode = FilterMode.Trilinear,
+            anisoLevel = 4
         };
         Color[] pixels = new Color[width * height];
         for (int y = 0; y < height; y++)

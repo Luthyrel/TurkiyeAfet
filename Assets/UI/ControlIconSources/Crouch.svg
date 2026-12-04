@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <g fill="#C6D3E0" stroke="#C6D3E0" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Neutral squat: upright head, hands resting on the knees, feet planted. -->
+    <circle cx="64" cy="24" r="8" stroke="none"/>
+    <path d="M59 34 C65 32 71 36 72 42 L70 58 C69 62 65 64 61 62 L56 56 L55 42 C55 38 57 35 59 34 Z" stroke="none"/>
+    <path d="M59 42 L55 55 L46 68" fill="none" stroke-width="7"/>
+    <path d="M68 42 L73 55 L82 68" fill="none" stroke-width="7"/>
+    <path d="M62 61 L48 70 L49 91 L41 96" fill="none" stroke-width="9"/>
+    <path d="M65 61 L80 70 L79 91 L87 96" fill="none" stroke-width="9"/>
+  </g>
+</svg>

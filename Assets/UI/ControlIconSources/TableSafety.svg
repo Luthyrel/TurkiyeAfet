@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <g fill="#C6D3E0" stroke="#C6D3E0" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15 23 Q15 19 19 19 H109 Q113 19 113 23 V30 H15 Z" stroke="none"/>
+    <path d="M22 30 H30 V108 H22 Z M98 30 H106 V108 H98 Z" stroke="none"/>
+    <!-- Head tucked below the tabletop, one arm protecting it, the other holding a leg. -->
+    <circle cx="62" cy="51" r="7" stroke="none"/>
+    <path d="M58 58 C64 56 69 60 70 65 L70 75 C69 79 65 81 61 79 L56 73 L55 64 C55 61 56 59 58 58 Z" stroke="none"/>
+    <path d="M59 64 C56 60 56 57 59 54 L65 53 L69 57" fill="none" stroke-width="6"/>
+    <path d="M68 64 L79 64 L100 68" fill="none" stroke-width="6"/>
+    <path d="M63 77 L51 85 L53 96 L64 99" fill="none" stroke-width="8"/>
+    <path d="M66 77 L78 84 L76 96 L67 99" fill="none" stroke-width="8"/>
+  </g>
+</svg>
