@@ -2949,7 +2949,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             }
             if (renderers.Length == 0)
                 Debug.LogError("Carlos karakter modeli yüklendi ancak içinde çizilebilir Renderer bulunamadı.");
-            AddTornadoResidentShoeAsset(model);
         }
         else
         {
@@ -3082,8 +3081,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             renderers[i].gameObject.layer = residentRoot.layer;
         }
 
-        AddTornadoResidentShoeAsset(model);
-
         BoxCollider collider = residentRoot.GetComponent<BoxCollider>();
         if (collider != null)
         {
@@ -3099,62 +3096,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         return true;
     }
 
-    private void AddTornadoResidentShoeAsset(GameObject model)
-    {
-        if (model == null) return;
-        tornadoResidentShoeAlignmentApplied = false;
-
-        Transform readyPair = model.transform.Find("Yaralı Sivil Hazır Ayakkabıları");
-        Transform legacyPair = model.transform.Find("Yaralı Sivil Ayakkabıları");
-        GameObject shoePair = readyPair != null ? readyPair.gameObject : null;
-        if (shoePair == null)
-        {
-            GameObject shoePrefab = Resources.Load<GameObject>(
-                "Tornado/Characters/CarlosLying/Shoes/OBJ/shoe");
-            if (shoePrefab == null)
-            {
-                Debug.LogError("Hazır ayakkabı asset'i Resources/Tornado/Characters/CarlosLying/Shoes/OBJ/shoe yolundan yüklenemedi.", model);
-                return;
-            }
-            shoePair = Instantiate(shoePrefab, model.transform, false);
-            shoePair.name = "Yaralı Sivil Hazır Ayakkabıları";
-        }
-
-        Transform shoeTransform = shoePair.transform;
-        shoeTransform.localPosition = Vector3.zero;
-        shoeTransform.localRotation = Quaternion.identity;
-        shoeTransform.localScale = Vector3.one;
-
-        Renderer[] shoeRenderers = shoePair.GetComponentsInChildren<Renderer>(true);
-        if (shoeRenderers.Length == 0)
-        {
-            Debug.LogError("Hazır ayakkabı asset'i yüklendi ancak çizilebilir model bulunamadı.", shoePair);
-            Destroy(shoePair);
-            return;
-        }
-
-        Transform shoeMeshTransform = shoeRenderers[0].transform;
-        shoeMeshTransform.localPosition = new Vector3(5.113784e-10f, 0.1742487f, 0.09142119f);
-        shoeMeshTransform.localRotation = Quaternion.Euler(-75.545f, 0f, 0f);
-        shoeMeshTransform.localScale = new Vector3(1.2f, 1.2f, 1.2f);
-
-        for (int i = 0; i < shoeRenderers.Length; i++)
-        {
-            Renderer renderer = shoeRenderers[i];
-            if (renderer == null) continue;
-            renderer.enabled = true;
-            renderer.forceRenderingOff = false;
-            renderer.allowOcclusionWhenDynamic = false;
-            renderer.gameObject.layer = model.layer;
-        }
-        ApplyTornadoShoeAssetMaterials(shoePair);
-
-        if (legacyPair != null) Destroy(legacyPair.gameObject);
-        tornadoResidentShoeAlignmentApplied = true;
-        Debug.Log("Hazır CC0 deri ayakkabı asset'i yaralı karaktere eklendi.", shoePair);
-    }
-
-    private Bounds GetTornadoShoeAssetBoundsInModelSpace(Renderer[] renderers, Transform modelTransform)
+       private Bounds GetTornadoShoeAssetBoundsInModelSpace(Renderer[] renderers, Transform modelTransform)
     {
         bool hasBounds = false;
         Bounds result = new Bounds(Vector3.zero, Vector3.zero);
@@ -3705,7 +3647,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             bool hasBodyBounds = false;
             Bounds residentBounds = new Bounds(residentObject.transform.position, Vector3.zero);
             Bounds residentBodyBounds = residentBounds;
-            Transform footwearRoot = tornadoResidentModelRoot.Find("Yaralı Sivil Hazır Ayakkabıları");
             for (int i = 0; i < residentRenderers.Length; i++)
             {
                 if (residentRenderers[i] == null) continue;
@@ -3775,14 +3716,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         {
             GameObject residentRoot = tornadoResidentModelRoot.root.gameObject;
             if (ReplaceTornadoResidentWithCarlos(residentRoot)) return;
-        }
-
-        if (!tornadoResidentShoeAlignmentApplied ||
-            modelObject.transform.Find("Yaralı Sivil Hazır Ayakkabıları") == null ||
-            modelObject.transform.Find("Yaralı Sivil Ayakkabıları") != null)
-        {
-            AddTornadoResidentShoeAsset(modelObject);
-            tornadoResidentRenderDiagnosticLoggedAfterMeshCheck = false;
         }
 
         GameObject resident = tornadoResidentModelRoot.root.gameObject;
