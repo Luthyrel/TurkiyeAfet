@@ -2,7 +2,7 @@ Shader "TurkiyeAfet/VolumetricSmoke"
 {
     Properties
     {
-        _Density ("Duman Yoğunluğu", Range(0.1, 3.0)) = 1.0
+        _Density ("Duman Yoğunluğu", Range(0.1, 3.0)) = 1.15
         _NoiseScale ("Gürültü Ölçeği", Range(1.0, 8.0)) = 3.2
         _ScrollSpeed ("Yükselme Hızı", Range(0.0, 1.0)) = 0.16
     }
@@ -74,7 +74,7 @@ Shader "TurkiyeAfet/VolumetricSmoke"
                 float3 f = frac(p);
                 f = f * f * (3.0 - 2.0 * f);
 
-                float n000 = Hash31(cell + float3(0, 0, 0));
+                float n000 = Hash31(cell);
                 float n100 = Hash31(cell + float3(1, 0, 0));
                 float n010 = Hash31(cell + float3(0, 1, 0));
                 float n110 = Hash31(cell + float3(1, 1, 0));
@@ -87,43 +87,61 @@ Shader "TurkiyeAfet/VolumetricSmoke"
                 float nx10 = lerp(n010, n110, f.x);
                 float nx01 = lerp(n001, n101, f.x);
                 float nx11 = lerp(n011, n111, f.x);
-                float nxy0 = lerp(nx00, nx10, f.y);
-                float nxy1 = lerp(nx01, nx11, f.y);
-                return lerp(nxy0, nxy1, f.z);
+                return lerp(lerp(nx00, nx10, f.y), lerp(nx01, nx11, f.y), f.z);
+            }
+
+            float Fbm3D(float3 p)
+            {
+                float value = 0.0;
+                float amplitude = 0.5;
+                [unroll]
+                for (int octave = 0; octave < 4; octave++)
+                {
+                    value += Noise3D(p) * amplitude;
+                    p = p * 2.03 + float3(13.7, 7.1, 19.3);
+                    amplitude *= 0.5;
+                }
+                return value;
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
-                float2 centered = (input.uv - 0.5) * 2.0;
-                float radial = length(centered);
-                float edgeFade = 1.0 - smoothstep(0.48, 1.0, radial);
+                // Particle UVs define a soft, irregular cloud silhouette instead
+                // of revealing the square billboard boundary.
+                float2 p = (input.uv - 0.5) * 2.0;
+                float time = _Time.y * _ScrollSpeed;
 
-                float accumulated = 0.0;
-                const int SAMPLE_COUNT = 28;
+                float edgeNoise = Fbm3D(float3(p * 2.15, time * 0.55));
+                float edgeNoiseDetail = Fbm3D(float3(p * 4.6 + 8.2, time * 0.8 + 3.7));
+                float boundary = 0.66 + (edgeNoise - 0.5) * 0.30
+                                      + (edgeNoiseDetail - 0.5) * 0.12;
+                float radius = length(float2(p.x * 0.96, p.y * 1.04));
+                float silhouette = 1.0 - smoothstep(boundary * 0.72, boundary * 1.10, radius);
+
+                // Ray-march through a shallow 3D noise volume. This creates
+                // internal billows and changing density rather than a flat texture.
+                float accumulatedDensity = 0.0;
+                const int SAMPLE_COUNT = 24;
 
                 [unroll]
                 for (int i = 0; i < SAMPLE_COUNT; i++)
                 {
                     float depth = ((float)i + 0.5) / (float)SAMPLE_COUNT;
-                    float3 samplePos = float3(
-                        centered * 1.45,
-                        (depth - 0.5) * 2.0
-                    );
+                    float3 samplePosition = float3(p * 2.25, (depth - 0.5) * 2.4);
+                    samplePosition *= _NoiseScale * 0.42;
+                    samplePosition += float3(2.1, -time * 1.25, 5.4);
 
-                    samplePos *= _NoiseScale;
-                    samplePos.y -= _Time.y * _ScrollSpeed;
+                    float broad = Fbm3D(samplePosition);
+                    float detail = Noise3D(samplePosition * 2.7 + float3(4.8, 1.3, 9.2));
+                    float density = smoothstep(0.30, 0.78, broad * 0.78 + detail * 0.22);
+                    density *= silhouette * _Density * 0.105;
 
-                    float n1 = Noise3D(samplePos);
-                    float n2 = Noise3D(samplePos * 1.91 + float3(7.1, 2.8, 4.6));
-                    float density = saturate((n1 * 0.68 + n2 * 0.32) - 0.30);
-                    density *= edgeFade;
-                    density *= _Density * 0.22;
-
-                    accumulated += density * (1.0 - accumulated);
+                    accumulatedDensity += density * (1.0 - accumulatedDensity);
                 }
 
-                float alpha = saturate(accumulated * 1.65) * input.color.a;
-                alpha *= edgeFade;
+                float softEdge = smoothstep(0.0, 0.22, silhouette);
+                float alpha = saturate(accumulatedDensity * 1.75) * softEdge;
+                alpha *= input.color.a;
 
                 return half4(input.color.rgb, alpha);
             }
