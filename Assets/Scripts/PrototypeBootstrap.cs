@@ -4997,14 +4997,20 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         if (wildfireTreeCanopies.Count == 0)
             return;
 
-        Texture2D smokeTexture = CreateWildfireSmokeTexture();
-        wildfireSmokeMaterial = CreateWildfireSmokeParticleMaterial(smokeTexture);
-        if (wildfireSmokeMaterial == null)
+        Shader smokeShader = Shader.Find("TurkiyeAfet/VolumetricSmoke");
+        if (smokeShader == null)
         {
-            Destroy(smokeTexture);
-            Debug.LogWarning("Duman shader'ı build içinde bulunamadı; yangın dumanı kapatıldı.");
+            Debug.LogError("Hacimsel duman shader'ı bulunamadı: TurkiyeAfet/VolumetricSmoke");
             return;
         }
+
+        wildfireSmokeMaterial = new Material(smokeShader)
+        {
+            name = "Orman Yangını - Hacimsel Duman"
+        };
+        wildfireSmokeMaterial.SetFloat("_Density", 1.15f);
+        wildfireSmokeMaterial.SetFloat("_NoiseScale", 3.2f);
+        wildfireSmokeMaterial.SetFloat("_ScrollSpeed", 0.16f);
 
         UnityEngine.Random.State previousRandomState = UnityEngine.Random.state;
         UnityEngine.Random.InitState(23981);
