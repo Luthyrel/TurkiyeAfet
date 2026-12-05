@@ -5077,36 +5077,47 @@ public sealed class PrototypeBootstrap : MonoBehaviour
     private Texture2D CreateWildfireSmokeTexture()
     {
         const int resolution = 512;
-        Texture2D texture = new Texture2D(resolution, resolution, TextureFormat.RGBA32, true)
+
+        Texture2D texture = new Texture2D(
+            resolution, resolution, TextureFormat.RGBA32, false)
         {
-            name = "Düzensiz Kenarlı Yumuşak Orman Dumanı",
+            name = "Yumuşak Orman Dumanı",
             wrapMode = TextureWrapMode.Clamp,
-            filterMode = FilterMode.Bilinear,
-            anisoLevel = 2
+            filterMode = FilterMode.Bilinear
         };
+
         Color[] pixels = new Color[resolution * resolution];
+
         for (int y = 0; y < resolution; y++)
         {
             for (int x = 0; x < resolution; x++)
             {
                 float u = x / (float)(resolution - 1);
                 float v = y / (float)(resolution - 1);
-                float broadNoise = Mathf.PerlinNoise(u * 4.2f + 13.7f, v * 4.2f + 8.3f);
-                float detailNoise = Mathf.PerlinNoise(u * 10.5f + 4.1f, v * 10.5f + 23.6f);
-                float fineNoise = Mathf.PerlinNoise(u * 22f + 39.2f, v * 22f + 2.8f);
-                float noise = broadNoise * 0.55f + detailNoise * 0.30f + fineNoise * 0.15f;
-                float dx = (u - 0.5f) * 1.75f;
-                float dy = (v - 0.49f) * 1.9f;
+
+                float noise = Mathf.PerlinNoise(
+                    u * 5f + 12.4f,
+                    v * 5f + 8.7f);
+
+                float dx = (u - 0.5f) * 2f;
+                float dy = (v - 0.5f) * 2f;
+
                 float distance = Mathf.Sqrt(dx * dx + dy * dy);
-                float irregularEdge = 0.48f + noise * 0.30f;
-                float edgeProgress = Mathf.InverseLerp(irregularEdge * 0.52f, irregularEdge, distance);
-                float cloud = 1f - Mathf.SmoothStep(0f, 1f, edgeProgress);
-                float alpha = cloud * Mathf.Lerp(0.35f, 0.88f, noise);
-                pixels[y * resolution + x] = new Color(1f, 1f, 1f, alpha);
+                float edge = 0.72f + noise * 0.12f;
+
+                float alpha = 1f - Mathf.SmoothStep(
+                    edge * 0.65f, edge, distance);
+
+                alpha *= Mathf.Lerp(0.45f, 0.85f, noise);
+
+                pixels[y * resolution + x] =
+                    new Color(1f, 1f, 1f, alpha);
             }
         }
+
         texture.SetPixels(pixels);
-        texture.Apply(true, true);
+        texture.Apply(false, true);
+
         return texture;
     }
 
