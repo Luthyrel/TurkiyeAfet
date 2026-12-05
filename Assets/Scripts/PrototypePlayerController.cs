@@ -172,6 +172,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
     public void Initialize(PrototypeScenario activeScenario, Vector3 spawnPosition, float yaw)
     {
         scenario = activeScenario;
+        lookSensitivity = PlayerPrefs.GetFloat("TurkiyeAfet.LookSensitivity", 0.12f);
         character = GetComponent<CharacterController>();
         transform.SetPositionAndRotation(spawnPosition, Quaternion.Euler(0f, yaw, 0f));
         character.height = StandingHeight;
@@ -361,11 +362,6 @@ public sealed class PrototypePlayerController : MonoBehaviour
         if (holdingTable)
             EndTableHold();
         crouched = value;
-    }
-
-    private void Start()
-    {
-        lookSensitivity = PlayerPrefs.GetFloat("TurkiyeAfet.LookSensitivity", 0.12f);
     }
 
     private void Update()
