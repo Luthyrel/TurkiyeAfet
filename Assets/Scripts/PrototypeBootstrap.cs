@@ -5004,13 +5004,16 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             return;
         }
 
-        wildfireSmokeMaterial = new Material(smokeShader)
+        // Load the authored material asset so every runtime-created smoke system
+        // receives the same inspector-configurable material automatically.
+        Material smokeMaterialAsset = Resources.Load<Material>("Wildfire/VolumetricSmoke");
+        if (smokeMaterialAsset == null)
         {
-            name = "Orman Yangını - Hacimsel Duman"
-        };
-        wildfireSmokeMaterial.SetFloat("_Density", 1.15f);
-        wildfireSmokeMaterial.SetFloat("_NoiseScale", 3.2f);
-        wildfireSmokeMaterial.SetFloat("_ScrollSpeed", 0.16f);
+            Debug.LogError("Orman dumanı materyali bulunamadı: Assets/Resources/Wildfire/VolumetricSmoke.mat");
+            return;
+        }
+
+        wildfireSmokeMaterial = smokeMaterialAsset;
 
         UnityEngine.Random.State previousRandomState = UnityEngine.Random.state;
         UnityEngine.Random.InitState(23981);
