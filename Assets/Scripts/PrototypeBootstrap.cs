@@ -4998,11 +4998,10 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             return;
 
         Texture2D smokeTexture = CreateWildfireSmokeTexture();
-        wildfireSmokeMaterial = CreateWildfireParticleMaterial(smokeTexture);
+        wildfireSmokeMaterial = CreateWildfireSmokeParticleMaterial(smokeTexture);
         if (wildfireSmokeMaterial == null)
         {
-            if (smokeTexture != null)
-                Destroy(smokeTexture);
+            Destroy(smokeTexture);
             Debug.LogWarning("Duman shader'ı build içinde bulunamadı; yangın dumanı kapatıldı.");
             return;
         }
@@ -5028,9 +5027,12 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             main.duration = 8f;
             main.startLifetime = new ParticleSystem.MinMaxCurve(4.5f, 8f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(0.45f, 1.15f);
-            main.startSize = new ParticleSystem.MinMaxCurve(1.1f, 2.7f);
+            main.startSize3D = true;
+            main.startSizeX = new ParticleSystem.MinMaxCurve(1.15f, 2.15f);
+            main.startSizeY = new ParticleSystem.MinMaxCurve(1.75f, 3.1f);
+            main.startSizeZ = new ParticleSystem.MinMaxCurve(1f, 1.8f);
             main.startColor = new ParticleSystem.MinMaxGradient(
-                new Color(0.20f, 0.21f, 0.20f, 0.7f), new Color(0.42f, 0.41f, 0.38f, 0.86f));
+                new Color(0.20f, 0.21f, 0.20f, 0.42f), new Color(0.42f, 0.41f, 0.38f, 0.54f));
             main.gravityModifier = -0.035f;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.maxParticles = 72;
@@ -5046,7 +5048,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             var sizeOverLifetime = particles.sizeOverLifetime;
             sizeOverLifetime.enabled = true;
             sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f,
-                new AnimationCurve(new Keyframe(0f, 0.5f), new Keyframe(0.3f, 1f), new Keyframe(1f, 1.75f)));
+                new AnimationCurve(new Keyframe(0f, 0.65f), new Keyframe(0.3f, 1f), new Keyframe(1f, 1.4f)));
             var colorOverLifetime = particles.colorOverLifetime;
             colorOverLifetime.enabled = true;
             Gradient fade = new Gradient();
@@ -5054,8 +5056,8 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 new[] { new GradientColorKey(new Color(0.22f, 0.23f, 0.22f), 0f),
                     new GradientColorKey(new Color(0.34f, 0.33f, 0.31f), 0.48f),
                     new GradientColorKey(new Color(0.49f, 0.48f, 0.45f), 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.76f, 0.16f),
-                    new GradientAlphaKey(0.58f, 0.62f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.52f, 0.16f),
+                    new GradientAlphaKey(0.38f, 0.62f), new GradientAlphaKey(0f, 1f) });
             colorOverLifetime.color = new ParticleSystem.MinMaxGradient(fade);
             var noise = particles.noise;
             noise.enabled = true;
@@ -5066,9 +5068,20 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
             ParticleSystemRenderer particleRenderer = particles.GetComponent<ParticleSystemRenderer>();
             particleRenderer.renderMode = ParticleSystemRenderMode.Billboard;
+            particleRenderer.alignment = ParticleSystemRenderSpace.View;
+            particleRenderer.sortMode = ParticleSystemSortMode.Distance;
             particleRenderer.sharedMaterial = wildfireSmokeMaterial;
             particleRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             particleRenderer.receiveShadows = false;
+            List<ParticleSystemVertexStream> streams = new List<ParticleSystemVertexStream>();
+            particleRenderer.GetActiveVertexStreams(streams);
+            if (!streams.Contains(ParticleSystemVertexStream.Position))
+                streams.Insert(0, ParticleSystemVertexStream.Position);
+            if (!streams.Contains(ParticleSystemVertexStream.Color))
+                streams.Add(ParticleSystemVertexStream.Color);
+            if (!streams.Contains(ParticleSystemVertexStream.UV))
+                streams.Add(ParticleSystemVertexStream.UV);
+            particleRenderer.SetActiveVertexStreams(streams);
             particles.Play();
         }
         UnityEngine.Random.state = previousRandomState;
@@ -5077,47 +5090,39 @@ public sealed class PrototypeBootstrap : MonoBehaviour
     private Texture2D CreateWildfireSmokeTexture()
     {
         const int resolution = 512;
-
-        Texture2D texture = new Texture2D(
-            resolution, resolution, TextureFormat.RGBA32, false)
+        Texture2D texture = new Texture2D(resolution, resolution, TextureFormat.RGBA32, true)
         {
-            name = "Yumuşak Orman Dumanı",
+            name = "Düzensiz Kenarlı Yumuşak Orman Dumanı",
             wrapMode = TextureWrapMode.Clamp,
-            filterMode = FilterMode.Bilinear
+            filterMode = FilterMode.Trilinear,
+            anisoLevel = 4
         };
-
         Color[] pixels = new Color[resolution * resolution];
 
         for (int y = 0; y < resolution; y++)
         {
+            float v = y / (float)(resolution - 1);
             for (int x = 0; x < resolution; x++)
             {
                 float u = x / (float)(resolution - 1);
-                float v = y / (float)(resolution - 1);
-
-                float noise = Mathf.PerlinNoise(
-                    u * 5f + 12.4f,
-                    v * 5f + 8.7f);
-
-                float dx = (u - 0.5f) * 2f;
-                float dy = (v - 0.5f) * 2f;
-
-                float distance = Mathf.Sqrt(dx * dx + dy * dy);
-                float edge = 0.72f + noise * 0.12f;
-
-                float alpha = 1f - Mathf.SmoothStep(
-                    edge * 0.65f, edge, distance);
-
-                alpha *= Mathf.Lerp(0.45f, 0.85f, noise);
-
-                pixels[y * resolution + x] =
-                    new Color(1f, 1f, 1f, alpha);
+                float broadNoise = Mathf.PerlinNoise(u * 5.5f + 12.4f, v * 4.2f + 8.7f);
+                float mediumNoise = Mathf.PerlinNoise(u * 13f + 4.1f, v * 10f + 2.7f);
+                float fineNoise = Mathf.PerlinNoise(u * 31f + 7.8f, v * 27f + 6.3f);
+                float center = 0.5f + (broadNoise - 0.5f) * 0.2f + Mathf.Sin(v * 8f) * 0.035f;
+                float verticalLobes = Mathf.Pow(Mathf.Clamp01(Mathf.Sin(v * Mathf.PI)), 0.55f);
+                float width = 0.10f + verticalLobes * 0.29f + (mediumNoise - 0.5f) * 0.11f;
+                float irregularEdge = width * Mathf.Lerp(0.58f, 1.38f, broadNoise);
+                float horizontalDistance = Mathf.Abs(u - center);
+                float alpha = 1f - Mathf.SmoothStep(irregularEdge * 0.64f, irregularEdge * 1.18f, horizontalDistance);
+                float verticalFade = Mathf.SmoothStep(0f, 0.12f, v) * (1f - Mathf.SmoothStep(0.82f, 1f, v));
+                float brokenDensity = Mathf.Lerp(0.48f, 1f, Mathf.SmoothStep(0.18f, 0.72f, mediumNoise));
+                float fineVariation = Mathf.Lerp(0.86f, 1f, fineNoise);
+                pixels[y * resolution + x] = new Color(1f, 1f, 1f, alpha * verticalFade * brokenDensity * fineVariation);
             }
         }
 
         texture.SetPixels(pixels);
-        texture.Apply(false, true);
-
+        texture.Apply(true, true);
         return texture;
     }
 
@@ -5155,6 +5160,28 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
         material.DisableKeyword("_ALPHAMODULATE_ON");
         material.EnableKeyword("_ALPHABLEND_ON");
+        material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        material.renderQueue = 3000;
+        return material;
+    }
+
+    private Material CreateWildfireSmokeParticleMaterial(Texture2D texture)
+    {
+        Material template = Resources.Load<Material>("WildfireSmokeParticle");
+        if (template == null)
+        {
+            Material fallback = CreateWildfireParticleMaterial(texture);
+            if (fallback != null)
+                fallback.DisableKeyword("_ALPHABLEND_ON");
+            return fallback;
+        }
+
+        Material material = new Material(template) { name = "Orman Dumanı - URP Şeffaf Parçacık" };
+        if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", texture);
+        if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", texture);
+        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);
+        if (material.HasProperty("_Color")) material.SetColor("_Color", Color.white);
+        material.DisableKeyword("_ALPHABLEND_ON");
         material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
         material.renderQueue = 3000;
         return material;
