@@ -5076,7 +5076,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
     private Texture2D CreateWildfireSmokeTexture()
     {
-        const int resolution = 192;
+        const int resolution = 512;
         Texture2D texture = new Texture2D(resolution, resolution, TextureFormat.RGBA32, true)
         {
             name = "Düzensiz Kenarlı Yumuşak Orman Dumanı",
@@ -5112,12 +5112,19 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
     private Material CreateWildfireParticleMaterial(Texture2D texture, string materialName = "Duman - Yumuşak Gürültülü Hacim Katmanları")
     {
-        // Match the forest's referenced shader so the generated smoke material survives builds.
-        Shader shader = null;
-        if (materials.TryGetValue("Yangın Tatbikatı Orman Zemini", out Material forestMaterial))
-            shader = forestMaterial != null ? forestMaterial.shader : null;
+        Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
         if (shader == null)
+            shader = Shader.Find("Particles/Standard Unlit");
+        if (shader == null)
+            shader = Shader.Find("Unlit/Transparent");
+        if (shader == null)
+            shader = Shader.Find("Sprites/Default");
+
+        if (shader == null)
+        {
+            Debug.LogError("Orman dumanı için uygun parçacık shader'ı bulunamadı.");
             return null;
+        }
 
         Material material = new Material(shader) { name = materialName };
         if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", texture);
