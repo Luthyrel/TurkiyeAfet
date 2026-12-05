@@ -15,6 +15,26 @@ public sealed class PrototypeAudio : MonoBehaviour
     private float stormRainTargetVolume;
     private float tornadoWindTargetVolume;
     private float avalancheRumbleTargetVolume;
+    private const string MasterVolumeKey = "TurkiyeAfet.MasterVolume";
+
+    public static float GetMasterVolume()
+    {
+        return Instance != null ? Instance.masterVolume : PlayerPrefs.GetFloat(MasterVolumeKey, 1f);
+    }
+
+    private float masterVolume = 1f;
+
+    public static void SetMasterVolume(float value)
+    {
+        if (Instance == null)
+            return;
+
+        Instance.masterVolume = Mathf.Clamp01(value);
+        AudioListener.volume = Instance.masterVolume;
+
+        PlayerPrefs.SetFloat(MasterVolumeKey, Instance.masterVolume);
+        PlayerPrefs.Save();
+    }
 
     private AudioClip footsteps;
     private AudioClip softSteps;
@@ -44,6 +64,8 @@ public sealed class PrototypeAudio : MonoBehaviour
         }
 
         Instance = this;
+        masterVolume = PlayerPrefs.GetFloat(MasterVolumeKey, 1f);
+        AudioListener.volume = masterVolume;
         effectsSource = gameObject.AddComponent<AudioSource>();
         effectsSource.playOnAwake = false;
         effectsSource.spatialBlend = 0f;

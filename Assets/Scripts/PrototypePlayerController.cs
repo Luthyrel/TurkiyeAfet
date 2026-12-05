@@ -8,6 +8,17 @@ public sealed class PrototypePlayerController : MonoBehaviour
     [SerializeField] private float runSpeed = 6.2f;
     [SerializeField] private float crouchSpeed = 1.8f;
     [SerializeField] private float lookSensitivity = 0.12f;
+    public void SetLookSensitivity(float value)
+    {
+        lookSensitivity = Mathf.Clamp(value, 0.02f, 0.30f);
+        PlayerPrefs.SetFloat("TurkiyeAfet.LookSensitivity", lookSensitivity);
+        PlayerPrefs.Save();
+    }
+
+    public float GetLookSensitivity()
+    {
+        return lookSensitivity;
+    }
     [SerializeField] private float interactionDistance = 2.7f;
     [SerializeField] private float cameraDistance = 3.7f;
     [SerializeField] private float cameraFollowSharpness = 12f;
@@ -350,6 +361,11 @@ public sealed class PrototypePlayerController : MonoBehaviour
         if (holdingTable)
             EndTableHold();
         crouched = value;
+    }
+
+    private void Start()
+    {
+        lookSensitivity = PlayerPrefs.GetFloat("TurkiyeAfet.LookSensitivity", 0.12f);
     }
 
     private void Update()

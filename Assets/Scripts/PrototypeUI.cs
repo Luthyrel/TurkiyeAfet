@@ -16,6 +16,7 @@ public sealed class PrototypeUI : MonoBehaviour
     private GameObject introPage;
     private GameObject hudPage;
     private GameObject pausePage;
+    private GameObject settingsPage;
     private GameObject resultPage;
     private Text phaseText;
     private Text taskText;
@@ -86,6 +87,7 @@ public sealed class PrototypeUI : MonoBehaviour
         BuildIntroPage();
         BuildHud();
         BuildPausePage();
+        BuildSettingsPage();
         BuildResultPage();
         ShowMainPage();
     }
@@ -612,24 +614,129 @@ public sealed class PrototypeUI : MonoBehaviour
         pausePage = MakePage("Duraklatma", new Color32(7, 15, 25, 238));
 
         AddText(pausePage.transform, "Başlık", "OYUN DURAKLATILDI",
-            new Vector2(0.22f, 0.68f), new Vector2(0.78f, 0.82f),
+            new Vector2(0.22f, 0.72f), new Vector2(0.78f, 0.86f),
             42, Color.white, TextAnchor.MiddleCenter);
 
         AddButton(pausePage.transform, "Devam", "Oyuna Devam Et",
-            new Vector2(0.35f, 0.51f), new Vector2(0.65f, 0.60f),
+            new Vector2(0.35f, 0.55f), new Vector2(0.65f, 0.64f),
             true, owner.ResumeGame);
 
+        AddButton(pausePage.transform, "Ayarlar", "Ayarlar",
+            new Vector2(0.35f, 0.44f), new Vector2(0.65f, 0.53f),
+            false, ShowSettings);
+
         AddButton(pausePage.transform, "Yeniden Başlat", "Yeniden Başlat",
-            new Vector2(0.35f, 0.40f), new Vector2(0.65f, 0.49f),
+            new Vector2(0.35f, 0.33f), new Vector2(0.65f, 0.42f),
             false, owner.RestartToMenu);
 
         AddButton(pausePage.transform, "Menüye Geri Dön", "Menüye Geri Dön",
-            new Vector2(0.35f, 0.29f), new Vector2(0.65f, 0.38f),
+            new Vector2(0.35f, 0.22f), new Vector2(0.65f, 0.31f),
             false, owner.RestartToMenu);
 
         AddButton(pausePage.transform, "Oyundan Çık", "Oyundan Çık",
-            new Vector2(0.35f, 0.18f), new Vector2(0.65f, 0.27f),
+            new Vector2(0.35f, 0.11f), new Vector2(0.65f, 0.20f),
             false, owner.QuitGame);
+    }
+
+        private void BuildSettingsPage()
+    {
+        settingsPage = MakePage("Ayarlar", new Color32(7, 15, 25, 238));
+
+        AddText(settingsPage.transform, "Ayarlar Başlık", "AYARLAR",
+            new Vector2(0.25f, 0.72f), new Vector2(0.75f, 0.86f),
+            42, Color.white, TextAnchor.MiddleCenter);
+
+        Text sensitivityLabel = AddText(settingsPage.transform, "Hassasiyet Etiketi",
+            "HASSASİYET", new Vector2(0.30f, 0.57f), new Vector2(0.70f, 0.65f),
+            22, Color.white, TextAnchor.MiddleCenter);
+
+        Text volumeLabel = AddText(settingsPage.transform, "Ses Etiketi",
+            "SES SEVİYESİ", new Vector2(0.30f, 0.36f), new Vector2(0.70f, 0.44f),
+            22, Color.white, TextAnchor.MiddleCenter);
+
+        PrototypePlayerController player = FindAnyObjectByType<PrototypePlayerController>();
+
+        Slider sensitivitySlider = CreateSettingsSlider(
+            settingsPage.transform, "Hassasiyet Kaydırıcısı",
+            new Vector2(0.30f, 0.50f), new Vector2(0.70f, 0.55f),
+            0.02f, 0.30f,
+            player != null ? player.GetLookSensitivity() : 0.12f);
+
+        sensitivitySlider.onValueChanged.AddListener(value =>
+        {
+            sensitivityLabel.text = "HASSASİYET: " + value.ToString("F2");
+            PrototypePlayerController currentPlayer = FindAnyObjectByType<PrototypePlayerController>();
+            currentPlayer?.SetLookSensitivity(value);
+        });
+
+        Slider volumeSlider = CreateSettingsSlider(
+            settingsPage.transform, "Ses Kaydırıcısı",
+            new Vector2(0.30f, 0.29f), new Vector2(0.70f, 0.34f),
+            0f, 1f, PrototypeAudio.GetMasterVolume());
+
+        volumeSlider.onValueChanged.AddListener(value =>
+        {
+            volumeLabel.text = "SES SEVİYESİ: " + Mathf.RoundToInt(value * 100f) + "%";
+            PrototypeAudio.SetMasterVolume(value);
+        });
+
+        sensitivityLabel.text = "HASSASİYET: " + sensitivitySlider.value.ToString("F2");
+        volumeLabel.text = "SES SEVİYESİ: " + Mathf.RoundToInt(volumeSlider.value * 100f) + "%";
+
+        AddButton(settingsPage.transform, "Ayarlar Geri", "GERİ",
+            new Vector2(0.40f, 0.12f), new Vector2(0.60f, 0.21f),
+            false, ShowPauseFromSettings);
+    }
+
+    private Slider CreateSettingsSlider(
+        Transform parent, string name,
+        Vector2 anchorMin, Vector2 anchorMax,
+        float min, float max, float value)
+    {
+        RectTransform root = MakeRect(parent, name, anchorMin, anchorMax);
+        Image background = AddImage(root.gameObject, new Color32(39, 59, 78, 255));
+
+        Slider slider = root.gameObject.AddComponent<Slider>();
+        slider.minValue = min;
+        slider.maxValue = max;
+        slider.value = Mathf.Clamp(value, min, max);
+        slider.direction = Slider.Direction.LeftToRight;
+
+        RectTransform fillArea = MakeRect(root, "Dolum Alanı",
+            new Vector2(0f, 0.25f), new Vector2(1f, 0.75f),
+            new Vector2(8f, 0f), new Vector2(-8f, 0f));
+
+        RectTransform fill = MakeRect(fillArea, "Dolum",
+            Vector2.zero, Vector2.one);
+        Image fillImage = AddImage(fill.gameObject, new Color32(35, 145, 127, 255));
+
+        RectTransform handleArea = MakeRect(root, "Tutamak Alanı",
+            Vector2.zero, Vector2.one,
+            new Vector2(8f, 0f), new Vector2(-8f, 0f));
+
+        RectTransform handle = MakeRect(handleArea, "Tutamak",
+            new Vector2(0f, 0f), new Vector2(0f, 1f),
+            new Vector2(-9f, 0f), new Vector2(9f, 0f));
+
+        Image handleImage = AddImage(handle.gameObject, Color.white);
+
+        slider.fillRect = fill;
+        slider.handleRect = handle;
+        slider.targetGraphic = handleImage;
+
+        return slider;
+    }
+
+    private void ShowSettings()
+    {
+        SetPages(settingsPage);
+        canvas.sortingOrder = 100;
+        owner.SetPlayerControls(false);
+    }
+
+    private void ShowPauseFromSettings()
+    {
+        ShowPause();
     }
 
     private void BuildResultPage()
@@ -1172,6 +1279,7 @@ public sealed class PrototypeUI : MonoBehaviour
         introPage.SetActive(active == introPage);
         hudPage.SetActive(active == hudPage);
         pausePage.SetActive(active == pausePage);
+        settingsPage.SetActive(active == settingsPage);
         resultPage.SetActive(active == resultPage);
         if (EventSystem.current != null)
             EventSystem.current.SetSelectedGameObject(null);
