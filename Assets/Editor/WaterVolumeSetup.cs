@@ -43,6 +43,5 @@ public static class WaterVolumeSetup
             EditorUtility.SetDirty(renderer);
         }
         AssetDatabase.SaveAssets();
-        Debug.Log("Water ready: depth and opaque textures enabled; volume renderers use layer 30 / Water Volume.");
     }
 }
