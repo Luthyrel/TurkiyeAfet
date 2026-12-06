@@ -2834,18 +2834,18 @@ public sealed class PrototypeScenario : MonoBehaviour
             if (!safeActionComplete)
                 holdTimer = 0f;
 
-            Debug.Log($"Tutunma başarısız: Holding={player.IsHoldingTable}, Crouched={player.IsCrouched}, SafeZone={player.IsInSafeZone(HoldZonePosition, HoldZoneRadius)}, Timer={holdTimer:F2}");
+
             return;
         }
 
         if (!player.IsHoldPoseAligned)
         {
-            Debug.Log($"Tutunma hizası başarısız. Timer={holdTimer:F2}");
+
             return;
         }
 
         holdTimer = Mathf.Min(RequiredHoldDuration, holdTimer + Time.deltaTime);
-        Debug.Log($"Tutunma sayacı: {holdTimer:F2}/{RequiredHoldDuration:F2}");
+
 
         if (!safeActionComplete && holdTimer >= RequiredHoldDuration)
         {
