@@ -944,7 +944,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
             return true;
         }
-        catch (System.Exception exception)
+        catch (System.Exception)
         {
             GameObject[] remainingRoots = scene.GetRootGameObjects();
             for (int i = 0; i < remainingRoots.Length; i++)
@@ -1862,7 +1862,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 throw new System.InvalidOperationException("Çığ levhası yazı materyali beklenen dokuyu kullanmıyor.");
             textRenderer.sharedMaterial = template;
         }
-        catch (System.Exception exception)
+        catch (System.Exception)
         {
             labelObject.SetActive(false);
         }
