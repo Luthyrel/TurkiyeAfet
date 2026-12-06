@@ -540,6 +540,9 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         // procedural trees so the current shared tree model appears in the preview.
         bool rebuildFromCurrentCode = HasMissingRenderableMesh(savedPreview)
             || HasLegacyProceduralSharedTrees(savedPreview, disasterType)
+            // Avalanche's old saved phone hierarchy predates the wildfire-style
+            // phone. Rebuild and merge saved map edits so the new phone is applied.
+            || disasterType == GameManager.DisasterType.Avalanche
             || (disasterType == GameManager.DisasterType.Avalanche
                 && (HasLegacyProceduralAvalancheTrees(savedPreview)
                     || HasUntexturedAvalancheTrees(savedPreview)));
