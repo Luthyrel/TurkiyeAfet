@@ -1303,6 +1303,23 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         Material deciduous = MakeMaterial("Yapraklı Ağaç Tacı", new Color32(83, 110, 67, 255));
         Material wetMud = MakeMaterial("Akışkan Koyu Çamur", new Color32(91, 67, 48, 255));
         Material freshMud = MakeMaterial("Yeni Kopmuş Islak Toprak", new Color32(126, 88, 59, 255));
+        Shader landslideMudShader = Shader.Find("TurkiyeAfet/LandslideMud");
+        if (landslideMudShader != null)
+        {
+            wetMud.shader = landslideMudShader;
+            wetMud.SetColor("_BaseColor", new Color32(91, 67, 48, 255));
+            wetMud.SetFloat("_NoiseScale", 5.5f);
+            wetMud.SetFloat("_Displacement", 0.12f);
+            wetMud.SetFloat("_Wetness", 0.72f);
+
+            freshMud.shader = landslideMudShader;
+            freshMud.SetColor("_BaseColor", new Color32(126, 88, 59, 255));
+            freshMud.SetFloat("_NoiseScale", 5.0f);
+            freshMud.SetFloat("_Displacement", 0.10f);
+            freshMud.SetFloat("_Wetness", 0.38f);
+        }
+        else
+            Debug.LogError("Heyelan toprak shader'ı bulunamadı: TurkiyeAfet/LandslideMud");
         Material road = MakeMaterial("Dağ Köyü Asfaltı", new Color32(55, 62, 61, 255));
         Material roadEdge = MakeMaterial("Yol Kenarı Taşı", new Color32(133, 132, 117, 255));
         Material wall = MakeMaterial("Köy Evi Sıvası", new Color32(185, 169, 137, 255));
