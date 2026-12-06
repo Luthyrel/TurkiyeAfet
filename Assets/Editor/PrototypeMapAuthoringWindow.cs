@@ -110,6 +110,42 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         EditorGUILayout.EndScrollView();
     }
 
+    private static void ApplyWildfireHandsetPreviewMaterial(GameObject preview)
+    {
+        if (preview == null)
+            return;
+
+        Transform handset = null;
+        Transform[] descendants = preview.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < descendants.Length; i++)
+        {
+            if (descendants[i].name == "Orman Acil Telefon Ahizesi")
+            {
+                handset = descendants[i];
+                break;
+            }
+        }
+
+        if (handset == null)
+            return;
+
+        Renderer handsetRenderer = handset.GetComponent<Renderer>();
+        if (handsetRenderer == null)
+            handsetRenderer = handset.GetComponentInChildren<Renderer>(true);
+        if (handsetRenderer == null || handsetRenderer.sharedMaterial == null)
+            return;
+
+        Material redMaterial = new Material(handsetRenderer.sharedMaterial);
+        redMaterial.name = "Orman Acil Telefon Ahizesi Kırmızı (Önizleme)";
+        Color red = new Color32(190, 35, 35, 255);
+        if (redMaterial.HasProperty("_BaseColor"))
+            redMaterial.SetColor("_BaseColor", red);
+        if (redMaterial.HasProperty("_Color"))
+            redMaterial.SetColor("_Color", red);
+        handsetRenderer.sharedMaterial = redMaterial;
+        EditorUtility.SetDirty(handsetRenderer);
+    }
+
     private static void GeneratePreview(int disasterIndex)
     {
         if (EditorApplication.isPlaying || isGeneratingPreview)
@@ -144,6 +180,15 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         SetEarthquakeTerrainActive(disasterIndex == (int)GameManager.DisasterType.Earthquake, true);
         if (TryRestoreSavedPreview((GameManager.DisasterType)disasterIndex, oldPreview, bootstrap))
         {
+            GameObject restoredPreview = GameObject.Find(PreviewRootName);
+            if (restoredPreview != null
+                && (GameManager.DisasterType)disasterIndex == GameManager.DisasterType.Wildfire)
+            {
+                ApplyWildfireHandsetPreviewMaterial(restoredPreview);
+                if (!SavePreviewSnapshot(restoredPreview, GameManager.DisasterType.Wildfire))
+                    return;
+            }
+
             EditorPrefs.SetInt(PreviewDisasterKey, disasterIndex);
             GameObject restoredPlacementRoot = FindPlacementRoot();
             if (restoredPlacementRoot != null)
@@ -166,6 +211,17 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
 
         if (!generated)
             return;
+
+        if ((GameManager.DisasterType)disasterIndex == GameManager.DisasterType.Wildfire)
+        {
+            GameObject generatedPreview = GameObject.Find(PreviewRootName);
+            if (generatedPreview != null)
+            {
+                ApplyWildfireHandsetPreviewMaterial(generatedPreview);
+                if (!SavePreviewSnapshot(generatedPreview, GameManager.DisasterType.Wildfire))
+                    return;
+            }
+        }
 
         EditorPrefs.SetInt(PreviewDisasterKey, disasterIndex);
         GameObject placementRoot = FindPlacementRoot();
