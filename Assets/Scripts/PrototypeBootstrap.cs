@@ -2924,13 +2924,13 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             return;
         }
 
-        leftShoe.localPosition = new Vector3(-0.09599f, 0.05535f, 0.00354f);
-        leftShoe.localRotation = Quaternion.Euler(-76.471f, -4f, 0f);
-        leftShoe.localScale = new Vector3(1.415271f, 1.365798f, 1f);
+        leftShoe.localPosition = new Vector3(-0.09694982f, 0.05151928f, 0.003062963f);
+        leftShoe.localRotation = Quaternion.Euler(-82.089f, 44.28f, -47.154f);
+        leftShoe.localScale = new Vector3(1.505126f, 1.365798f, 1.12992f);
 
-        rightShoe.localPosition = new Vector3(0.20411f, 0.05535f, 0.00289f);
-        rightShoe.localRotation = Quaternion.Euler(-76.471f, -4f, 0f);
-        rightShoe.localScale = new Vector3(1.447766f, 1.365798f, 1f);
+        rightShoe.localPosition = new Vector3(0.20539f, 0.0517f, 0.00669f);
+        rightShoe.localRotation = Quaternion.Euler(-85.689f, -10.523f, 7.615f);
+        rightShoe.localScale = new Vector3(1.505126f, 1.365798f, 1.12992f);
     }
 
     private Transform FindChildRecursive(Transform parent, string targetName)
@@ -2972,6 +2972,15 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             }
             BakeTornadoResidentSkinnedMeshes(model);
             ApplyCarlosModelMaterials(model);
+
+            Transform casualSuit = FindChildRecursive(model.transform, "male_casualsuit03");
+            if (casualSuit != null)
+            {
+                casualSuit.localPosition = new Vector3(0f, 0f, -0.1164f);
+                casualSuit.localRotation = Quaternion.identity;
+                casualSuit.localScale = new Vector3(1f, 0.9737f, 0.9229f);
+            }
+
             Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
             if (renderers.Length > 0)
             {
