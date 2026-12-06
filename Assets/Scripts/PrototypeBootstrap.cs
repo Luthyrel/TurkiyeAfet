@@ -959,7 +959,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 Undo.DestroyObjectImmediate(previewRoot);
             scenario = null;
             materials.Clear();
-            Debug.LogException(exception);
             EditorUtility.DisplayDialog("Harita önizlemesi oluşturulamadı",
                 "Console'daki hatayı kontrol et. Sahnedeki kalıcı nesneler korunmuştur.", "Tamam");
             return false;
@@ -1866,7 +1865,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         catch (System.Exception exception)
         {
             labelObject.SetActive(false);
-            Debug.LogWarning("Çığ levhası yazısı oluşturulamadı; senaryo kurulumu sürdürülecek. " + exception.Message);
         }
     }
 
@@ -2638,7 +2636,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         }
         else
         {
-            Debug.LogError("Saksı bitkisi için CommonReed_LOD0 modeli bulunamadı: Resources/SharedPlants/CommonReed_LOD0.");
         }
         PrototypeInteractable planterTask = planter.AddComponent<PrototypeInteractable>();
         planterTask.Configure(PrototypeAction.TornadoPreparation, "Bahçe saksısı");
@@ -2902,7 +2899,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
         if (shoePrefab == null)
         {
-            Debug.LogError("Canvas high top ayakkabı modeli yüklenemedi!");
             return;
         }
 
@@ -2919,7 +2915,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
         if (leftShoe == null || rightShoe == null)
         {
-            Debug.LogError("Ayakkabı parçaları bulunamadı!", shoeRoot);
             return;
         }
 
@@ -3013,7 +3008,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             }
 
             if (adjustedSuitParts == 0)
-                Debug.LogWarning("Carlos modelinde male_casualsuit03 bulunamadı; kıyafet transformu uygulanamadı.", model);
             else
 
 
@@ -3026,11 +3020,9 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 renderers[i].gameObject.layer = root.layer;
             }
             if (renderers.Length == 0)
-                Debug.LogError("Carlos karakter modeli yüklendi ancak içinde çizilebilir Renderer bulunamadı.");
         }
         else
         {
-            Debug.LogError("Carlos karakter modeli Resources/Tornado/Characters/CarlosLying/CarlosLying yolundan yüklenemedi.");
             Material clothes = MakeMaterial("Yaralı Sivil Kıyafeti", new Color32(69, 102, 119, 255));
             Material skin = MakeMaterial("Yaralı Sivil Ten", new Color32(179, 132, 101, 255));
             CreateTornadoPropPart(root.transform, PrimitiveType.Capsule, "Sivil Gövde", new Vector3(0f, 0.72f, 0f),
@@ -3051,7 +3043,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             SkinnedMeshRenderer skinned = skinnedRenderers[i];
             if (skinned == null || skinned.sharedMesh == null)
             {
-                Debug.LogError("Carlos yaralı modeli için SkinnedMeshRenderer mesh'i bulunamadı.", model);
                 continue;
             }
 
@@ -3064,7 +3055,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             if (bakedMesh.vertexCount == 0)
             {
                 Destroy(bakedMesh);
-                Debug.LogError("Carlos yaralı modeli statik mesh'e dönüştürülemedi.", skinned);
                 continue;
             }
 
@@ -3099,7 +3089,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         GameObject civilianPrefab = Resources.Load<GameObject>("Tornado/Characters/CarlosLying/CarlosLying");
         if (civilianPrefab == null)
         {
-            Debug.LogError("Carlos OBJ modeli Resources/Tornado/Characters/CarlosLying/CarlosLying yolundan yüklenemedi.", residentRoot);
             return false;
         }
 
@@ -3123,7 +3112,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
         if (renderers.Length == 0)
         {
-            Debug.LogError("Carlos OBJ yüklendi ancak görünür Renderer bulunamadı.", model);
             Destroy(model);
             return false;
         }
@@ -3168,7 +3156,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         }
 
         if (adjustedSuitParts == 0)
-            Debug.LogWarning("Son Carlos modelinde male_casualsuit03 bulunamadı.", model);
         else
 
 
@@ -3281,7 +3268,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         if (shader == null) shader = Shader.Find("Standard");
         if (shader == null)
         {
-            Debug.LogError("Carlos modeli için kullanılabilir materyal shader'ı bulunamadı.");
             return;
         }
 
@@ -3316,7 +3302,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             if (string.IsNullOrEmpty(textureNames[i])) continue;
             textures[i] = Resources.Load<Texture2D>(textureRoot + textureNames[i]);
             if (textures[i] == null)
-                Debug.LogError("Carlos modeli dokusu yüklenemedi: " + textureRoot + textureNames[i]);
         }
 
         Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
@@ -3401,7 +3386,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         }
 
         if (mappedTextureCount == 0)
-            Debug.LogError("Carlos modelindeki hiçbir PNG dokusu materyale bağlanamadı.");
     }
 
     private void CreateTornadoCable(string name, Vector3 start, Vector3 end, Material material)
@@ -3843,7 +3827,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             .Append(" rendererCount=").Append(renderers.Length)
             .Append(" camera=").Append(camera.name)
             .Append(" cameraMask=").Append(camera.cullingMask);
-        Debug.LogWarning(report.ToString(), resident);
 
         for (int i = 0; i < renderers.Length; i++)
         {
@@ -3886,7 +3869,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                         ? material.GetTexture("_BaseMap").name
                         : "none");
             }
-            Debug.LogWarning(report.ToString(), renderer);
         }
     }
 
@@ -4842,8 +4824,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
         if (treePrefab == null)
         {
-            Debug.LogError((useLargeWildfireBirch ? "birch_big_002" : "birch_medium_001")
-                + " ağaç modeli Resources/SharedTrees içinde bulunamadı.");
             return;
         }
 
@@ -5038,7 +5018,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         Shader smokeShader = Shader.Find("TurkiyeAfet/VolumetricSmoke");
         if (smokeShader == null)
         {
-            Debug.LogError("Hacimsel duman shader'ı bulunamadı: TurkiyeAfet/VolumetricSmoke");
             return;
         }
 
@@ -5047,7 +5026,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         Material smokeMaterialAsset = Resources.Load<Material>("Wildfire/VolumetricSmoke");
         if (smokeMaterialAsset == null)
         {
-            Debug.LogError("Orman dumanı materyali bulunamadı: Assets/Resources/Wildfire/VolumetricSmoke.mat");
             return;
         }
 
@@ -5185,7 +5163,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
         if (shader == null)
         {
-            Debug.LogError("Orman dumanı için uygun parçacık shader'ı bulunamadı.");
             return null;
         }
 
@@ -6084,7 +6061,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
         }
         else
-            Debug.LogError("Heyelan toz shader'ı bulunamadı: TurkiyeAfet/LandslideDust");
         renderer.renderMode = ParticleSystemRenderMode.Billboard;
     }
 
@@ -7159,7 +7135,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
         if (earthquakeOutdoorRoot == null && earthquakePlacedAssetsRoot == null)
         {
-            Debug.LogWarning("Deprem dış ortamı bulunamadı; terrain ve yerleştirilmiş harita varlıkları yüklenemedi.");
             return;
         }
 
