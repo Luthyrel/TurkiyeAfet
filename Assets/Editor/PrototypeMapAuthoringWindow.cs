@@ -135,15 +135,29 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         if (handsetRenderer == null || handsetRenderer.sharedMaterial == null)
             return;
 
-        Material redMaterial = new Material(handsetRenderer.sharedMaterial);
+        // Do not clone the preview's generated material: its runtime shader reference
+        // may not be serializable in an editor prefab and can render magenta.
+        Shader redShader = Shader.Find("Universal Render Pipeline/Lit");
+        if (redShader == null)
+            redShader = Shader.Find("Standard");
+        if (redShader == null)
+        {
+            Debug.LogError("Ahize önizleme materyali için kullanılabilir shader bulunamadı.");
+            return;
+        }
+
+        Material redMaterial = new Material(redShader);
         redMaterial.name = "Orman Acil Telefon Ahizesi Kırmızı (Önizleme)";
         Color red = new Color32(190, 35, 35, 255);
         if (redMaterial.HasProperty("_BaseColor"))
             redMaterial.SetColor("_BaseColor", red);
         if (redMaterial.HasProperty("_Color"))
             redMaterial.SetColor("_Color", red);
+        if (redMaterial.HasProperty("_Smoothness"))
+            redMaterial.SetFloat("_Smoothness", 0.28f);
         handsetRenderer.sharedMaterial = redMaterial;
         EditorUtility.SetDirty(handsetRenderer);
+        EditorUtility.SetDirty(redMaterial);
     }
 
     private static void GeneratePreview(int disasterIndex)
