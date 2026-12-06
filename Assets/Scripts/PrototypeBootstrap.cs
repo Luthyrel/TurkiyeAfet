@@ -365,8 +365,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 editingPreview.SetActive(false);
                 Destroy(editingPreview);
                 editingPreview = null;
-                Debug.Log("Sahnede " + scenePreviewDisaster + " önizlemesi vardı; "
-                    + worldDisasterType + " için kendi kayıtlı haritası yüklenecek.");
+
             }
         }
 
@@ -380,7 +379,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             {
                 editingPreview = Instantiate(savedPreview);
                 editingPreview.name = "Oyun Haritası - Düzenleme Önizlemesi";
-                Debug.Log(worldDisasterType + " harita düzeni Resources kaydından yüklendi.");
+
             }
         }
         Dictionary<string, AuthoredMapObjectState> authoredMap = null;
@@ -397,7 +396,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                     CaptureAuthoredMapObject(editingPreview.transform.GetChild(i), "", authoredMap);
 
                 rootsBeforeRuntimeWorld = new HashSet<GameObject>(SceneManager.GetActiveScene().GetRootGameObjects());
-                Debug.Log("Kaydedilmiş " + previewDisasterType + " harita düzeni bulundu: " + authoredMap.Count + " nesne.");
+
             }
         }
         if (editingPreview != null)
@@ -524,7 +523,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 appliedObjects++;
             }
 
-            Debug.Log(worldDisasterType + " harita önizleme düzeni oyuna aktarıldı. Uygulanan/eklenen kök: " + appliedObjects + ", silinen kök: " + removedObjects + ".");
+
         }
 
         if (worldDisasterType == GameManager.DisasterType.Landslide)
@@ -942,7 +941,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             materials.Clear();
             EditorSceneManager.MarkSceneDirty(scene);
             AssetDatabase.SaveAssets();
-            Debug.Log(disasterType + " haritası Scene görünümüne düzenleme önizlemesi olarak eklendi.");
+
             return true;
         }
         catch (System.Exception exception)
@@ -3016,7 +3015,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             if (adjustedSuitParts == 0)
                 Debug.LogWarning("Carlos modelinde male_casualsuit03 bulunamadı; kıyafet transformu uygulanamadı.", model);
             else
-                Debug.Log("male_casualsuit03 transformu uygulandı. Eşleşen parça sayısı: " + adjustedSuitParts, model);
+
 
             for (int i = 0; i < renderers.Length; i++)
             {
@@ -3085,8 +3084,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
             skinned.enabled = false;
             Destroy(skinned);
-            Debug.Log("Carlos yaralı modeli kök kemiğe bağlı olmayan rig yerine statik mesh olarak hazırlandı: " +
-                bakedMesh.vertexCount + " verteks.", meshRenderer);
+
         }
 
         Animator[] animators = model.GetComponentsInChildren<Animator>(true);
@@ -3172,7 +3170,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         if (adjustedSuitParts == 0)
             Debug.LogWarning("Son Carlos modelinde male_casualsuit03 bulunamadı.", model);
         else
-            Debug.Log("Son Carlos modelinde male_casualsuit03 transformu uygulandı. Eşleşen parça sayısı: " + adjustedSuitParts, model);
+
 
         for (int i = 0; i < renderers.Length; i++)
         {
@@ -3194,7 +3192,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         }
 
         tornadoResidentRenderDiagnosticLoggedAfterMeshCheck = false;
-        Debug.Log("Carlos OBJ yaralı modeli (ayakkabılarıyla) görev karakterinin görseline yüklendi; görev konumu korundu.", model);
+
         return true;
     }
 
@@ -6083,7 +6081,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             // Eski heyelan toz materyalini tamamen değiştir; yeni shader'ı bu Particle System'e ata.
             renderer.sharedMaterial = null;
             renderer.sharedMaterial = dustMaterial;
-            Debug.Log("Heyelan toz shader'ı atandı: " + renderer.sharedMaterial.shader.name);
+
         }
         else
             Debug.LogError("Heyelan toz shader'ı bulunamadı: TurkiyeAfet/LandslideDust");
@@ -7172,29 +7170,29 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         if (earthquakeGeneratedOutdoorRoot != null)
             earthquakeGeneratedOutdoorRoot.SetActive(true);
         earthquakeOutdoorEnvironmentLoaded = true;
-        Debug.Log("Kapı veya pencere ilk kez açıldı; deprem dış ortamı yüklendi ve açık kaldı.");
+
     }
 
 
     public void TogglePause()
     {
-        Debug.Log("ESC: TogglePause çağrıldı");
+
 
         if (!gameStarted)
         {
-            Debug.Log("HATA: gameStarted false");
+
             return;
         }
 
         if (scenario == null)
         {
-            Debug.Log("HATA: scenario null");
+
             return;
         }
 
         if (scenario.CurrentPhase == PrototypeScenario.Phase.Completed)
         {
-            Debug.Log("HATA: Senaryo tamamlanmış");
+
             return;
         }
 
@@ -7205,7 +7203,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             paused = true;
             Time.timeScale = 0f;
             ui.ShowPause();
-            Debug.Log("DURAKLATMA MENÜSÜ AÇILDI");
+
         }
     }
 
