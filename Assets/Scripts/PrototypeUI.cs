@@ -277,7 +277,6 @@ public sealed class PrototypeUI : MonoBehaviour
         Texture2D texture = Resources.Load<Texture2D>("ControlIcons/" + assetName);
         if (texture == null)
         {
-            Debug.LogError("Kontrol piktogramı bulunamadı: ControlIcons/" + assetName);
             return null;
         }
         return Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height),
@@ -420,7 +419,6 @@ public sealed class PrototypeUI : MonoBehaviour
         mapImage.color = Color.white;
         mapImage.raycastTarget = false;
         if (mapImage.texture == null)
-            Debug.LogError("İl sınır haritası yüklenemedi: Resources/ProvinceMap/turkey-provinces.png");
 
         RectTransform overlayRect = MakeRect(mapRect, "İl Vurgu Katmanı", Vector2.zero, Vector2.one);
         RawImage overlay = overlayRect.gameObject.AddComponent<RawImage>();
