@@ -526,6 +526,25 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
         }
 
+        // The authored map preview can restore the handset's saved material after
+        // BuildWildfireWorld. Apply an isolated red material only after that restore.
+        if (worldDisasterType == GameManager.DisasterType.Wildfire)
+        {
+            GameObject handsetObject = GameObject.Find("Orman Acil Telefon Ahizesi");
+            Renderer handsetRenderer = handsetObject != null ? handsetObject.GetComponent<Renderer>() : null;
+            if (handsetRenderer != null && handsetRenderer.sharedMaterial != null)
+            {
+                Material handsetMaterial = new Material(handsetRenderer.sharedMaterial);
+                handsetMaterial.name = "Orman Acil Telefon Ahizesi Kırmızı (Bağımsız)";
+                Color handsetRed = new Color32(190, 35, 35, 255);
+                if (handsetMaterial.HasProperty("_BaseColor"))
+                    handsetMaterial.SetColor("_BaseColor", handsetRed);
+                if (handsetMaterial.HasProperty("_Color"))
+                    handsetMaterial.SetColor("_Color", handsetRed);
+                handsetRenderer.material = handsetMaterial;
+            }
+        }
+
         if (worldDisasterType == GameManager.DisasterType.Landslide)
         {
             MoveLandslideRefugeToConfiguredPosition(editingPreview);
