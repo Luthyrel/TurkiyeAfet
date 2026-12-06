@@ -161,14 +161,12 @@ public sealed class ProvinceManager : MonoBehaviour
         TextAsset catalogAsset = Resources.Load<TextAsset>("ProvinceMap/provinces");
         if (catalogAsset == null)
         {
-            Debug.LogError("İl kataloğu yüklenemedi: Resources/ProvinceMap/provinces.json");
             return;
         }
 
         ProvinceCatalogDocument document = JsonUtility.FromJson<ProvinceCatalogDocument>(catalogAsset.text);
         if (document == null || document.provinces == null)
         {
-            Debug.LogError("İl kataloğu okunamadı; JSON biçimini kontrol edin.");
             return;
         }
 
@@ -176,7 +174,6 @@ public sealed class ProvinceManager : MonoBehaviour
         {
             if (province == null || province.plateCode < 1 || province.plateCode > 81 || string.IsNullOrWhiteSpace(province.name))
             {
-                Debug.LogError("İl kataloğunda geçersiz il kaydı bulundu.");
                 byPlate.Clear();
                 provinces.Clear();
                 return;
@@ -184,7 +181,6 @@ public sealed class ProvinceManager : MonoBehaviour
 
             if (province.boundaryISO != "TR-" + province.PlateLabel || byPlate.ContainsKey(province.plateCode))
             {
-                Debug.LogError("Plaka kodu ile harita sınır kimliği eşleşmiyor: " + province.name);
                 byPlate.Clear();
                 provinces.Clear();
                 return;
@@ -196,7 +192,6 @@ public sealed class ProvinceManager : MonoBehaviour
 
         if (provinces.Count != 81 || byPlate.Count != 81)
         {
-            Debug.LogError("İl kataloğu 81 benzersiz plaka kodunun tümünü içermelidir.");
             byPlate.Clear();
             provinces.Clear();
             return;
