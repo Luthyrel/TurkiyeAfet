@@ -237,7 +237,6 @@ public sealed class PrototypePlayerController : MonoBehaviour
             "PlayerCharacter/PlayerCharacterController");
         if (controller != null)
             characterAnimator.runtimeAnimatorController = controller;
-        else
 
         if (characterAnimator.avatar == null || !characterAnimator.avatar.isValid || !characterAnimator.avatar.isHuman)
         {
@@ -251,10 +250,6 @@ public sealed class PrototypePlayerController : MonoBehaviour
                 }
             }
         }
-
-        if (characterAnimator.avatar == null || !characterAnimator.avatar.isValid || !characterAnimator.avatar.isHuman)
-        else if (characterAnimator.runtimeAnimatorController != null
-            && !characterAnimator.HasState(0, Animator.StringToHash("Crouch")))
 
         characterAnimator.applyRootMotion = false;
         characterAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
