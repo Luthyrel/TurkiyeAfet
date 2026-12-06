@@ -2118,6 +2118,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         Material cabinWall = MakeMaterial("Orman Gözetleme Kulübesi Ahşabı", new Color32(119, 88, 60, 255));
         Material roof = MakeMaterial("Gözetleme Kulübesi Çatısı", new Color32(57, 61, 55, 255));
         Material darkMetal = MakeMaterial("Orman Acil Anons Kutusu", new Color32(38, 55, 56, 255));
+        Material wildfireHandsetRed = MakeMaterial("Orman Acil Telefon Ahizesi Kırmızı", new Color32(190, 35, 35, 255));
         Material emergencyRed = MakeMaterial("Yangın İhbarı Kırmızı", new Color32(195, 48, 34, 255));
         Material safeGreen = MakeMaterial("Orman Yangını Güvenli Alan", new Color32(48, 139, 101, 255));
         Material beaconMat = MakeMaterial("Tahliye Feneri Yeşil", new Color32(69, 235, 172, 255));
@@ -2189,7 +2190,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         GameObject wildfireHandsetPivot = new GameObject("Orman Acil Telefon Ahizesi Menteşesi");
         wildfireHandsetPivot.transform.position = new Vector3(1.25f, 2.02f, 12.67f);
         GameObject wildfireHandset = CreateBox("Orman Acil Telefon Ahizesi", wildfireHandsetPivot.transform.position,
-            new Vector3(0.58f, 0.11f, 0.12f), darkMetal);
+            new Vector3(0.58f, 0.11f, 0.12f), wildfireHandsetRed);
         wildfireHandset.transform.SetParent(wildfireHandsetPivot.transform, false);
         wildfireHandset.transform.localPosition = Vector3.zero;
         wildfireHandset.transform.localScale = new Vector3(0.58f, 0.11f, 0.12f);
