@@ -1068,11 +1068,14 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         }
         else if (disasterType == GameManager.DisasterType.Avalanche)
         {
+            DestroyImmediate(sourcePreview);
+            sourcePreview = null;
             ApplyAvalancheEmergencyPhoneAppearance();
             SaveMapPreviewMaterials(rebuiltPreview);
         }
 
-        DestroyImmediate(sourcePreview);
+        if (sourcePreview != null)
+            DestroyImmediate(sourcePreview);
         EditorUtility.SetDirty(rebuiltPreview);
         EditorSceneManager.MarkSceneDirty(scene);
         return true;
@@ -1368,7 +1371,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         Material emergencyRed = MakeMaterial("Çığ 112 Telefon Acil Kırmızı", new Color32(195, 48, 34, 255));
         Material handsetRed = MakeMaterial("Çığ 112 Telefon Ahize Kırmızı", new Color32(190, 35, 35, 255));
 
-        GameObject phone = FindSceneObjectIncludingInactive("Çığ Sonrası 112 Acil Telefonu");
+        GameObject phone = GameObject.Find("Çığ Sonrası 112 Acil Telefonu");
         if (phone == null)
             phone = CreateBox("Çığ Sonrası 112 Acil Telefonu", new Vector3(12.9f, 1.65f, 5.1f),
                 new Vector3(0.82f, 0.92f, 0.36f), darkMetal);
@@ -1379,7 +1382,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         if (phoneRenderer != null)
             phoneRenderer.sharedMaterial = darkMetal;
 
-        GameObject screen = FindSceneObjectIncludingInactive("Telefon Ekranı");
+        GameObject screen = GameObject.Find("Telefon Ekranı");
         if (screen == null)
             screen = CreateBox("Telefon Ekranı", new Vector3(12.9f, 1.82f, 4.89f),
                 new Vector3(0.5f, 0.2f, 0.035f), screenGreen);
@@ -1393,7 +1396,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         if (screenCollider != null)
             screenCollider.enabled = false;
 
-        GameObject callButton = FindSceneObjectIncludingInactive("Çığ 112 Telefon Acil Çağrı Tuşu");
+        GameObject callButton = GameObject.Find("Çığ 112 Telefon Acil Çağrı Tuşu");
         if (callButton == null)
             callButton = CreateBox("Çığ 112 Telefon Acil Çağrı Tuşu", new Vector3(12.9f, 1.43f, 4.88f),
                 new Vector3(0.23f, 0.2f, 0.06f), emergencyRed);
@@ -1407,7 +1410,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         if (buttonCollider != null)
             buttonCollider.enabled = false;
 
-        GameObject handsetPivot = FindSceneObjectIncludingInactive("Çığ Telefon Ahizesi Menteşesi");
+        GameObject handsetPivot = GameObject.Find("Çığ Telefon Ahizesi Menteşesi");
         if (handsetPivot == null)
             handsetPivot = new GameObject("Çığ Telefon Ahizesi Menteşesi");
         handsetPivot.transform.position = new Vector3(12.9f, 2.02f, 4.87f);
