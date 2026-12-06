@@ -52,14 +52,12 @@ public sealed class ProvinceMapView : MonoBehaviour
         TextAsset maskAsset = Resources.Load<TextAsset>("ProvinceMap/province-id-mask");
         if (maskAsset == null)
         {
-            Debug.LogError("İl haritası seçim verisi yüklenemedi: Resources/ProvinceMap/province-id-mask.bytes");
             return;
         }
 
         maskTexture = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
         if (!ImageConversion.LoadImage(maskTexture, maskAsset.bytes, false))
         {
-            Debug.LogError("İl haritası seçim verisi çözümlenemedi.");
             Destroy(maskTexture);
             maskTexture = null;
             return;
