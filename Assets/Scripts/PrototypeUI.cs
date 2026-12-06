@@ -418,8 +418,6 @@ public sealed class PrototypeUI : MonoBehaviour
         mapImage.texture = Resources.Load<Texture2D>("ProvinceMap/turkey-provinces");
         mapImage.color = Color.white;
         mapImage.raycastTarget = false;
-        if (mapImage.texture == null)
-
         RectTransform overlayRect = MakeRect(mapRect, "İl Vurgu Katmanı", Vector2.zero, Vector2.one);
         RawImage overlay = overlayRect.gameObject.AddComponent<RawImage>();
         overlay.color = Color.white;
