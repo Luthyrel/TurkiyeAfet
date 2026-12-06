@@ -48,6 +48,7 @@ Shader "TurkiyeAfet/LandslideDust"
                 p += dot(p, p + 45.32);
                 return frac(p.x * p.y);
             }
+
             float Noise21(float2 p)
             {
                 float2 i = floor(p);
@@ -56,6 +57,7 @@ Shader "TurkiyeAfet/LandslideDust"
                 return lerp(lerp(Hash21(i), Hash21(i + float2(1,0)), f.x),
                             lerp(Hash21(i + float2(0,1)), Hash21(i + 1), f.x), f.y);
             }
+
             Varyings Vert(Attributes input)
             {
                 Varyings output;
@@ -64,20 +66,33 @@ Shader "TurkiyeAfet/LandslideDust"
                 output.color = input.color;
                 return output;
             }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 float2 p = (input.uv - 0.5) * 2.0;
                 float radius = length(p);
-                float n1 = Noise21(input.uv * _NoiseScale);
-                float n2 = Noise21(input.uv * (_NoiseScale * 2.3) + 17.4);
-                float edge = 0.78 + (n1 - 0.5) * 0.30 + (n2 - 0.5) * 0.12;
-                float mask = 1.0 - smoothstep(edge - _Softness, edge + _Softness, radius);
-                float centerFade = 1.0 - smoothstep(0.15, 1.0, radius);
-                float wisps = saturate(0.65 + (n1 - 0.5) * 0.9);
-                float alpha = mask * lerp(0.72, 1.0, centerFade) * wisps;
+
+                // Several noise layers deform the silhouette instead of leaving a smooth circle.
+                float broad = Noise21(input.uv * (_NoiseScale * 0.55) + 3.1);
+                float medium = Noise21(input.uv * (_NoiseScale * 1.7) + 19.7);
+                float fine = Noise21(input.uv * (_NoiseScale * 3.8) + 41.2);
+                float edgeNoise = (broad - 0.5) * 0.78
+                                + (medium - 0.5) * 0.42
+                                + (fine - 0.5) * 0.16;
+                float edge = 0.73 + edgeNoise;
+                float softness = max(_Softness, 0.05);
+                float mask = 1.0 - smoothstep(edge - softness, edge + softness, radius);
+
+                // Break up the interior into soft, uneven dust wisps.
+                float cloudTexture = Noise21(input.uv * (_NoiseScale * 2.6) + 8.6);
+                float wisps = saturate(0.38 + broad * 0.42 + medium * 0.34 + fine * 0.18);
+                float centerFade = 1.0 - smoothstep(0.18, 1.12, radius);
+                float alpha = mask * wisps * lerp(0.58, 1.0, centerFade);
+                alpha *= lerp(0.48, 1.0, cloudTexture);
                 alpha *= _Tint.a * input.color.a * _Density;
+
                 half3 color = _Tint.rgb * input.color.rgb;
-                color *= lerp(0.82, 1.12, n2);
+                color *= lerp(0.72, 1.18, broad * 0.65 + cloudTexture * 0.35);
                 return half4(color, saturate(alpha));
             }
             ENDHLSL
