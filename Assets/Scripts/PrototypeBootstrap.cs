@@ -2973,14 +2973,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             BakeTornadoResidentSkinnedMeshes(model);
             ApplyCarlosModelMaterials(model);
 
-            Transform casualSuit = FindChildRecursive(model.transform, "male_casualsuit03");
-            if (casualSuit != null)
-            {
-                casualSuit.localPosition = new Vector3(0f, 0f, -0.1164f);
-                casualSuit.localRotation = Quaternion.identity;
-                casualSuit.localScale = new Vector3(1f, 0.9737f, 0.9229f);
-            }
-
             Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
             if (renderers.Length > 0)
             {
@@ -3005,6 +2997,27 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                     Mathf.Max(0.22f, bounds.size.y * scale + 0.05f),
                     Mathf.Max(0.30f, bounds.size.z * scale + 0.06f));
             }
+            // Apply the suit adjustment after the model's own bounds-based
+            // repositioning/scaling so its authored local transform remains final.
+            Transform[] suitParts = model.GetComponentsInChildren<Transform>(true);
+            int adjustedSuitParts = 0;
+            for (int i = 0; i < suitParts.Length; i++)
+            {
+                if (suitParts[i] == null ||
+                    !string.Equals(suitParts[i].name, "male_casualsuit03", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                suitParts[i].localPosition = new Vector3(0f, 0f, -0.1164f);
+                suitParts[i].localRotation = Quaternion.identity;
+                suitParts[i].localScale = new Vector3(1f, 0.9737f, 0.9229f);
+                adjustedSuitParts++;
+            }
+
+            if (adjustedSuitParts == 0)
+                Debug.LogWarning("Carlos modelinde male_casualsuit03 bulunamadı; kıyafet transformu uygulanamadı.", model);
+            else
+                Debug.Log("male_casualsuit03 transformu uygulandı. Eşleşen parça sayısı: " + adjustedSuitParts, model);
+
             for (int i = 0; i < renderers.Length; i++)
             {
                 if (renderers[i] == null) continue;
