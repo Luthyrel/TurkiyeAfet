@@ -221,7 +221,6 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             return;
         }
 
-        Debug.Log(disasterType + " harita önizlemesi kaydedildi: " + GetSavedPreviewPath(disasterType));
 
         EditorUtility.DisplayDialog(
             "Harita kaydedildi",
