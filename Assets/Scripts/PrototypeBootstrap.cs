@@ -3152,6 +3152,28 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             -(bounds.min.y - rootPosition.y) * scale,
             -boundsOffset.z * scale);
 
+        // This method replaces the preview model with the actual task model.
+        // Apply the suit transform here as well, after the final model placement.
+        Transform[] finalModelParts = model.GetComponentsInChildren<Transform>(true);
+        int adjustedSuitParts = 0;
+        for (int i = 0; i < finalModelParts.Length; i++)
+        {
+            Transform part = finalModelParts[i];
+            if (part == null ||
+                !string.Equals(part.name, "male_casualsuit03", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            part.localPosition = new Vector3(0f, 0f, -0.1164f);
+            part.localRotation = Quaternion.identity;
+            part.localScale = new Vector3(1f, 0.9737f, 0.9229f);
+            adjustedSuitParts++;
+        }
+
+        if (adjustedSuitParts == 0)
+            Debug.LogWarning("Son Carlos modelinde male_casualsuit03 bulunamadı.", model);
+        else
+            Debug.Log("Son Carlos modelinde male_casualsuit03 transformu uygulandı. Eşleşen parça sayısı: " + adjustedSuitParts, model);
+
         for (int i = 0; i < renderers.Length; i++)
         {
             if (renderers[i] == null) continue;
