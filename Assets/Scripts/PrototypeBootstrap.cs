@@ -1373,9 +1373,12 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         Material roof = MakeMaterial("Dağ Evi Koyu Çatısı", new Color32(58, 72, 80, 255));
         Material glass = MakeMaterial("Dağ Evi Pencere Camı", new Color32(71, 107, 123, 255));
         Material warning = MakeMaterial("Çığ Uyarı Levhası", new Color32(193, 54, 42, 255));
-        Material phone = MakeMaterial("Çığ Acil Telefonu", new Color32(37, 60, 66, 255));
-        Material beacon = MakeMaterial("Çığ Sığınağı Yeşil Işığı", new Color32(63, 207, 154, 255));
-        Material phoneEmergency = MakeMaterial("Çığ Acil Çağrı Düğmesi", new Color32(182, 59, 48, 255));
+        // Match the wildfire emergency phone's visual palette without reusing or
+        // cloning any of its scene objects. These materials belong to the avalanche build.
+        Material phone = MakeMaterial("Çığ 112 Telefonu Koyu Metal", new Color32(38, 55, 56, 255));
+        Material beacon = MakeMaterial("Çığ 112 Telefonu Ekran Yeşili", new Color32(69, 235, 172, 255));
+        Material phoneEmergency = MakeMaterial("Çığ 112 Telefonu Acil Tuşu", new Color32(195, 48, 34, 255));
+        Material avalancheHandsetRed = MakeMaterial("Çığ 112 Telefon Ahizesi Kırmızı", new Color32(190, 35, 35, 255));
 
         CreateBox("Karla Kaplı Dağ Eteği", new Vector3(0f, -0.32f, 4f), new Vector3(58f, 0.64f, 58f), snow);
         BuildAvalancheMountain(rock, rockLight, snow, snowBright, snowShadow);
@@ -1389,25 +1392,25 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
         CreateBox("Dağ Evi Acil Telefon Sehpası", new Vector3(12.9f, 0.7f, 5.1f),
             new Vector3(0.5f, 1.3f, 0.38f), timber);
+        // Same proportions and front-facing layout as the wildfire 112 phone,
+        // rebuilt as avalanche-specific objects at the existing avalanche location.
         GameObject emergencyPhone = CreateBox("Çığ Sonrası 112 Acil Telefonu", new Vector3(12.9f, 1.48f, 5.1f),
-            new Vector3(0.5f, 0.38f, 0.22f), phone);
-        CreateChildBox(emergencyPhone.transform, "Telefon Ekranı", new Vector3(0f, 0.015f, 0.52f),
-            new Vector3(0.28f, 0.18f, 0.035f), beacon);
-        GameObject avalancheCallButton = CreateChildBox(emergencyPhone.transform, "Telefon Acil Çağrı Tuşu",
-            new Vector3(0f, -0.29f, 0.52f), new Vector3(0.13f, 0.07f, 0.035f), phoneEmergency);
-        Collider avalancheButtonCollider = avalancheCallButton.GetComponent<Collider>();
-        if (avalancheButtonCollider != null) avalancheButtonCollider.enabled = false;
-        GameObject avalancheHandsetPivot = new GameObject("Çığ Telefon Ahizesi Menteşesi");
-        avalancheHandsetPivot.transform.position = new Vector3(12.9f, 1.72f, 5.22f);
-        GameObject avalancheHandset = CreateChildBox(avalancheHandsetPivot.transform, "Çığ Telefon Ahizesi",
-            Vector3.zero, new Vector3(0.38f, 0.065f, 0.07f), phone);
-        GameObject avalancheHandsetLeft = CreateChildBox(avalancheHandsetPivot.transform, "Ahize Sol Ucu",
-            new Vector3(-0.15f, -0.015f, 0f), new Vector3(0.06f, 0.12f, 0.085f), phone);
-        GameObject avalancheHandsetRight = CreateChildBox(avalancheHandsetPivot.transform, "Ahize Sağ Ucu",
-            new Vector3(0.15f, -0.015f, 0f), new Vector3(0.06f, 0.12f, 0.085f), phone);
+            new Vector3(0.82f, 0.92f, 0.36f), phone);
+        GameObject avalanchePhoneScreen = CreateChildBox(emergencyPhone.transform, "Çığ 112 Telefon Ekranı",
+            new Vector3(0f, 0.17f, -0.205f), new Vector3(0.5f, 0.2f, 0.035f), beacon);
+        GameObject avalancheCallButton = CreateChildBox(emergencyPhone.transform, "Çığ 112 Telefon Acil Çağrı Tuşu",
+            new Vector3(0f, -0.22f, -0.205f), new Vector3(0.23f, 0.2f, 0.06f), phoneEmergency);
         foreach (Collider visualCollider in new[]
-                 { avalancheHandset.GetComponent<Collider>(), avalancheHandsetLeft.GetComponent<Collider>(), avalancheHandsetRight.GetComponent<Collider>() })
+                 { avalanchePhoneScreen.GetComponent<Collider>(), avalancheCallButton.GetComponent<Collider>() })
             if (visualCollider != null) visualCollider.enabled = false;
+
+        GameObject avalancheHandsetPivot = new GameObject("Çığ Telefon Ahizesi Menteşesi");
+        avalancheHandsetPivot.transform.position = new Vector3(12.9f, 1.85f, 4.87f);
+        GameObject avalancheHandset = CreateChildBox(avalancheHandsetPivot.transform, "Çığ Telefon Ahizesi",
+            Vector3.zero, new Vector3(0.58f, 0.11f, 0.12f), avalancheHandsetRed);
+        avalancheHandset.transform.localRotation = Quaternion.Euler(0f, 0f, -8f);
+        Collider avalancheHandsetCollider = avalancheHandset.GetComponent<Collider>();
+        if (avalancheHandsetCollider != null) avalancheHandsetCollider.enabled = false;
         PrototypeInteractable callTask = emergencyPhone.AddComponent<PrototypeInteractable>();
         callTask.Configure(PrototypeAction.CallForAvalancheHelp, "Güvenli yerden 112'yi ara");
         callTask.ConfigureFloodPhoneVisual(avalancheHandsetPivot.transform);
