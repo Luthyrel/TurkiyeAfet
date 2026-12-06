@@ -3285,11 +3285,17 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             if (renderer == null) continue;
 
             Material[] importedMaterials = renderer.sharedMaterials;
+            bool isTeethBase = string.Equals(renderer.name, "teeth_base", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(renderer.gameObject.name, "teeth_base", StringComparison.OrdinalIgnoreCase);
             MeshFilter meshFilter = renderer.GetComponent<MeshFilter>();
             int subMeshCount = meshFilter != null && meshFilter.sharedMesh != null
                 ? meshFilter.sharedMesh.subMeshCount
                 : importedMaterials.Length;
-            int materialCount = Mathf.Max(1, Mathf.Max(importedMaterials.Length, subMeshCount));
+            // teeth_base is the mouth/teeth mesh, not a shoe mesh. Keep exactly
+            // one material slot on it and always use the teeth texture.
+            int materialCount = isTeethBase
+                ? 1
+                : Mathf.Max(1, Mathf.Max(importedMaterials.Length, subMeshCount));
             Material[] runtimeMaterials = new Material[materialCount];
 
             for (int materialIndex = 0; materialIndex < materialCount; materialIndex++)
@@ -3297,27 +3303,30 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 string importedName = materialIndex < importedMaterials.Length && importedMaterials[materialIndex] != null
                     ? importedMaterials[materialIndex].name
                     : string.Empty;
-                int mappedIndex = -1;
-                for (int i = 0; i < materialNames.Length; i++)
+                int mappedIndex = isTeethBase ? 6 : -1;
+                if (!isTeethBase)
                 {
-                    if (importedName.IndexOf(materialNames[i], StringComparison.OrdinalIgnoreCase) >= 0)
+                    for (int i = 0; i < materialNames.Length; i++)
                     {
-                        mappedIndex = i;
-                        break;
+                        if (importedName.IndexOf(materialNames[i], StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            mappedIndex = i;
+                            break;
+                        }
                     }
-                }
-                if (mappedIndex < 0)
-                {
-                    string normalizedName = importedName.ToLowerInvariant();
-                    if (normalizedName.Contains("skin")) mappedIndex = 0;
-                    else if (normalizedName.Contains("eyebrow")) mappedIndex = 1;
-                    else if (normalizedName.Contains("eyelash")) mappedIndex = 2;
-                    else if (normalizedName.Contains("eye")) mappedIndex = 3;
-                    else if (normalizedName.Contains("shirt")) mappedIndex = 4;
-                    else if (normalizedName.Contains("hair")) mappedIndex = 5;
-                    else if (normalizedName.Contains("teeth")) mappedIndex = 6;
-                    else if (normalizedName.Contains("sole")) mappedIndex = 7;
-                    else if (normalizedName.Contains("shoe")) mappedIndex = 8;
+                    if (mappedIndex < 0)
+                    {
+                        string normalizedName = importedName.ToLowerInvariant();
+                        if (normalizedName.Contains("skin")) mappedIndex = 0;
+                        else if (normalizedName.Contains("eyebrow")) mappedIndex = 1;
+                        else if (normalizedName.Contains("eyelash")) mappedIndex = 2;
+                        else if (normalizedName.Contains("eye")) mappedIndex = 3;
+                        else if (normalizedName.Contains("shirt")) mappedIndex = 4;
+                        else if (normalizedName.Contains("hair")) mappedIndex = 5;
+                        else if (normalizedName.Contains("teeth")) mappedIndex = 6;
+                        else if (normalizedName.Contains("sole")) mappedIndex = 7;
+                        else if (normalizedName.Contains("shoe")) mappedIndex = 8;
+                    }
                 }
 
                 Material runtimeMaterial = new Material(shader);
