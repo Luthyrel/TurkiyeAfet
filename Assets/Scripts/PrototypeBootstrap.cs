@@ -119,6 +119,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
     private readonly List<GameObject> tornadoDamageProps = new List<GameObject>();
     private Transform tornadoResidentModelRoot;
     private bool tornadoResidentRenderDiagnosticLoggedAfterMeshCheck;
+    private GameObject tornadoResidentShoes;
 
     public PrototypeScenario Scenario => scenario;
 
@@ -472,6 +473,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 // a deleted map object, or the pause/mission system loses its reference.
                 if (root == editingPreview
                     || root == scenario.gameObject
+                    || root == tornadoResidentShoes
                     || rootsBeforeRuntimeWorld.Contains(root))
                     continue;
 
@@ -2893,6 +2895,44 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         return interaction;
     }
 
+    private void AddTornadoResidentShoes(Transform residentRoot)
+    {
+        GameObject shoePrefab = Resources.Load<GameObject>(
+            "Tornado/Characters/CarlosLying/Shoes/canvas-high-top"
+        );
+
+        if (shoePrefab == null)
+        {
+            Debug.LogError("Canvas high top ayakkabı modeli yüklenemedi!");
+            return;
+        }
+
+        GameObject shoeRoot = Instantiate(shoePrefab);
+        tornadoResidentShoes = shoeRoot;
+        shoeRoot.name = "Carlos Ayakkabıları";
+        shoeRoot.transform.position = new Vector3(0.7573286f, 0.098f, 2.789f);
+        shoeRoot.transform.rotation = Quaternion.identity;
+        shoeRoot.transform.localScale = Vector3.one;
+        shoeRoot.SetActive(false);
+
+        Transform leftShoe = FindChildRecursive(shoeRoot.transform, "Left_Shoe");
+        Transform rightShoe = FindChildRecursive(shoeRoot.transform, "Right_Shoe");
+
+        if (leftShoe == null || rightShoe == null)
+        {
+            Debug.LogError("Ayakkabı parçaları bulunamadı!", shoeRoot);
+            return;
+        }
+
+        leftShoe.localPosition = new Vector3(-0.09599f, 0.05535f, 0.00354f);
+        leftShoe.localRotation = Quaternion.Euler(-76.471f, -4f, 0f);
+        leftShoe.localScale = new Vector3(1.415271f, 1.365798f, 1f);
+
+        rightShoe.localPosition = new Vector3(0.20411f, 0.05535f, 0.00289f);
+        rightShoe.localRotation = Quaternion.Euler(-76.471f, -4f, 0f);
+        rightShoe.localScale = new Vector3(1.447766f, 1.365798f, 1f);
+    }
+
     private Transform FindChildRecursive(Transform parent, string targetName)
     {
         foreach (Transform child in parent)
@@ -2977,6 +3017,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             CreateTornadoPropPart(root.transform, PrimitiveType.Sphere, "Sivil Baş", new Vector3(0f, 1.25f, 0f),
                 new Vector3(0.24f, 0.28f, 0.24f), skin);
         }
+        AddTornadoResidentShoes(root.transform);
         root.SetActive(false);
         return root;
     }
@@ -3652,6 +3693,8 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         RenderSettings.fogDensity = tornadoOriginalFogDensity;
         RenderSettings.fogColor = tornadoOriginalFogColor;
         foreach (GameObject damage in tornadoDamageProps) if (damage != null) damage.SetActive(true);
+        if (tornadoResidentShoes != null)
+            tornadoResidentShoes.SetActive(true);
         // The resident is a dynamically loaded model under a hidden-after-build root.
         // Explicitly activate both levels so the imported mesh cannot remain hidden
         // while its interaction collider is enabled.
