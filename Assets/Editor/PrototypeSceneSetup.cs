@@ -39,7 +39,6 @@ namespace TurkiyeAfet.EditorTools
             EditorBuildSettings.scenes = scenes.ToArray();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("Deprem prototip sahnesi oluşturuldu ve Windows derleme listesinde ilk sıraya alındı: " + ScenePath);
         }
     }
 }
