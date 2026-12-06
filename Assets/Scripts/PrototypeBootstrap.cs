@@ -3007,10 +3007,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 adjustedSuitParts++;
             }
 
-            if (adjustedSuitParts == 0)
-            else
-
-
             for (int i = 0; i < renderers.Length; i++)
             {
                 if (renderers[i] == null) continue;
@@ -3019,7 +3015,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 renderers[i].allowOcclusionWhenDynamic = false;
                 renderers[i].gameObject.layer = root.layer;
             }
-            if (renderers.Length == 0)
         }
         else
         {
@@ -3154,10 +3149,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             part.localScale = new Vector3(1f, 0.9737f, 0.9229f);
             adjustedSuitParts++;
         }
-
-        if (adjustedSuitParts == 0)
-        else
-
 
         for (int i = 0; i < renderers.Length; i++)
         {
@@ -3301,7 +3292,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         {
             if (string.IsNullOrEmpty(textureNames[i])) continue;
             textures[i] = Resources.Load<Texture2D>(textureRoot + textureNames[i]);
-            if (textures[i] == null)
         }
 
         Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
@@ -3385,7 +3375,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             renderer.sharedMaterials = runtimeMaterials;
         }
 
-        if (mappedTextureCount == 0)
     }
 
     private void CreateTornadoCable(string name, Vector3 start, Vector3 end, Material material)
