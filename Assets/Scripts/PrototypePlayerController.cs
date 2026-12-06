@@ -204,7 +204,6 @@ public sealed class PrototypePlayerController : MonoBehaviour
         GameObject characterPrefab = Resources.Load<GameObject>("PlayerCharacter/Models/CivilianMale_FootRig");
         if (characterPrefab == null)
         {
-            Debug.LogError("Oyuncu modeli bulunamadı: Resources/PlayerCharacter/Models/CivilianMale_FootRig.fbx");
             return;
         }
 
@@ -228,7 +227,6 @@ public sealed class PrototypePlayerController : MonoBehaviour
         }
         else
         {
-            Debug.LogError("Oyuncu modelinde görünür mesh bulunamadı.");
         }
 
         characterAnimator = instance.GetComponentInChildren<Animator>(true);
@@ -240,7 +238,6 @@ public sealed class PrototypePlayerController : MonoBehaviour
         if (controller != null)
             characterAnimator.runtimeAnimatorController = controller;
         else
-            Debug.LogError("Oyuncu animasyon denetleyicisi bulunamadı. Unity Editor içe aktarımı tamamlamalı.");
 
         if (characterAnimator.avatar == null || !characterAnimator.avatar.isValid || !characterAnimator.avatar.isHuman)
         {
@@ -256,10 +253,8 @@ public sealed class PrototypePlayerController : MonoBehaviour
         }
 
         if (characterAnimator.avatar == null || !characterAnimator.avatar.isValid || !characterAnimator.avatar.isHuman)
-            Debug.LogError("Sivil karakter için geçerli Humanoid Avatar bulunamadı. Animasyonlar çalıştırılamaz.");
         else if (characterAnimator.runtimeAnimatorController != null
             && !characterAnimator.HasState(0, Animator.StringToHash("Crouch")))
-            Debug.LogError("Animator Controller içinde Crouch durumu bulunamadı.");
 
         characterAnimator.applyRootMotion = false;
         characterAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
@@ -475,7 +470,6 @@ public sealed class PrototypePlayerController : MonoBehaviour
         GameObject armPrefab = Resources.Load<GameObject>("WRADRightArm");
         if (armPrefab == null)
         {
-            Debug.LogError("WRADRightArm modeli Resources içinde bulunamadı.");
             return;
         }
 
@@ -495,7 +489,6 @@ public sealed class PrototypePlayerController : MonoBehaviour
         if (firstPersonWristBone == null || forearmBone == null || firstPersonIndexRoot == null
             || firstPersonMiddleRoot == null || firstPersonRingRoot == null || firstPersonPinkyRoot == null)
         {
-            Debug.LogError("WRAD sağ kol modelinde bilek veya parmak kemikleri bulunamadı.");
             firstPersonHandVisual.SetActive(false);
             return;
         }
@@ -558,7 +551,6 @@ public sealed class PrototypePlayerController : MonoBehaviour
         Texture2D skinTexture = Resources.Load<Texture2D>("WRADArmTanBase");
         if (skinTexture == null)
         {
-            Debug.LogWarning("WRAD kol ten dokusu Resources içinde bulunamadı.");
             return;
         }
 
