@@ -43,7 +43,7 @@ public class GameManager : MonoBehaviour
     public void ChangeState(GameState newState)
     {
         CurrentState = newState;
-        Debug.Log("Oyun durumu: " + CurrentState);
+
     }
 
     public void StartProvinceSelection()
