@@ -382,9 +382,6 @@ internal static class QuaterniusPlayerSetup
         AnimationClip[] characterClips = LoadClips(CivilianCharacterPath);
         AnimationClip[] libraryClips = LoadClips(AnimationPath);
 
-        Debug.Log("UAL ANİMASYON LİSTESİ:\n" +
-            string.Join("\n", libraryClips.Select(clip => clip.name)));
-
         // Importer settings can be saved before Unity has materialized FBX
         // sub-assets. Force a synchronous import once the first clip lookup is
         // empty, then query the imported clips again before giving up.
@@ -466,11 +463,6 @@ internal static class QuaterniusPlayerSetup
         AssetDatabase.SaveAssets();
         AssetDatabase.DeleteAsset(CrouchArmsMaskPath);
 
-        Debug.Log("Oyuncu animasyon denetleyicisi hazırlandı. Kullanılan klipler: "
-            + idle.name + ", " + walk.name + ", " + jog.name + ", " + crouch.name
-            + (crouchWalk != null ? ", " + crouchWalk.name : string.Empty)
-            + (tableProtection != null ? ", masa korunma: " + tableProtection.name
-                : ". Kaynaklarda masa korunma/tutunma klibi bulunamadı; E animasyonu kurulmadı."));
     }
 
     private static void RemoveCrouchLegLayer(AnimatorController controller)
