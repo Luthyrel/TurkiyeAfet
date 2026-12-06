@@ -6040,7 +6040,10 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             dustMaterial.SetFloat("_Softness", 0.30f);
             dustMaterial.SetFloat("_NoiseScale", 7f);
             dustMaterial.SetFloat("_Density", 1.0f);
+            // Eski heyelan toz materyalini tamamen değiştir; yeni shader'ı bu Particle System'e ata.
+            renderer.sharedMaterial = null;
             renderer.sharedMaterial = dustMaterial;
+            Debug.Log("Heyelan toz shader'ı atandı: " + renderer.sharedMaterial.shader.name);
         }
         else
             Debug.LogError("Heyelan toz shader'ı bulunamadı: TurkiyeAfet/LandslideDust");
