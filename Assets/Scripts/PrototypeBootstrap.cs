@@ -1376,7 +1376,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             phone = CreateBox("Çığ Sonrası 112 Acil Telefonu", new Vector3(12.9f, 1.65f, 5.1f),
                 new Vector3(0.82f, 0.92f, 0.36f), darkMetal);
         phone.transform.position = new Vector3(12.9f, 1.65f, 5.1f);
-        phone.transform.rotation = Quaternion.identity;
+        phone.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
         phone.transform.localScale = new Vector3(0.82f, 0.92f, 0.36f);
         Renderer phoneRenderer = phone.GetComponent<Renderer>();
         if (phoneRenderer != null)
@@ -1384,9 +1384,9 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
         GameObject screen = GameObject.Find("Telefon Ekranı");
         if (screen == null)
-            screen = CreateBox("Telefon Ekranı", new Vector3(12.9f, 1.82f, 4.89f),
+            screen = CreateBox("Telefon Ekranı", new Vector3(12.9f, 1.82f, 5.31f),
                 new Vector3(0.5f, 0.2f, 0.035f), screenGreen);
-        screen.transform.position = new Vector3(12.9f, 1.82f, 4.89f);
+        screen.transform.position = new Vector3(12.9f, 1.82f, 5.31f);
         screen.transform.rotation = Quaternion.identity;
         screen.transform.localScale = new Vector3(0.5f, 0.2f, 0.035f);
         Renderer screenRenderer = screen.GetComponent<Renderer>();
@@ -1398,9 +1398,9 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
         GameObject callButton = GameObject.Find("Çığ 112 Telefon Acil Çağrı Tuşu");
         if (callButton == null)
-            callButton = CreateBox("Çığ 112 Telefon Acil Çağrı Tuşu", new Vector3(12.9f, 1.43f, 4.88f),
+            callButton = CreateBox("Çığ 112 Telefon Acil Çağrı Tuşu", new Vector3(12.9f, 1.43f, 5.32f),
                 new Vector3(0.23f, 0.2f, 0.06f), emergencyRed);
-        callButton.transform.position = new Vector3(12.9f, 1.43f, 4.88f);
+        callButton.transform.position = new Vector3(12.9f, 1.43f, 5.32f);
         callButton.transform.rotation = Quaternion.identity;
         callButton.transform.localScale = new Vector3(0.23f, 0.2f, 0.06f);
         Renderer buttonRenderer = callButton.GetComponent<Renderer>();
@@ -1413,7 +1413,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         GameObject handsetPivot = GameObject.Find("Çığ Telefon Ahizesi Menteşesi");
         if (handsetPivot == null)
             handsetPivot = new GameObject("Çığ Telefon Ahizesi Menteşesi");
-        handsetPivot.transform.position = new Vector3(12.9f, 2.02f, 4.87f);
+        handsetPivot.transform.position = new Vector3(12.9f, 2.02f, 5.33f);
         handsetPivot.transform.rotation = Quaternion.identity;
 
         Transform handsetTransform = handsetPivot.transform.Find("Çığ Telefon Ahizesi");
@@ -1497,11 +1497,11 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         GameObject emergencyPhone = CreateBox("Çığ Sonrası 112 Acil Telefonu", new Vector3(12.9f, 1.65f, 5.1f),
             new Vector3(0.82f, 0.92f, 0.36f), phone);
         GameObject avalanchePhoneScreen = CreateBox("Telefon Ekranı",
-            new Vector3(12.9f, 1.82f, 4.89f), new Vector3(0.5f, 0.2f, 0.035f), beacon);
+            new Vector3(12.9f, 1.82f, 5.31f), new Vector3(0.5f, 0.2f, 0.035f), beacon);
         GameObject avalancheCallButton = CreateBox("Çığ 112 Telefon Acil Çağrı Tuşu",
-            new Vector3(12.9f, 1.43f, 4.88f), new Vector3(0.23f, 0.2f, 0.06f), phoneEmergency);
+            new Vector3(12.9f, 1.43f, 5.32f), new Vector3(0.23f, 0.2f, 0.06f), phoneEmergency);
         GameObject avalancheHandsetPivot = new GameObject("Çığ Telefon Ahizesi Menteşesi");
-        avalancheHandsetPivot.transform.position = new Vector3(12.9f, 2.02f, 4.87f);
+        avalancheHandsetPivot.transform.position = new Vector3(12.9f, 2.02f, 5.33f);
         GameObject avalancheHandset = CreateBox("Çığ Telefon Ahizesi",
             avalancheHandsetPivot.transform.position, new Vector3(0.58f, 0.11f, 0.12f), avalancheHandsetRed);
         avalancheHandset.transform.SetParent(avalancheHandsetPivot.transform, false);
