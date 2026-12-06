@@ -116,11 +116,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
 
             if (holdingTable && !aligned)
             {
-                Debug.Log(
-                    $"Tutunma hizası: Mesafe={distance:F2}, " +
-                    $"Açı={angle:F1}, " +
-                    $"Tutunuyor={holdingTable}"
-                );
+
             }
 
             return aligned;
