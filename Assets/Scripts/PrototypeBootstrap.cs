@@ -1303,23 +1303,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         Material deciduous = MakeMaterial("Yapraklı Ağaç Tacı", new Color32(83, 110, 67, 255));
         Material wetMud = MakeMaterial("Akışkan Koyu Çamur", new Color32(91, 67, 48, 255));
         Material freshMud = MakeMaterial("Yeni Kopmuş Islak Toprak", new Color32(126, 88, 59, 255));
-        Shader landslideMudShader = Shader.Find("TurkiyeAfet/LandslideMud");
-        if (landslideMudShader != null)
-        {
-            wetMud.shader = landslideMudShader;
-            wetMud.SetColor("_BaseColor", new Color32(91, 67, 48, 255));
-            wetMud.SetFloat("_NoiseScale", 5.5f);
-            wetMud.SetFloat("_Displacement", 0.12f);
-            wetMud.SetFloat("_Wetness", 0.72f);
-
-            freshMud.shader = landslideMudShader;
-            freshMud.SetColor("_BaseColor", new Color32(126, 88, 59, 255));
-            freshMud.SetFloat("_NoiseScale", 5.0f);
-            freshMud.SetFloat("_Displacement", 0.10f);
-            freshMud.SetFloat("_Wetness", 0.38f);
-        }
-        else
-            Debug.LogError("Heyelan toprak shader'ı bulunamadı: TurkiyeAfet/LandslideMud");
         Material road = MakeMaterial("Dağ Köyü Asfaltı", new Color32(55, 62, 61, 255));
         Material roadEdge = MakeMaterial("Yol Kenarı Taşı", new Color32(133, 132, 117, 255));
         Material wall = MakeMaterial("Köy Evi Sıvası", new Color32(185, 169, 137, 255));
@@ -6048,32 +6031,19 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         shape.shapeType = ParticleSystemShapeType.Box;
         shape.scale = new Vector3(16f, 1.4f, 2.5f);
         ParticleSystemRenderer renderer = landslideDust.GetComponent<ParticleSystemRenderer>();
-        if (materials.TryGetValue("Akışkan Koyu Çamur", out Material mudMaterial)
-            && mudMaterial != null && mudMaterial.shader != null)
+        Shader dustShader = Shader.Find("TurkiyeAfet/LandslideDust");
+        if (dustShader != null)
         {
-            // Use the same URP shader already used by the landslide materials. Particle-only
-            // shaders can be stripped from player builds and then render bright pink.
-            Material particleMaterial = new Material(mudMaterial.shader);
-            particleMaterial.name = "Heyelan Tozu Şeffaf Parçacık Malzemesi";
-            Color dustTint = new Color32(156, 130, 104, 210);
-            if (particleMaterial.HasProperty("_BaseColor")) particleMaterial.SetColor("_BaseColor", dustTint);
-            if (particleMaterial.HasProperty("_Color")) particleMaterial.SetColor("_Color", dustTint);
-            particleMaterial.SetOverrideTag("RenderType", "Transparent");
-            if (particleMaterial.HasProperty("_Surface")) particleMaterial.SetFloat("_Surface", 1f);
-            if (particleMaterial.HasProperty("_Blend")) particleMaterial.SetFloat("_Blend", 0f);
-            if (particleMaterial.HasProperty("_SrcBlend"))
-                particleMaterial.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            if (particleMaterial.HasProperty("_DstBlend"))
-                particleMaterial.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            if (particleMaterial.HasProperty("_ZWrite")) particleMaterial.SetInt("_ZWrite", 0);
-            particleMaterial.DisableKeyword("_ALPHATEST_ON");
-            particleMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            particleMaterial.EnableKeyword("_ALPHABLEND_ON");
-            particleMaterial.renderQueue = 3000;
-            renderer.sharedMaterial = particleMaterial;
+            Material dustMaterial = new Material(dustShader);
+            dustMaterial.name = "Heyelan Tozu - Prosedürel Yumuşak Doku";
+            dustMaterial.SetColor("_Tint", new Color32(156, 130, 104, 210));
+            dustMaterial.SetFloat("_Softness", 0.30f);
+            dustMaterial.SetFloat("_NoiseScale", 7f);
+            dustMaterial.SetFloat("_Density", 1.0f);
+            renderer.sharedMaterial = dustMaterial;
         }
         else
-            Debug.LogWarning("Heyelan parçacıkları için kullanılabilir URP materyali bulunamadı.");
+            Debug.LogError("Heyelan toz shader'ı bulunamadı: TurkiyeAfet/LandslideDust");
         renderer.renderMode = ParticleSystemRenderMode.Billboard;
     }
 
