@@ -274,7 +274,7 @@ public sealed class PrototypeUI : MonoBehaviour
         tableHoldKeyLabel = AddText(tableCard, "Masa Tuşu",
             PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + " / SOL TIK",
             new Vector2(0.20f, 0.53f), new Vector2(0.43f, 0.86f), 22, cyan, TextAnchor.MiddleLeft);
-        AddText(tableCard, "Masa Açıklaması", "Depremde güvenli masanın yanına geç ve E veya sol tıkla tutun. Sarsıntı sürerken masanın altında kal.",
+        AddText(tableCard, "Masa Açıklaması", "Depremde güvenli masanın yanına geç ve etkileşim tuşuna veya sol tıka basılı tutun. Sarsıntı sürerken masanın altında kal.",
             new Vector2(0.20f, 0.14f), new Vector2(0.93f, 0.55f), 18, Color.white, TextAnchor.MiddleLeft);
         AddButton(controlsPage.transform, "Tuşlar Geri", "ANA MENÜYE DÖN",
             new Vector2(0.39f, 0.035f), new Vector2(0.61f, 0.10f), false, ShowMainPage);
@@ -760,7 +760,7 @@ public sealed class PrototypeUI : MonoBehaviour
         string[] names = { "İleri", "Geri", "Sola", "Sağa", "Koş", "Çömel", "Etkileşim" };
         for (int i = 0; i < actions.Length; i++)
         {
-            float top = 0.70f - i * 0.085f;
+            float top = 0.70f - i * 0.072f;
             AddText(panel, names[i] + " Etiketi", names[i],
                 new Vector2(0.12f, top - 0.045f), new Vector2(0.43f, top + 0.025f),
                 18, Color.white, TextAnchor.MiddleLeft);
@@ -775,7 +775,7 @@ public sealed class PrototypeUI : MonoBehaviour
         }
 
         rebindStatusText = AddText(panel, "Tuş Atama Durumu", "Bir tuş atamak için DEĞİŞTİR'e bas.",
-            new Vector2(0.08f, 0.13f), new Vector2(0.92f, 0.22f), 15,
+            new Vector2(0.08f, 0.12f), new Vector2(0.92f, 0.18f), 15,
             new Color32(177, 198, 213, 255), TextAnchor.MiddleCenter);
         AddButton(panel, "Tuş Atamaları Geri", "AYARLARA DÖN",
             new Vector2(0.32f, 0.045f), new Vector2(0.68f, 0.12f),
