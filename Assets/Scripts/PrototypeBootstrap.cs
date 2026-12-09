@@ -1058,6 +1058,19 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             if (removedGeneratedRoots[i] != null)
                 Undo.DestroyObjectImmediate(removedGeneratedRoots[i]);
 
+        // Older saved wildfire previews still contain the 22 ground-level cylinders
+        // that were removed from the current flame-front generation code.
+        if (disasterType == GameManager.DisasterType.Wildfire)
+        {
+            Transform[] wildfirePreviewItems = rebuiltPreview.GetComponentsInChildren<Transform>(true);
+            for (int i = wildfirePreviewItems.Length - 1; i >= 0; i--)
+            {
+                Transform item = wildfirePreviewItems[i];
+                if (item != null && item.name.StartsWith("Yangın Öncesi Kuru Çalı ", StringComparison.Ordinal))
+                    Undo.DestroyObjectImmediate(item.gameObject);
+            }
+        }
+
         Dictionary<string, int> sourceRootOrdinals = new Dictionary<string, int>();
         for (int i = 0; i < sourcePreview.transform.childCount; i++)
         {
