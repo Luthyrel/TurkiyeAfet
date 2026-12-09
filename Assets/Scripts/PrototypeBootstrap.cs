@@ -5181,10 +5181,11 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             main.duration = 8f;
             main.startLifetime = new ParticleSystem.MinMaxCurve(4.5f, 8f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(0.45f, 1.15f);
+            // Keep every smoke billboard square and at a constant size for its lifetime.
             main.startSize3D = true;
-            main.startSizeX = new ParticleSystem.MinMaxCurve(1.15f, 2.15f);
-            main.startSizeY = new ParticleSystem.MinMaxCurve(1.75f, 3.1f);
-            main.startSizeZ = new ParticleSystem.MinMaxCurve(1f, 1.8f);
+            main.startSizeX = new ParticleSystem.MinMaxCurve(2f);
+            main.startSizeY = new ParticleSystem.MinMaxCurve(2f);
+            main.startSizeZ = new ParticleSystem.MinMaxCurve(2f);
             main.startColor = new ParticleSystem.MinMaxGradient(
                 new Color(0.20f, 0.21f, 0.20f, 0.42f), new Color(0.42f, 0.41f, 0.38f, 0.54f));
             main.gravityModifier = -0.035f;
@@ -5199,10 +5200,9 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             shape.radius = UnityEngine.Random.Range(0.18f, 0.38f);
             shape.rotation = new Vector3(-8f, 0f, 0f);
 
+            // Do not let smoke particles narrow, shrink, or grow while they rise.
             var sizeOverLifetime = particles.sizeOverLifetime;
-            sizeOverLifetime.enabled = true;
-            sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f,
-                new AnimationCurve(new Keyframe(0f, 0.65f), new Keyframe(0.3f, 1f), new Keyframe(1f, 1.4f)));
+            sizeOverLifetime.enabled = false;
             var colorOverLifetime = particles.colorOverLifetime;
             colorOverLifetime.enabled = true;
             Gradient fade = new Gradient();
