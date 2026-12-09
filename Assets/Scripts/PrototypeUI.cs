@@ -12,6 +12,11 @@ public sealed class PrototypeUI : MonoBehaviour
     private Canvas canvas;
     private GameObject mainPage;
     private GameObject controlsPage;
+    private GameObject keyBindingsPage;
+    private Text moveForwardKeyLabel, moveBackwardKeyLabel, moveLeftKeyLabel, moveRightKeyLabel;
+    private Text runKeyLabel, crouchKeyLabel, interactKeyLabel, rebindStatusText;
+    private Text[] rebindValueLabels = new Text[7];
+    private PrototypeKeyBindings.Action? waitingForKey;
     private GameObject provincePage;
     private GameObject introPage;
     private GameObject hudPage;
@@ -89,6 +94,7 @@ public sealed class PrototypeUI : MonoBehaviour
         BuildHud();
         BuildPausePage();
         BuildSettingsPage();
+        BuildKeyBindingsPage();
         BuildResultPage();
         ShowMainPage();
     }
@@ -219,12 +225,13 @@ public sealed class PrototypeUI : MonoBehaviour
         AddText(controlsPage.transform, "Açıklama", "Hareket ve etkileşim tuşları",
             new Vector2(0.08f, 0.81f), new Vector2(0.92f, 0.87f), 18, muted, TextAnchor.MiddleLeft);
 
-        AddControlCard(controlsPage.transform, "Hareket", "W A S D", "Yürü ve yön değiştir", 0, 0, cyan, blue);
-        AddControlCard(controlsPage.transform, "Etkileşim", "E  /  SOL TIK", "Nesnelerle etkileş; görev nesnesini kullan", 1, 0, cyan, blue);
-        AddControlCard(controlsPage.transform, "Koş", "SHIFT", "Basılı tutarak koş", 2, 0, cyan, blue);
-        AddControlCard(controlsPage.transform, "Çömel", "C", "Çömel veya ayağa kalk", 0, 1, cyan, blue);
-        AddControlCard(controlsPage.transform, "Duraklat", "ESC", "Oyunu duraklat veya menüyü aç", 1, 1, cyan, blue);
-        AddControlCard(controlsPage.transform, "İncele", "E  /  SOL TIK", "Bazı bulguları yakından incelemek için basılı tut", 2, 1, cyan, blue);
+        moveForwardKeyLabel = AddControlCard(controlsPage.transform, "İleri", PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveForward), "İleri yürü", 0, 0, cyan, blue);
+        interactKeyLabel = AddControlCard(controlsPage.transform, "Etkileşim", PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + " / SOL TIK", "Nesnelerle etkileş; görev nesnesini kullan", 1, 0, cyan, blue);
+        runKeyLabel = AddControlCard(controlsPage.transform, "Koş", PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Run), "Basılı tutarak koş", 2, 0, cyan, blue);
+        crouchKeyLabel = AddControlCard(controlsPage.transform, "Çömel", PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Crouch), "Çömel veya ayağa kalk", 0, 1, cyan, blue);
+        moveBackwardKeyLabel = AddControlCard(controlsPage.transform, "Geri", PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveBackward), "Geri yürü", 1, 1, cyan, blue);
+        moveLeftKeyLabel = AddControlCard(controlsPage.transform, "Sola", PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveLeft), "Sola yürü", 2, 1, cyan, blue);
+        moveRightKeyLabel = AddControlCard(controlsPage.transform, "Sağa", PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveRight), "Sağa yürü", 0, 2, cyan, blue);
 
         RectTransform tableCard = MakeRect(controlsPage.transform, "Deprem Masaya Tutunma Kartı",
             new Vector2(0.08f, 0.12f), new Vector2(0.92f, 0.29f));
@@ -238,7 +245,7 @@ public sealed class PrototypeUI : MonoBehaviour
             new Vector2(0.39f, 0.035f), new Vector2(0.61f, 0.10f), false, ShowMainPage);
     }
 
-    private void AddControlCard(Transform parent, string title, string keys, string description,
+    private Text AddControlCard(Transform parent, string title, string keys, string description,
         int column, int row, Color cyan, Color blue)
     {
         float left = 0.08f + column * 0.285f;
@@ -249,10 +256,11 @@ public sealed class PrototypeUI : MonoBehaviour
         DrawControlIcon(card, title, cyan, blue);
         AddText(card, "Kontrol Başlığı", title, new Vector2(0.33f, 0.67f), new Vector2(0.95f, 0.90f),
             18, Color.white, TextAnchor.MiddleLeft);
-        AddText(card, "Tuş İkonu", keys, new Vector2(0.33f, 0.39f), new Vector2(0.95f, 0.68f),
+        Text keyLabel = AddText(card, "Tuş İkonu", keys, new Vector2(0.33f, 0.39f), new Vector2(0.95f, 0.68f),
             21, column == 1 ? blue : cyan, TextAnchor.MiddleLeft);
         AddText(card, "Kontrol Açıklaması", description, new Vector2(0.33f, 0.07f), new Vector2(0.95f, 0.38f),
             15, new Color32(177, 198, 213, 255), TextAnchor.MiddleLeft);
+        return keyLabel;
     }
 
     private void DrawControlIcon(Transform parent, string kind, Color cyan, Color blue)
@@ -654,7 +662,7 @@ public sealed class PrototypeUI : MonoBehaviour
             22, Color.white, TextAnchor.MiddleCenter);
 
         Text volumeLabel = AddText(panel, "Ses Etiketi",
-            "SES SEVİYESİ", new Vector2(0.10f, 0.39f), new Vector2(0.90f, 0.47f),
+            "SES SEVİYESİ", new Vector2(0.10f, 0.42f), new Vector2(0.90f, 0.49f),
             22, Color.white, TextAnchor.MiddleCenter);
 
         PrototypePlayerController player = FindAnyObjectByType<PrototypePlayerController>();
@@ -674,7 +682,7 @@ public sealed class PrototypeUI : MonoBehaviour
 
         Slider volumeSlider = CreateSettingsSlider(
             panel, "Ses Kaydırıcısı",
-            new Vector2(0.12f, 0.31f), new Vector2(0.88f, 0.36f),
+            new Vector2(0.12f, 0.35f), new Vector2(0.88f, 0.40f),
             0f, 1f, PrototypeAudio.GetMasterVolume());
 
         volumeSlider.onValueChanged.AddListener(value =>
@@ -686,8 +694,11 @@ public sealed class PrototypeUI : MonoBehaviour
         sensitivityLabel.text = "HASSASİYET: " + sensitivitySlider.value.ToString("F2");
         volumeLabel.text = "SES SEVİYESİ: " + Mathf.RoundToInt(volumeSlider.value * 100f) + "%";
 
+        AddButton(panel, "Tuş Atamaları", "TUŞ ATAMALARI",
+            new Vector2(0.22f, 0.21f), new Vector2(0.78f, 0.30f),
+            false, ShowKeyBindingsPage);
         AddButton(panel, "Ayarlar Geri", "GERİ",
-            new Vector2(0.32f, 0.10f), new Vector2(0.68f, 0.20f),
+            new Vector2(0.32f, 0.08f), new Vector2(0.68f, 0.17f),
             false, ReturnFromSettings);
     }
 
@@ -1295,6 +1306,7 @@ public sealed class PrototypeUI : MonoBehaviour
         hudPage.SetActive(active == hudPage);
         pausePage.SetActive(active == pausePage);
         settingsPage.SetActive(active == settingsPage);
+        keyBindingsPage.SetActive(active == keyBindingsPage);
         resultPage.SetActive(active == resultPage);
         if (EventSystem.current != null)
             EventSystem.current.SetSelectedGameObject(null);
