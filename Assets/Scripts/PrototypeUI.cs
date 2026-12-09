@@ -251,13 +251,20 @@ public sealed class PrototypeUI : MonoBehaviour
         AddText(controlsPage.transform, "Açıklama", "Hareket ve etkileşim tuşları",
             new Vector2(0.08f, 0.81f), new Vector2(0.92f, 0.87f), 18, muted, TextAnchor.MiddleLeft);
 
-        moveForwardKeyLabel = AddControlCard(controlsPage.transform, "İleri", PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveForward), "İleri yürü", 0, 0, cyan, blue);
-        interactKeyLabel = AddControlCard(controlsPage.transform, "Etkileşim", PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + " / SOL TIK", "Nesnelerle etkileş; görev nesnesini kullan", 1, 0, cyan, blue);
-        runKeyLabel = AddControlCard(controlsPage.transform, "Koş", PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Run), "Basılı tutarak koş", 2, 0, cyan, blue);
-        crouchKeyLabel = AddControlCard(controlsPage.transform, "Çömel", PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Crouch), "Çömel veya ayağa kalk", 0, 1, cyan, blue);
-        moveBackwardKeyLabel = AddControlCard(controlsPage.transform, "Geri", PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveBackward), "Geri yürü", 1, 1, cyan, blue);
-        moveLeftKeyLabel = AddControlCard(controlsPage.transform, "Sola", PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveLeft), "Sola yürü", 2, 1, cyan, blue);
-        moveRightKeyLabel = AddControlCard(controlsPage.transform, "Sağa", PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveRight), "Sağa yürü", 0, 2, cyan, blue);
+        moveForwardKeyLabel = AddControlCard(controlsPage.transform, "Hareket",
+            GetMovementKeysLabel(), "Yürü ve yön değiştir", 0, 0, cyan, blue);
+        interactKeyLabel = AddControlCard(controlsPage.transform, "Etkileşim",
+            PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + " / SOL TIK",
+            "Nesnelerle etkileş; görev nesnesini kullan", 1, 0, cyan, blue);
+        runKeyLabel = AddControlCard(controlsPage.transform, "Koş",
+            PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Run), "Basılı tutarak koş", 2, 0, cyan, blue);
+        crouchKeyLabel = AddControlCard(controlsPage.transform, "Çömel",
+            PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Crouch), "Çömel veya ayağa kalk", 0, 1, cyan, blue);
+        AddControlCard(controlsPage.transform, "Duraklat", "ESC",
+            "Oyunu duraklat veya menüyü aç", 1, 1, cyan, blue);
+        AddControlCard(controlsPage.transform, "İncele",
+            PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + " / SOL TIK",
+            "Bazı bulguları yakından incelemek için basılı tut", 2, 1, cyan, blue);
 
         RectTransform tableCard = MakeRect(controlsPage.transform, "Deprem Masaya Tutunma Kartı",
             new Vector2(0.08f, 0.12f), new Vector2(0.92f, 0.29f));
@@ -434,6 +441,7 @@ public sealed class PrototypeUI : MonoBehaviour
 
     private void ShowControlsPage()
     {
+        RefreshControlsPageLabels();
         SetPages(controlsPage);
         owner.SetPlayerControls(false);
     }
@@ -793,16 +801,17 @@ public sealed class PrototypeUI : MonoBehaviour
                 rebindValueLabels[i].text = PrototypeKeyBindings.GetLabel(actions[i]);
     }
 
+    private string GetMovementKeysLabel()
+    {
+        return PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveForward) + " "
+            + PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveLeft) + " "
+            + PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveBackward) + " "
+            + PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveRight);
+    }
+
     private void RefreshControlsPageLabels()
     {
-        if (moveForwardKeyLabel != null)
-            moveForwardKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveForward) + " "
-                + PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveLeft) + " "
-                + PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveBackward) + " "
-                + PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveRight);
-        if (moveBackwardKeyLabel != null) moveBackwardKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveBackward);
-        if (moveLeftKeyLabel != null) moveLeftKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveLeft);
-        if (moveRightKeyLabel != null) moveRightKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveRight);
+        if (moveForwardKeyLabel != null) moveForwardKeyLabel.text = GetMovementKeysLabel();
         if (runKeyLabel != null) runKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Run);
         if (crouchKeyLabel != null) crouchKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Crouch);
         if (interactKeyLabel != null) interactKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + " / SOL TIK";
