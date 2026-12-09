@@ -557,8 +557,7 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             || HasLegacyProceduralSharedTrees(savedPreview, disasterType)
             // Avalanche's old saved phone hierarchy predates the wildfire-style
             // phone. Rebuild and merge saved map edits so the new phone is applied.
-            || disasterType == GameManager.DisasterType.Avalanche
-;
+            || disasterType == GameManager.DisasterType.Avalanche;
         if (rebuildFromCurrentCode
             && bootstrap.RegenerateMapEditingPreviewFromSavedPrefabForEditor(disasterType, savedPreview))
         {
