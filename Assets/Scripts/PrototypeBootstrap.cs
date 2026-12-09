@@ -5117,6 +5117,9 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             float edgeNoise = Mathf.PerlinNoise(2.6f, v * 9f + 1.8f);
             float halfWidth = Mathf.Max(0.012f, 0.47f * Mathf.Pow(1f - v, 0.68f)
                 * Mathf.Lerp(0.8f, 1.08f, edgeNoise));
+            // The outer flame color depends only on this row's v value.
+            // Calculate it once per row instead of repeating the same Lerp for every pixel.
+            Color outer = Color.Lerp(new Color(0.42f, 0.035f, 0.008f), new Color(1f, 0.16f, 0.015f), 1f - v);
             for (int x = 0; x < width; x++)
             {
                 float u = x / (float)(width - 1);
@@ -5126,7 +5129,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 float alpha = edge * Mathf.Lerp(0.48f, 1f, turbulence);
 
                 float core = Mathf.Clamp01((1f - distance) * 1.7f) * (1f - v * 0.72f);
-                Color outer = Color.Lerp(new Color(0.42f, 0.035f, 0.008f), new Color(1f, 0.16f, 0.015f), 1f - v);
                 Color inner = Color.Lerp(new Color(1f, 0.32f, 0.025f), new Color(1f, 0.91f, 0.48f), core);
                 Color color = Color.Lerp(outer, inner, core * 0.88f);
                 pixels[y * width + x] = new Color(color.r, color.g, color.b, alpha);
@@ -5511,7 +5513,10 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         for (int i = 0; i < wildfireFlameLayers.Count; i++)
             if (wildfireFlameLayers[i] != null && wildfireFlameLayers[i].activeSelf != (i < activeLayers))
                 wildfireFlameLayers[i].SetActive(i < activeLayers);
-        for (int i = 0; i < wildfireFlameLights.Count; i++)
+        // Lights are appended three at a time for each flame layer, so inactive
+        // later layers never need to be checked during this per-frame update.
+        int activeLightCount = Mathf.Min(activeLayers * 3, wildfireFlameLights.Count);
+        for (int i = 0; i < activeLightCount; i++)
         {
             Light flameLight = wildfireFlameLights[i];
             if (flameLight == null || !flameLight.gameObject.activeInHierarchy) continue;
