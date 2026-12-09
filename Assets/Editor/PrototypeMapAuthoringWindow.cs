@@ -143,14 +143,17 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         if (handset == null)
             return;
 
-        Renderer handsetRenderer = handset.GetComponent<Renderer>();
-        if (handsetRenderer == null)
-            handsetRenderer = handset.GetComponentInChildren<Renderer>(true);
-        if (handsetRenderer == null || handsetRenderer.sharedMaterial == null)
-            return;
+        // Keep the preview material as a real project asset. A transient Material
+        // assigned to a saved prefab can lose its shader reference and appear pink.
+        const string materialFolder = "Assets/Resources/MapAuthoring/GeneratedPreviews";
+        const string materialPath = materialFolder + "/WildfireHandsetRed.mat";
+        if (!AssetDatabase.IsValidFolder("Assets/Resources"))
+            AssetDatabase.CreateFolder("Assets", "Resources");
+        if (!AssetDatabase.IsValidFolder("Assets/Resources/MapAuthoring"))
+            AssetDatabase.CreateFolder("Assets/Resources", "MapAuthoring");
+        if (!AssetDatabase.IsValidFolder(materialFolder))
+            AssetDatabase.CreateFolder("Assets/Resources/MapAuthoring", "GeneratedPreviews");
 
-        // Do not clone the preview's generated material: its runtime shader reference
-        // may not be serializable in an editor prefab and can render magenta.
         Shader redShader = Shader.Find("Universal Render Pipeline/Lit");
         if (redShader == null)
             redShader = Shader.Find("Standard");
@@ -160,8 +163,18 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             return;
         }
 
-        Material redMaterial = new Material(redShader);
-        redMaterial.name = "Orman Acil Telefon Ahizesi Kırmızı (Önizleme)";
+        Material redMaterial = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+        if (redMaterial == null)
+        {
+            redMaterial = new Material(redShader);
+            redMaterial.name = "WildfireHandsetRed";
+            AssetDatabase.CreateAsset(redMaterial, materialPath);
+        }
+        else if (redMaterial.shader != redShader)
+        {
+            redMaterial.shader = redShader;
+        }
+
         Color red = new Color32(190, 35, 35, 255);
         if (redMaterial.HasProperty("_BaseColor"))
             redMaterial.SetColor("_BaseColor", red);
@@ -169,9 +182,25 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             redMaterial.SetColor("_Color", red);
         if (redMaterial.HasProperty("_Smoothness"))
             redMaterial.SetFloat("_Smoothness", 0.28f);
-        handsetRenderer.sharedMaterial = redMaterial;
-        EditorUtility.SetDirty(handsetRenderer);
         EditorUtility.SetDirty(redMaterial);
+
+        Renderer[] handsetRenderers = handset.GetComponentsInChildren<Renderer>(true);
+        for (int rendererIndex = 0; rendererIndex < handsetRenderers.Length; rendererIndex++)
+        {
+            Renderer handsetRenderer = handsetRenderers[rendererIndex];
+            if (handsetRenderer == null)
+                continue;
+
+            Material[] materials = handsetRenderer.sharedMaterials;
+            if (materials.Length == 0)
+                materials = new Material[1];
+            for (int materialIndex = 0; materialIndex < materials.Length; materialIndex++)
+                materials[materialIndex] = redMaterial;
+            handsetRenderer.sharedMaterials = materials;
+            EditorUtility.SetDirty(handsetRenderer);
+        }
+
+        AssetDatabase.SaveAssets();
     }
 
     private static void GeneratePreview(int disasterIndex)
