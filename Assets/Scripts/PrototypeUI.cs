@@ -130,6 +130,32 @@ public sealed class PrototypeUI : MonoBehaviour
         if (keyboard == null)
             return;
 
+        if (waitingForKey.HasValue)
+        {
+            if (keyboard.escapeKey.wasPressedThisFrame)
+            {
+                waitingForKey = null;
+                if (rebindStatusText != null) rebindStatusText.text = "Tuş ataması iptal edildi.";
+                return;
+            }
+            foreach (var keyControl in keyboard.allKeys)
+            {
+                if (!keyControl.wasPressedThisFrame) continue;
+                PrototypeKeyBindings.Action action = waitingForKey.Value;
+                if (PrototypeKeyBindings.TrySetKey(action, keyControl.keyCode))
+                {
+                    waitingForKey = null;
+                    RefreshKeyBindingLabels();
+                    RefreshControlsPageLabels();
+                    if (rebindStatusText != null) rebindStatusText.text = "Tuş ataması kaydedildi.";
+                }
+                else if (rebindStatusText != null)
+                    rebindStatusText.text = "Bu tuş başka bir işlemde kullanılıyor veya seçilemiyor.";
+                return;
+            }
+            return;
+        }
+
         if (floodDialogueOverlay != null && floodDialogueOverlay.activeSelf)
         {
             if (Time.unscaledTime < floodDialogueAnswerReadyAt)
@@ -700,6 +726,103 @@ public sealed class PrototypeUI : MonoBehaviour
         AddButton(panel, "Ayarlar Geri", "GERİ",
             new Vector2(0.32f, 0.08f), new Vector2(0.68f, 0.17f),
             false, ReturnFromSettings);
+    }
+
+    private void BuildKeyBindingsPage()
+    {
+        keyBindingsPage = MakePage("Tuş Atamaları", Color.black);
+        RectTransform panel = MakeRect(keyBindingsPage.transform, "Tuş Atamaları Lacivert Panel",
+            new Vector2(0.25f, 0.08f), new Vector2(0.75f, 0.92f));
+        AddImage(panel.gameObject, new Color32(20, 37, 53, 255));
+        AddText(panel, "Tuş Atamaları Başlık", "TUŞ ATAMALARI",
+            new Vector2(0.08f, 0.82f), new Vector2(0.92f, 0.94f), 34, Color.white, TextAnchor.MiddleCenter);
+        AddText(panel, "Tuş Atamaları Açıklama", "İşlemin yanındaki butona bas, ardından kullanmak istediğin tuşa bas.",
+            new Vector2(0.08f, 0.73f), new Vector2(0.92f, 0.82f), 16,
+            new Color32(177, 198, 213, 255), TextAnchor.MiddleCenter);
+
+        PrototypeKeyBindings.Action[] actions =
+        {
+            PrototypeKeyBindings.Action.MoveForward, PrototypeKeyBindings.Action.MoveBackward,
+            PrototypeKeyBindings.Action.MoveLeft, PrototypeKeyBindings.Action.MoveRight,
+            PrototypeKeyBindings.Action.Run, PrototypeKeyBindings.Action.Crouch,
+            PrototypeKeyBindings.Action.Interact
+        };
+        string[] names = { "İleri", "Geri", "Sola", "Sağa", "Koş", "Çömel", "Etkileşim" };
+        for (int i = 0; i < actions.Length; i++)
+        {
+            float top = 0.70f - i * 0.085f;
+            AddText(panel, names[i] + " Etiketi", names[i],
+                new Vector2(0.12f, top - 0.045f), new Vector2(0.43f, top + 0.025f),
+                18, Color.white, TextAnchor.MiddleLeft);
+            rebindValueLabels[i] = AddText(panel, names[i] + " Mevcut Tuş",
+                PrototypeKeyBindings.GetLabel(actions[i]),
+                new Vector2(0.45f, top - 0.045f), new Vector2(0.65f, top + 0.025f),
+                18, new Color32(112, 220, 204, 255), TextAnchor.MiddleCenter);
+            PrototypeKeyBindings.Action capturedAction = actions[i];
+            AddButton(panel, names[i] + " Değiştir", "DEĞİŞTİR",
+                new Vector2(0.68f, top - 0.04f), new Vector2(0.88f, top + 0.025f),
+                false, () => BeginKeyRebind(capturedAction));
+        }
+
+        rebindStatusText = AddText(panel, "Tuş Atama Durumu", "Bir tuş atamak için DEĞİŞTİR'e bas.",
+            new Vector2(0.08f, 0.13f), new Vector2(0.92f, 0.22f), 15,
+            new Color32(177, 198, 213, 255), TextAnchor.MiddleCenter);
+        AddButton(panel, "Tuş Atamaları Geri", "AYARLARA DÖN",
+            new Vector2(0.32f, 0.045f), new Vector2(0.68f, 0.12f),
+            false, ReturnFromKeyBindings);
+    }
+
+    private void BeginKeyRebind(PrototypeKeyBindings.Action action)
+    {
+        waitingForKey = action;
+        if (rebindStatusText != null)
+            rebindStatusText.text = "Yeni tuşa bas... (ESC ile iptal)";
+    }
+
+    private void RefreshKeyBindingLabels()
+    {
+        PrototypeKeyBindings.Action[] actions =
+        {
+            PrototypeKeyBindings.Action.MoveForward, PrototypeKeyBindings.Action.MoveBackward,
+            PrototypeKeyBindings.Action.MoveLeft, PrototypeKeyBindings.Action.MoveRight,
+            PrototypeKeyBindings.Action.Run, PrototypeKeyBindings.Action.Crouch,
+            PrototypeKeyBindings.Action.Interact
+        };
+        for (int i = 0; i < actions.Length; i++)
+            if (rebindValueLabels[i] != null)
+                rebindValueLabels[i].text = PrototypeKeyBindings.GetLabel(actions[i]);
+    }
+
+    private void RefreshControlsPageLabels()
+    {
+        if (moveForwardKeyLabel != null)
+            moveForwardKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveForward) + " "
+                + PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveLeft) + " "
+                + PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveBackward) + " "
+                + PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveRight);
+        if (moveBackwardKeyLabel != null) moveBackwardKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveBackward);
+        if (moveLeftKeyLabel != null) moveLeftKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveLeft);
+        if (moveRightKeyLabel != null) moveRightKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveRight);
+        if (runKeyLabel != null) runKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Run);
+        if (crouchKeyLabel != null) crouchKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Crouch);
+        if (interactKeyLabel != null) interactKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + " / SOL TIK";
+    }
+
+    private void ShowKeyBindingsPage()
+    {
+        waitingForKey = null;
+        RefreshKeyBindingLabels();
+        SetPages(keyBindingsPage);
+        canvas.sortingOrder = settingsReturnToMainMenu ? 20 : 100;
+        owner.SetPlayerControls(false);
+    }
+
+    private void ReturnFromKeyBindings()
+    {
+        waitingForKey = null;
+        SetPages(settingsPage);
+        canvas.sortingOrder = settingsReturnToMainMenu ? 20 : 100;
+        owner.SetPlayerControls(false);
     }
 
     private Slider CreateSettingsSlider(
