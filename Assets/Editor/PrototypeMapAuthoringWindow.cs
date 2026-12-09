@@ -62,9 +62,11 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             {
                 using (new EditorGUI.DisabledScope(isGeneratingPreview || samePreviewIsReady))
                 {
-                    string buttonLabel = preview == null
-                        ? "Harita önizlemesini oluştur"
-                        : "Önizlemeyi seçilen afetle değiştir";
+                    string buttonLabel = needsLandslideRefresh
+                        ? "Heyelan önizlemesini düzelt ve yenile"
+                        : preview == null
+                            ? "Harita önizlemesini oluştur"
+                            : "Önizlemeyi seçilen afetle değiştir";
                     if (GUILayout.Button(buttonLabel, GUILayout.Height(32f)))
                         GeneratePreview(selectedDisaster);
                 }
