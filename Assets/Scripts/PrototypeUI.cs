@@ -58,6 +58,7 @@ public sealed class PrototypeUI : MonoBehaviour
     private Button[] floodDialogueButtons;
     private Button provinceContinueButton;
     private Button resetProgressButton;
+    private bool settingsReturnToMainMenu;
     private ProvinceMapView provinceMapView;
 
     public void Initialize(PrototypeBootstrap bootstrap)
@@ -193,14 +194,16 @@ public sealed class PrototypeUI : MonoBehaviour
         AddText(card, "Kart Açıklaması", "İl seçerek afet farkındalık tatbikatına katıl.",
             new Vector2(0.08f, 0.64f), new Vector2(0.92f, 0.79f), 20, Color.white, TextAnchor.UpperLeft);
 
-        AddButton(card, "Yeni Oyun", "YENİ TATBİKAT", new Vector2(0.08f, 0.56f), new Vector2(0.92f, 0.70f), true,
+        AddButton(card, "Yeni Oyun", "YENİ TATBİKAT", new Vector2(0.08f, 0.61f), new Vector2(0.92f, 0.74f), true,
             ShowProvincePage);
-        AddButton(card, "Tuşlar", "TUŞLAR", new Vector2(0.08f, 0.39f), new Vector2(0.92f, 0.52f), false,
+        AddButton(card, "Ayarlar", "AYARLAR", new Vector2(0.08f, 0.45f), new Vector2(0.92f, 0.58f), false,
+            ShowSettingsFromMainMenu);
+        AddButton(card, "Tuşlar", "TUŞLAR", new Vector2(0.08f, 0.29f), new Vector2(0.92f, 0.42f), false,
             ShowControlsPage);
         resetProgressButton = AddButton(card, "İlerlemeyi Sıfırla", "İLERLEMEYİ SIFIRLA",
-            new Vector2(0.08f, 0.21f), new Vector2(0.92f, 0.34f), false, ResetProgress);
+            new Vector2(0.08f, 0.13f), new Vector2(0.92f, 0.26f), false, ResetProgress);
         AddText(card, "Kısa Kontrol Özeti", "WASD hareket  •  E / Sol tık etkileşim\nShift koş  •  C çömel  •  Esc duraklat",
-            new Vector2(0.08f, 0.055f), new Vector2(0.92f, 0.18f), 14, new Color32(175, 193, 208, 255), TextAnchor.MiddleLeft);
+            new Vector2(0.08f, 0.025f), new Vector2(0.92f, 0.105f), 13, new Color32(175, 193, 208, 255), TextAnchor.MiddleLeft);
         AddText(mainPage.transform, "Alt Bilgi", "3D OYNANABİLİR PROTOTİP     •     TÜRKÇE     •     WINDOWS",
             new Vector2(0.07f, 0.035f), new Vector2(0.93f, 0.085f), 15, new Color32(112, 137, 158, 255), TextAnchor.MiddleLeft);
     }
@@ -634,27 +637,31 @@ public sealed class PrototypeUI : MonoBehaviour
             false, owner.QuitGame);
     }
 
-        private void BuildSettingsPage()
+    private void BuildSettingsPage()
     {
-        settingsPage = MakePage("Ayarlar", new Color32(7, 15, 25, 238));
+        settingsPage = MakePage("Ayarlar", Color.black);
 
-        AddText(settingsPage.transform, "Ayarlar Başlık", "AYARLAR",
-            new Vector2(0.25f, 0.72f), new Vector2(0.75f, 0.86f),
+        RectTransform panel = MakeRect(settingsPage.transform, "Ayarlar Lacivert Panel",
+            new Vector2(0.27f, 0.08f), new Vector2(0.73f, 0.92f));
+        AddImage(panel.gameObject, new Color32(20, 37, 53, 255));
+
+        AddText(panel, "Ayarlar Başlık", "AYARLAR",
+            new Vector2(0.08f, 0.78f), new Vector2(0.92f, 0.91f),
             42, Color.white, TextAnchor.MiddleCenter);
 
-        Text sensitivityLabel = AddText(settingsPage.transform, "Hassasiyet Etiketi",
-            "HASSASİYET", new Vector2(0.30f, 0.57f), new Vector2(0.70f, 0.65f),
+        Text sensitivityLabel = AddText(panel, "Hassasiyet Etiketi",
+            "HASSASİYET", new Vector2(0.10f, 0.62f), new Vector2(0.90f, 0.70f),
             22, Color.white, TextAnchor.MiddleCenter);
 
-        Text volumeLabel = AddText(settingsPage.transform, "Ses Etiketi",
-            "SES SEVİYESİ", new Vector2(0.30f, 0.36f), new Vector2(0.70f, 0.44f),
+        Text volumeLabel = AddText(panel, "Ses Etiketi",
+            "SES SEVİYESİ", new Vector2(0.10f, 0.39f), new Vector2(0.90f, 0.47f),
             22, Color.white, TextAnchor.MiddleCenter);
 
         PrototypePlayerController player = FindAnyObjectByType<PrototypePlayerController>();
 
         Slider sensitivitySlider = CreateSettingsSlider(
-            settingsPage.transform, "Hassasiyet Kaydırıcısı",
-            new Vector2(0.30f, 0.50f), new Vector2(0.70f, 0.55f),
+            panel, "Hassasiyet Kaydırıcısı",
+            new Vector2(0.12f, 0.54f), new Vector2(0.88f, 0.59f),
             0.02f, 0.30f,
             player != null ? player.GetLookSensitivity() : 0.12f);
 
@@ -666,8 +673,8 @@ public sealed class PrototypeUI : MonoBehaviour
         });
 
         Slider volumeSlider = CreateSettingsSlider(
-            settingsPage.transform, "Ses Kaydırıcısı",
-            new Vector2(0.30f, 0.29f), new Vector2(0.70f, 0.34f),
+            panel, "Ses Kaydırıcısı",
+            new Vector2(0.12f, 0.31f), new Vector2(0.88f, 0.36f),
             0f, 1f, PrototypeAudio.GetMasterVolume());
 
         volumeSlider.onValueChanged.AddListener(value =>
@@ -679,9 +686,9 @@ public sealed class PrototypeUI : MonoBehaviour
         sensitivityLabel.text = "HASSASİYET: " + sensitivitySlider.value.ToString("F2");
         volumeLabel.text = "SES SEVİYESİ: " + Mathf.RoundToInt(volumeSlider.value * 100f) + "%";
 
-        AddButton(settingsPage.transform, "Ayarlar Geri", "GERİ",
-            new Vector2(0.40f, 0.12f), new Vector2(0.60f, 0.21f),
-            false, ShowPauseFromSettings);
+        AddButton(panel, "Ayarlar Geri", "GERİ",
+            new Vector2(0.32f, 0.10f), new Vector2(0.68f, 0.20f),
+            false, ReturnFromSettings);
     }
 
     private Slider CreateSettingsSlider(
@@ -725,14 +732,26 @@ public sealed class PrototypeUI : MonoBehaviour
 
     private void ShowSettings()
     {
+        settingsReturnToMainMenu = false;
         SetPages(settingsPage);
         canvas.sortingOrder = 100;
         owner.SetPlayerControls(false);
     }
 
-    private void ShowPauseFromSettings()
+    private void ShowSettingsFromMainMenu()
     {
-        ShowPause();
+        settingsReturnToMainMenu = true;
+        SetPages(settingsPage);
+        canvas.sortingOrder = 20;
+        owner.SetPlayerControls(false);
+    }
+
+    private void ReturnFromSettings()
+    {
+        if (settingsReturnToMainMenu)
+            ShowMainPage();
+        else
+            ShowPause();
     }
 
     private void BuildResultPage()
