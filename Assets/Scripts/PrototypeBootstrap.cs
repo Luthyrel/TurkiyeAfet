@@ -708,32 +708,40 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
         Vector3 offset = landslideSafePosition - clearing.transform.position;
         offset.y = 0f;
-        if (offset.sqrMagnitude < 0.01f)
-            return;
-
-        for (int i = 0; i < roots.Length; i++)
+        if (offset.sqrMagnitude >= 0.01f)
         {
-            // Destroy(preview) is deferred until the end of the frame. Ignore its
-            // inactive copy so its old refuge position cannot offset the live one.
-            if (roots[i] == excludedPreview)
-                continue;
-
-            Transform[] transforms = roots[i].GetComponentsInChildren<Transform>(true);
-            for (int j = 0; j < transforms.Length; j++)
+            for (int i = 0; i < roots.Length; i++)
             {
-                Transform item = transforms[j];
-                string itemName = item.name;
-                bool refugePart = itemName == "Yamaçtan Uzak Güvenli Toplanma Çayırı"
-                    || itemName.StartsWith("Güvenli Alan Alçak Yeşil Sınır Taşı")
-                    || itemName == "Acil Çağrı Cihazı Ayağı"
-                    || itemName == "Güvenli Alandaki 112 Acil Çağrı Cihazı"
-                    || itemName == "Acil Çağrı Cihazı Ekranı"
-                    || itemName == "112 Çağrı Düğmesi"
-                    || itemName == "Heyelan 112 Kırmızı Ahize";
-                if (refugePart)
-                    item.position += offset;
+                // Destroy(preview) is deferred until the end of the frame. Ignore its
+                // inactive copy so its old refuge position cannot offset the live one.
+                if (roots[i] == excludedPreview)
+                    continue;
+
+                Transform[] transforms = roots[i].GetComponentsInChildren<Transform>(true);
+                for (int j = 0; j < transforms.Length; j++)
+                {
+                    Transform item = transforms[j];
+                    string itemName = item.name;
+                    bool refugePart = itemName == "Yamaçtan Uzak Güvenli Toplanma Çayırı"
+                        || itemName.StartsWith("Güvenli Alan Alçak Yeşil Sınır Taşı")
+                        || itemName == "Acil Çağrı Cihazı Ayağı"
+                        || itemName == "Güvenli Alandaki 112 Acil Çağrı Cihazı"
+                        || itemName == "Acil Çağrı Cihazı Ekranı"
+                        || itemName == "112 Çağrı Düğmesi"
+                        || itemName == "Heyelan 112 Kırmızı Ahize";
+                    if (refugePart)
+                        item.position += offset;
+                }
             }
         }
+
+        // Re-cache the receiver's rest pose after the refuge may have been shifted.
+        GameObject callDevice = FindSceneObjectIncludingInactive("Güvenli Alandaki 112 Acil Çağrı Cihazı");
+        GameObject handset = FindSceneObjectIncludingInactive("Heyelan 112 Kırmızı Ahize");
+        PrototypeInteractable callTask = callDevice != null
+            ? callDevice.GetComponent<PrototypeInteractable>() : null;
+        if (callTask != null && handset != null)
+            callTask.ConfigureFloodPhoneVisual(handset.transform);
     }
 
     private void AttachLandslideWindowToMovingFrontWall(GameObject excludedPreview,
