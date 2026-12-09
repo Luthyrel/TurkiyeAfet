@@ -15,6 +15,7 @@ public sealed class PrototypeUI : MonoBehaviour
     private GameObject keyBindingsPage;
     private Text moveForwardKeyLabel, moveBackwardKeyLabel, moveLeftKeyLabel, moveRightKeyLabel;
     private Text runKeyLabel, crouchKeyLabel, interactKeyLabel, rebindStatusText;
+    private Text tableHoldKeyLabel, mainMenuControlSummaryText;
     private Text[] rebindValueLabels = new Text[7];
     private PrototypeKeyBindings.Action? waitingForKey;
     private GameObject provincePage;
@@ -234,7 +235,7 @@ public sealed class PrototypeUI : MonoBehaviour
             ShowControlsPage);
         resetProgressButton = AddButton(card, "İlerlemeyi Sıfırla", "İLERLEMEYİ SIFIRLA",
             new Vector2(0.08f, 0.13f), new Vector2(0.92f, 0.26f), false, ResetProgress);
-        AddText(card, "Kısa Kontrol Özeti", "WASD hareket  •  E / Sol tık etkileşim\nShift koş  •  C çömel  •  Esc duraklat",
+        mainMenuControlSummaryText = AddText(card, "Kısa Kontrol Özeti", GetShortControlsSummary(),
             new Vector2(0.08f, 0.025f), new Vector2(0.92f, 0.105f), 13, new Color32(175, 193, 208, 255), TextAnchor.MiddleLeft);
         AddText(mainPage.transform, "Alt Bilgi", "3D OYNANABİLİR PROTOTİP     •     TÜRKÇE     •     WINDOWS",
             new Vector2(0.07f, 0.035f), new Vector2(0.93f, 0.085f), 15, new Color32(112, 137, 158, 255), TextAnchor.MiddleLeft);
@@ -270,7 +271,8 @@ public sealed class PrototypeUI : MonoBehaviour
             new Vector2(0.08f, 0.12f), new Vector2(0.92f, 0.29f));
         AddImage(tableCard.gameObject, new Color32(10, 23, 36, 255));
         DrawTableHoldIcon(tableCard, cyan, blue);
-        AddText(tableCard, "Masa Tuşu", "E  /  SOL TIK",
+        tableHoldKeyLabel = AddText(tableCard, "Masa Tuşu",
+            PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + " / SOL TIK",
             new Vector2(0.20f, 0.53f), new Vector2(0.43f, 0.86f), 22, cyan, TextAnchor.MiddleLeft);
         AddText(tableCard, "Masa Açıklaması", "Depremde güvenli masanın yanına geç ve E veya sol tıkla tutun. Sarsıntı sürerken masanın altında kal.",
             new Vector2(0.20f, 0.14f), new Vector2(0.93f, 0.55f), 18, Color.white, TextAnchor.MiddleLeft);
@@ -809,12 +811,22 @@ public sealed class PrototypeUI : MonoBehaviour
             + PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveRight);
     }
 
+    private string GetShortControlsSummary()
+    {
+        return GetMovementKeysLabel() + " hareket  •  "
+            + PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + " / Sol tık etkileşim\n"
+            + PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Run) + " koş  •  "
+            + PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Crouch) + " çömel  •  Esc duraklat";
+    }
+
     private void RefreshControlsPageLabels()
     {
         if (moveForwardKeyLabel != null) moveForwardKeyLabel.text = GetMovementKeysLabel();
         if (runKeyLabel != null) runKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Run);
         if (crouchKeyLabel != null) crouchKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Crouch);
         if (interactKeyLabel != null) interactKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + " / SOL TIK";
+        if (tableHoldKeyLabel != null) tableHoldKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + " / SOL TIK";
+        if (mainMenuControlSummaryText != null) mainMenuControlSummaryText.text = GetShortControlsSummary();
     }
 
     private void ShowKeyBindingsPage()
