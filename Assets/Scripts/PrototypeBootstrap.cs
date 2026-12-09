@@ -174,7 +174,11 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         bool generatedWildfireFlame = item != null
             && disasterType == GameManager.DisasterType.Wildfire
             && item.name.StartsWith("Orman Yangını Alev Cephesi Dalgası ");
-        return generatedTree || generatedTornadoPart || generatedAvalancheSnow || generatedAvalanchePhone || generatedWildfireFlame;
+        bool generatedLandslideHandset = item != null
+            && disasterType == GameManager.DisasterType.Landslide
+            && item.name == "Heyelan 112 Kırmızı Ahize";
+        return generatedTree || generatedTornadoPart || generatedAvalancheSnow || generatedAvalanchePhone
+            || generatedWildfireFlame || generatedLandslideHandset;
     }
 
     private static int GetAuthoredMapNameIndex(Transform item, Transform parent)
@@ -501,7 +505,9 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                                 || root.name == "Çığ 112 Telefon Acil Çağrı Tuşu"
                                 || root.name == "Çığ Telefon Ahizesi Menteşesi"))
                         || (worldDisasterType == GameManager.DisasterType.Wildfire
-                            && root.name.StartsWith("Orman Yangını Alev Cephesi Dalgası ")))
+                            && root.name.StartsWith("Orman Yangını Alev Cephesi Dalgası "))
+                        || (worldDisasterType == GameManager.DisasterType.Landslide
+                            && root.name == "Heyelan 112 Kırmızı Ahize"))
                         continue;
 
                     Destroy(root);
@@ -518,6 +524,13 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 previewRootOrdinals[previewRoot.name] = previewOrdinal + 1;
                 string previewRootKey = previewRoot.name.Replace("/", "_") + "#" + previewOrdinal;
                 if (matchedPreviewRoots.Contains(previewRootKey))
+                    continue;
+
+                // Old saved landslide previews contain a decorative beacon and a
+                // detached yellow handset. Do not restore either obsolete object.
+                if (worldDisasterType == GameManager.DisasterType.Landslide
+                    && (previewRoot.name == "Güvenli Alan Yeşil Feneri"
+                        || previewRoot.name == "Acil Çağrı Cihazı Ahizesi"))
                     continue;
 
                 if (addedAuthoredRoot == null)
@@ -716,8 +729,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                     || itemName == "Güvenli Alandaki 112 Acil Çağrı Cihazı"
                     || itemName == "Acil Çağrı Cihazı Ekranı"
                     || itemName == "112 Çağrı Düğmesi"
-                    || itemName == "Acil Çağrı Cihazı Ahizesi"
-                    || itemName == "Güvenli Alan Yeşil Feneri";
+                    || itemName == "Heyelan 112 Kırmızı Ahize";
                 if (refugePart)
                     item.position += offset;
             }
@@ -1019,6 +1031,18 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             return false;
 
         sourcePreview.name = "Kaydedilmiş Harita Önizlemesi - Geçici Kaynak";
+        if (disasterType == GameManager.DisasterType.Landslide)
+        {
+            Transform[] oldLandslideProps = sourcePreview.GetComponentsInChildren<Transform>(true);
+            for (int i = oldLandslideProps.Length - 1; i >= 0; i--)
+            {
+                Transform oldProp = oldLandslideProps[i];
+                if (oldProp != null
+                    && (oldProp.name == "Güvenli Alan Yeşil Feneri"
+                        || oldProp.name == "Acil Çağrı Cihazı Ahizesi"))
+                    DestroyImmediate(oldProp.gameObject);
+            }
+        }
         Dictionary<string, AuthoredMapObjectState> authoredMap = new Dictionary<string, AuthoredMapObjectState>();
         for (int i = 0; i < sourcePreview.transform.childCount; i++)
             CaptureAuthoredMapObject(sourcePreview.transform.GetChild(i), "", authoredMap);
@@ -1044,7 +1068,8 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             string rootKey = GetAuthoredMapSegment(rebuiltRoot, rebuiltPreview.transform);
             if (!authoredMap.ContainsKey(rootKey))
             {
-                if (disasterType == GameManager.DisasterType.Landslide)
+                if (disasterType == GameManager.DisasterType.Landslide
+                    && rebuiltRoot.name != "Heyelan 112 Kırmızı Ahize")
                     removedGeneratedRoots.Add(rebuiltRoot.gameObject);
                 continue;
             }
@@ -5979,22 +6004,45 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             new Vector3(0.61f, 0.29f, 0.035f), screen);
         GameObject callButton = CreateBox("112 Çağrı Düğmesi", station + new Vector3(0f, 1.25f, 0.225f),
             new Vector3(0.24f, 0.18f, 0.06f), red);
-        GameObject handsetPivot = new GameObject("Heyelan Acil Cihazı Ahize Menteşesi");
-        handsetPivot.transform.position = station + new Vector3(-0.24f, 1.48f, 0.25f);
-        GameObject handset = CreateChildBox(handsetPivot.transform, "Acil Çağrı Cihazı Ahizesi",
-            Vector3.zero, new Vector3(0.09f, 0.46f, 0.09f), amber);
-        handset.transform.localRotation = Quaternion.Euler(0f, 0f, -18f);
-        GameObject beacon = CreateBox("Güvenli Alan Yeşil Feneri", station + new Vector3(0f, 2.3f, 0f),
-            new Vector3(0.28f, 0.16f, 0.28f), safeGreen);
-        foreach (Collider visualCollider in new[] { callScreen.GetComponent<Collider>(), callButton.GetComponent<Collider>(), handset.GetComponent<Collider>(), beacon.GetComponent<Collider>() })
+        // The direction arrow targets landslideSafePosition directly; it is a
+        // camera-space UI indicator, not an object marker. This unused beacon
+        // was not referenced by the arrow and is intentionally no longer generated.
+        Material handsetRed = MakeMaterial("Heyelan 112 Ahize Kırmızısı", new Color32(190, 35, 35, 255));
+        GameObject handset = new GameObject("Heyelan 112 Kırmızı Ahize");
+        handset.transform.position = station + new Vector3(0f, 2.12f, 0.24f);
+        handset.transform.rotation = Quaternion.Euler(0f, 0f, -8f);
+
+        GameObject handsetGrip = CreateChildBox(handset.transform, "Heyelan 112 Ahize Tutma Bölümü",
+            Vector3.zero, new Vector3(0.42f, 0.09f, 0.11f), handsetRed);
+
+        GameObject leftMouthpiece = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        leftMouthpiece.name = "Heyelan 112 Ahize Sol Ağızlık";
+        leftMouthpiece.transform.SetParent(handset.transform, false);
+        leftMouthpiece.transform.localPosition = new Vector3(-0.24f, 0f, 0f);
+        leftMouthpiece.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+        leftMouthpiece.transform.localScale = new Vector3(0.12f, 0.14f, 0.12f);
+        leftMouthpiece.GetComponent<Renderer>().sharedMaterial = handsetRed;
+
+        GameObject rightMouthpiece = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        rightMouthpiece.name = "Heyelan 112 Ahize Sağ Ağızlık";
+        rightMouthpiece.transform.SetParent(handset.transform, false);
+        rightMouthpiece.transform.localPosition = new Vector3(0.24f, 0f, 0f);
+        rightMouthpiece.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+        rightMouthpiece.transform.localScale = new Vector3(0.12f, 0.14f, 0.12f);
+        rightMouthpiece.GetComponent<Renderer>().sharedMaterial = handsetRed;
+
+        foreach (Collider visualCollider in new[]
+                 {
+                     callScreen.GetComponent<Collider>(),
+                     callButton.GetComponent<Collider>(),
+                     handsetGrip.GetComponent<Collider>(),
+                     leftMouthpiece.GetComponent<Collider>(),
+                     rightMouthpiece.GetComponent<Collider>()
+                 })
             if (visualCollider != null) visualCollider.enabled = false;
-        emergency.ConfigureFloodPhoneVisual(handsetPivot.transform);
-        Renderer beaconRenderer = beacon.GetComponent<Renderer>();
-        if (beaconRenderer != null && beaconRenderer.sharedMaterial != null && beaconRenderer.sharedMaterial.HasProperty("_EmissionColor"))
-        {
-            beaconRenderer.sharedMaterial.EnableKeyword("_EMISSION");
-            beaconRenderer.sharedMaterial.SetColor("_EmissionColor", new Color(0.2f, 0.9f, 0.55f) * 1.2f);
-        }
+
+        // Animate the whole receiver when the player lifts it to call 112.
+        emergency.ConfigureFloodPhoneVisual(handset.transform);
         scenario.SetLandslideAfterTask(emergency);
     }
 
