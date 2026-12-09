@@ -736,8 +736,25 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         }
 
         // Re-cache the receiver's rest pose after the refuge may have been shifted.
-        GameObject callDevice = FindSceneObjectIncludingInactive("Güvenli Alandaki 112 Acil Çağrı Cihazı");
-        GameObject handset = FindSceneObjectIncludingInactive("Heyelan 112 Kırmızı Ahize");
+        // Ignore the old preview root while it is being replaced; it can still exist
+        // until the end of the editor frame and contains an obsolete phone.
+        GameObject callDevice = null;
+        GameObject handset = null;
+        for (int i = 0; i < roots.Length; i++)
+        {
+            if (roots[i] == excludedPreview)
+                continue;
+
+            Transform[] items = roots[i].GetComponentsInChildren<Transform>(true);
+            for (int j = 0; j < items.Length; j++)
+            {
+                if (items[j].name == "Güvenli Alandaki 112 Acil Çağrı Cihazı")
+                    callDevice = items[j].gameObject;
+                else if (items[j].name == "Heyelan 112 Kırmızı Ahize")
+                    handset = items[j].gameObject;
+            }
+        }
+
         PrototypeInteractable callTask = callDevice != null
             ? callDevice.GetComponent<PrototypeInteractable>() : null;
         if (callTask != null && handset != null)
