@@ -52,7 +52,11 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             }
             selectedDisaster = EditorGUILayout.Popup("Önizlenecek afet", selectedDisaster, DisasterLabels);
             EditorPrefs.SetInt(SelectedDisasterKey, selectedDisaster);
-            bool samePreviewIsReady = preview != null && previewDisaster == selectedDisaster;
+            bool needsLandslideRefresh = preview != null
+                && (GameManager.DisasterType)previewDisaster == GameManager.DisasterType.Landslide
+                && HasLegacyLandslideRefugeProps(preview);
+            bool samePreviewIsReady = preview != null && previewDisaster == selectedDisaster
+                && !needsLandslideRefresh;
 
             using (new EditorGUI.DisabledScope(EditorApplication.isPlaying))
             {
@@ -122,6 +126,23 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             if (item != null && item.name.StartsWith("Yangın Öncesi Kuru Çalı ", System.StringComparison.Ordinal))
                 Undo.DestroyObjectImmediate(item.gameObject);
         }
+    }
+
+    private static bool HasLegacyLandslideRefugeProps(GameObject preview)
+    {
+        if (preview == null)
+            return false;
+
+        Transform[] descendants = preview.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < descendants.Length; i++)
+        {
+            string itemName = descendants[i] != null ? descendants[i].name : string.Empty;
+            if (itemName == "Güvenli Alan Yeşil Feneri"
+                || itemName == "Acil Çağrı Cihazı Ahizesi")
+                return true;
+        }
+
+        return false;
     }
 
     private static void ApplyWildfireHandsetPreviewMaterial(GameObject preview)
@@ -584,6 +605,8 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         // procedural trees so the current shared tree model appears in the preview.
         bool rebuildFromCurrentCode = HasMissingRenderableMesh(savedPreview)
             || HasLegacyProceduralSharedTrees(savedPreview, disasterType)
+            || (disasterType == GameManager.DisasterType.Landslide
+                && HasLegacyLandslideRefugeProps(savedPreview))
             // Avalanche's old saved phone hierarchy predates the wildfire-style
             // phone. Rebuild and merge saved map edits so the new phone is applied.
             || disasterType == GameManager.DisasterType.Avalanche;
