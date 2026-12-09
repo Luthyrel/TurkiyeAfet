@@ -6040,29 +6040,11 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         GameObject handsetGrip = CreateChildBox(handset.transform, "Heyelan 112 Ahize Tutma Bölümü",
             Vector3.zero, new Vector3(0.42f, 0.09f, 0.11f), handsetRed);
 
-        GameObject leftMouthpiece = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        leftMouthpiece.name = "Heyelan 112 Ahize Sol Ağızlık";
-        leftMouthpiece.transform.SetParent(handset.transform, false);
-        leftMouthpiece.transform.localPosition = new Vector3(-0.24f, 0f, 0f);
-        leftMouthpiece.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-        leftMouthpiece.transform.localScale = new Vector3(0.12f, 0.14f, 0.12f);
-        leftMouthpiece.GetComponent<Renderer>().sharedMaterial = handsetRed;
-
-        GameObject rightMouthpiece = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        rightMouthpiece.name = "Heyelan 112 Ahize Sağ Ağızlık";
-        rightMouthpiece.transform.SetParent(handset.transform, false);
-        rightMouthpiece.transform.localPosition = new Vector3(0.24f, 0f, 0f);
-        rightMouthpiece.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-        rightMouthpiece.transform.localScale = new Vector3(0.12f, 0.14f, 0.12f);
-        rightMouthpiece.GetComponent<Renderer>().sharedMaterial = handsetRed;
-
         foreach (Collider visualCollider in new[]
                  {
                      callScreen.GetComponent<Collider>(),
                      callButton.GetComponent<Collider>(),
-                     handsetGrip.GetComponent<Collider>(),
-                     leftMouthpiece.GetComponent<Collider>(),
-                     rightMouthpiece.GetComponent<Collider>()
+                     handsetGrip.GetComponent<Collider>()
                  })
             if (visualCollider != null) visualCollider.enabled = false;
 
