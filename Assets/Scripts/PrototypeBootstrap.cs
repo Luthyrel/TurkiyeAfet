@@ -5080,18 +5080,8 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             sparkRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             sparkRenderer.receiveShadows = false;
 
-            for (int i = 0; i < 22; i++)
-            {
-                float x = -15f + i * 1.05f;
-                GameObject stump = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                stump.name = "Yangın Öncesi Kuru Çalı " + i;
-                stump.transform.SetParent(pulse.transform, false);
-                stump.transform.localPosition = new Vector3(x, 0.28f + (i % 3) * 0.08f, Mathf.Sin(i * 2.3f) * 0.9f);
-                stump.transform.localScale = new Vector3(0.38f, 0.28f, 0.4f);
-                stump.GetComponent<Renderer>().sharedMaterial = i % 2 == 0 ? forest : grass;
-                Collider collider = stump.GetComponent<Collider>();
-                if (collider != null) collider.enabled = false;
-            }
+            // Ground-level dry-shrub cylinders were removed: they appeared as
+            // distracting yellow blocks beneath the advancing flame front.
         }
     }
 
