@@ -542,16 +542,28 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         {
             GameObject handsetObject = GameObject.Find("Orman Acil Telefon Ahizesi");
             Renderer handsetRenderer = handsetObject != null ? handsetObject.GetComponent<Renderer>() : null;
-            if (handsetRenderer != null && handsetRenderer.sharedMaterial != null)
+            if (handsetRenderer != null)
             {
-                Material handsetMaterial = new Material(handsetRenderer.sharedMaterial);
-                handsetMaterial.name = "Orman Acil Telefon Ahizesi Kırmızı (Bağımsız)";
-                Color handsetRed = new Color32(190, 35, 35, 255);
-                if (handsetMaterial.HasProperty("_BaseColor"))
-                    handsetMaterial.SetColor("_BaseColor", handsetRed);
-                if (handsetMaterial.HasProperty("_Color"))
-                    handsetMaterial.SetColor("_Color", handsetRed);
-                handsetRenderer.material = handsetMaterial;
+                // Do not inherit the imported handset material or its texture tint;
+                // build a clean opaque red material so the handset cannot render pink.
+                Shader handsetShader = Shader.Find("Universal Render Pipeline/Lit");
+                if (handsetShader == null)
+                    handsetShader = Shader.Find("Standard");
+                if (handsetShader != null)
+                {
+                    Material handsetMaterial = new Material(handsetShader);
+                    handsetMaterial.name = "Orman Acil Telefon Ahizesi Mat Kırmızı";
+                    Color handsetRed = new Color32(155, 20, 24, 255);
+                    if (handsetMaterial.HasProperty("_BaseColor"))
+                        handsetMaterial.SetColor("_BaseColor", handsetRed);
+                    if (handsetMaterial.HasProperty("_Color"))
+                        handsetMaterial.SetColor("_Color", handsetRed);
+                    if (handsetMaterial.HasProperty("_Metallic"))
+                        handsetMaterial.SetFloat("_Metallic", 0f);
+                    if (handsetMaterial.HasProperty("_Smoothness"))
+                        handsetMaterial.SetFloat("_Smoothness", 0.18f);
+                    handsetRenderer.sharedMaterial = handsetMaterial;
+                }
             }
         }
 
