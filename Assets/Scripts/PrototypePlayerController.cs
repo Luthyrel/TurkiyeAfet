@@ -926,7 +926,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
             return;
         }
 
-        if (keyboard != null && keyboard.cKey.wasPressedThisFrame)
+        if (keyboard != null && keyboard[PrototypeKeyBindings.GetKey(PrototypeKeyBindings.Action.Crouch)].wasPressedThisFrame)
         {
             bool wasHoldingTable = holdingTable;
             if (wasHoldingTable && scenario != null)
@@ -944,7 +944,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
             return;
         }
 
-        bool interactPressed = (keyboard != null && keyboard.eKey.wasPressedThisFrame)
+        bool interactPressed = (keyboard != null && keyboard[PrototypeKeyBindings.GetKey(PrototypeKeyBindings.Action.Interact)].wasPressedThisFrame)
             || (mouse != null && mouse.leftButton.wasPressedThisFrame);
         if (!interactPressed || scenario == null)
             return;
@@ -970,10 +970,11 @@ public sealed class PrototypePlayerController : MonoBehaviour
         }
 
         Vector2 input = Vector2.zero;
-        if (Keyboard.current.wKey.isPressed) input.y += 1f;
-        if (Keyboard.current.sKey.isPressed) input.y -= 1f;
-        if (Keyboard.current.dKey.isPressed) input.x += 1f;
-        if (Keyboard.current.aKey.isPressed) input.x -= 1f;
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard[PrototypeKeyBindings.GetKey(PrototypeKeyBindings.Action.MoveForward)].isPressed) input.y += 1f;
+        if (keyboard[PrototypeKeyBindings.GetKey(PrototypeKeyBindings.Action.MoveBackward)].isPressed) input.y -= 1f;
+        if (keyboard[PrototypeKeyBindings.GetKey(PrototypeKeyBindings.Action.MoveRight)].isPressed) input.x += 1f;
+        if (keyboard[PrototypeKeyBindings.GetKey(PrototypeKeyBindings.Action.MoveLeft)].isPressed) input.x -= 1f;
         input = Vector2.ClampMagnitude(input, 1f);
 
         Vector3 cameraForward = Quaternion.Euler(0f, cameraYaw, 0f) * Vector3.forward;
@@ -1009,7 +1010,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
 
         else
         {
-            bool running = !crouched && (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed);
+            bool running = !crouched && keyboard[PrototypeKeyBindings.GetKey(PrototypeKeyBindings.Action.Run)].isPressed;
             float speed = crouched ? crouchSpeed : running ? runSpeed : walkSpeed;
             bool wadingInFlood = scenario != null && scenario.IsPlayerInFloodWater;
             if (wadingInFlood)
