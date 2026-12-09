@@ -174,11 +174,8 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         bool generatedWildfireFlame = item != null
             && disasterType == GameManager.DisasterType.Wildfire
             && item.name.StartsWith("Orman Yangını Alev Cephesi Dalgası ");
-        bool generatedLandslideHandset = item != null
-            && disasterType == GameManager.DisasterType.Landslide
-            && item.name == "Heyelan 112 Kırmızı Ahize";
         return generatedTree || generatedTornadoPart || generatedAvalancheSnow || generatedAvalanchePhone
-            || generatedWildfireFlame || generatedLandslideHandset;
+            || generatedWildfireFlame;
     }
 
     private static int GetAuthoredMapNameIndex(Transform item, Transform parent)
