@@ -2174,21 +2174,24 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         PrototypeInteractable evidence = root.AddComponent<PrototypeInteractable>();
         evidence.Configure(PrototypeAction.InspectAvalancheWarnings, actionName);
         evidence.PreserveAuthoredColors();
-        evidence.SetGuidanceMarker(CreateAvalancheEvidenceGuidanceMarker(root.transform));
+        evidence.SetGuidanceMarker(CreateAvalancheEvidenceGuidanceMarker(root.transform, triggerSize));
         scenario.AddAvalancheEvidenceTask(evidence);
         return root;
     }
 
 
-    private GameObject CreateAvalancheEvidenceGuidanceMarker(Transform evidence)
+    private GameObject CreateAvalancheEvidenceGuidanceMarker(Transform evidence, Vector3 footprintSize)
     {
         if (evidence == null)
             return null;
 
         GameObject marker = new GameObject("Çığ İnceleme Bulgusu - Yeşil Çember");
-        marker.transform.SetParent(evidence, true);
-        marker.transform.position = evidence.position + Vector3.up * 0.025f;
-        marker.transform.rotation = Quaternion.identity;
+        marker.transform.SetParent(evidence, false);
+        // The avalanche clues are on the flat snowfield, not on the mountain slope.
+        // Keep the ring just above the snow surface and centered on the whole clue.
+        marker.transform.localPosition = new Vector3(0f, 0.045f, 0f);
+        marker.transform.localRotation = Quaternion.identity;
+        marker.transform.localScale = Vector3.one;
 
         Material markerMaterial = MakeMaterial("Çığ İnceleme Yeşil İşareti", new Color(0.12f, 1f, 0.28f, 1f));
         if (markerMaterial.HasProperty("_EmissionColor"))
@@ -2197,8 +2200,12 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             markerMaterial.SetColor("_EmissionColor", new Color(0.08f, 1f, 0.18f) * 1.15f);
         }
 
+        // Encircle the full clue footprint instead of placing a small ring inside it.
+        float halfWidth = footprintSize.x * 0.5f;
+        float halfDepth = footprintSize.z * 0.5f;
+        float ringRadius = Mathf.Sqrt(halfWidth * halfWidth + halfDepth * halfDepth) + 0.18f;
+
         const int ringSegments = 40;
-        const float ringRadius = 0.82f;
         LineRenderer ring = marker.AddComponent<LineRenderer>();
         ring.useWorldSpace = false;
         ring.loop = true;
@@ -2214,11 +2221,10 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         for (int i = 0; i < ringSegments; i++)
         {
             float angle = i * Mathf.PI * 2f / ringSegments;
-            float x = Mathf.Cos(angle) * ringRadius;
-            float z = Mathf.Sin(angle) * ringRadius;
-            float y = AvalancheSlopeHeight(evidence.position.x + x, evidence.position.z + z)
-                + 0.055f - marker.transform.position.y;
-            ring.SetPosition(i, new Vector3(x, y, z));
+            ring.SetPosition(i, new Vector3(
+                Mathf.Cos(angle) * ringRadius,
+                0f,
+                Mathf.Sin(angle) * ringRadius));
         }
 
         marker.SetActive(false);
