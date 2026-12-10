@@ -3590,20 +3590,20 @@ public sealed class PrototypeScenario : MonoBehaviour
 
             string phase = CurrentPhase switch
             {
-                Phase.Preparation => "ÇIĞ ÖNCESİ UYARI VE HAZIRLIK",
-                Phase.Avalanche => "ÇIĞ ANI  •  " + Mathf.CeilToInt(Mathf.Max(0f, AvalancheRunDuration - avalancheTimer)) + " sn",
-                Phase.Aftershock => "ÇIĞ SONRASI GÜVENLİK",
-                _ => "TATBİKAT TAMAMLANDI"
+                Phase.Preparation => "Çığ öncesi uyarı ve hazırlık",
+                Phase.Avalanche => "Çığ anı  •  " + Mathf.CeilToInt(Mathf.Max(0f, AvalancheRunDuration - avalancheTimer)) + " sn",
+                Phase.Aftershock => "Çığ sonrası güvenlik",
+                _ => "Tatbikat tamamlandı"
             };
             string avalancheTasks = CurrentPhase switch
             {
-                Phase.Preparation => "ÇIĞ ÖNCESİ HAZIRLIK\n"
+                Phase.Preparation => "Çığ öncesi hazırlık\n"
                     + AppendAvalancheTasks(),
-                Phase.Avalanche => "ÇIĞ ANI\n"
+                Phase.Avalanche => "Çığ anı\n"
                     + (IsPlayerInAvalancheShelter()
                         ? "✓ Dağ evinin içinde kal; pencerelerden ve dış duvarlardan uzak dur."
                         : "○ Dağ evinin içine gir; pencerelerden ve dış duvarlardan uzak dur."),
-                Phase.Aftershock => "ÇIĞ SONRASI\n"
+                Phase.Aftershock => "Çığ sonrası\n"
                     + "○ İçerideki telefondan 112'ye konum ve olası kişileri bildir. Dışarı çıkma; kar birikintilerine ve yamaç altına yaklaşma.",
                 _ => "✓ Çığ tatbikatı tamamlandı. Resmî ekiplerin talimatlarını bekle."
             };
@@ -3856,9 +3856,9 @@ public sealed class PrototypeScenario : MonoBehaviour
 
     private string AppendAvalancheTasks()
     {
-        string crack = AvalancheTaskLine(0, "1. YEŞİL ÇEMBERDEKİ TAZE KAR ÇATLAĞINI İNCELE");
-        string slab = AvalancheTaskLine(1, "2. YEŞİL ÇEMBERDEKİ RÜZGÂR KAR TABAKASINI İNCELE");
-        string shelter = AvalancheTaskLine(2, "3. DAĞ EVİNE GİR; KAPALI ALANA GEÇ");
+        string crack = AvalancheTaskLine(0, "1. Yeşil çemberdeki taze kar çatlağını incele");
+        string slab = AvalancheTaskLine(1, "2. Yeşil çemberdeki rüzgâr kar tabakasını incele");
+        string shelter = AvalancheTaskLine(2, "3. Dağ evine gir; kapalı alana geç");
         string progress = avalancheEvidenceHoldTimer > 0f
             ? "\n<color=#FFD166>İpucu inceleniyor: "
                 + Mathf.RoundToInt(Mathf.Clamp01(avalancheEvidenceHoldTimer / AvalancheEvidenceHoldDuration) * 100f)
@@ -3872,7 +3872,7 @@ public sealed class PrototypeScenario : MonoBehaviour
         if (avalanchePreparationIndex > stage)
             return "✓ " + label;
         if (avalanchePreparationIndex == stage)
-            return "<color=#5ED7C4>▶ AKTİF: " + label + "</color>";
+            return "<color=#5ED7C4>▶ Aktif: " + label + "</color>";
         return "○ " + label;
     }
 
