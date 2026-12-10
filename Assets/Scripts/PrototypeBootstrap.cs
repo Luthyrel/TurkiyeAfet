@@ -2200,21 +2200,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
     }
 
 
-    private Material GetGuidanceGreenMaterial()
-    {
-        Material sharedMaterial = Resources.Load<Material>("Heyelan İnceleme İşareti Yeşil");
-        if (sharedMaterial != null)
-            return sharedMaterial;
-
-        Material fallback = MakeMaterial("Heyelan İnceleme İşareti Yeşil", new Color(0.12f, 1f, 0.28f));
-        if (fallback.HasProperty("_EmissionColor"))
-        {
-            fallback.EnableKeyword("_EMISSION");
-            fallback.SetColor("_EmissionColor", new Color(0.08f, 1f, 0.18f) * 1.4f);
-        }
-        return fallback;
-    }
-
     private GameObject CreateAvalancheEvidenceGuidanceMarker(Transform evidence, float ringRadius)
     {
         if (evidence == null)
@@ -2228,8 +2213,13 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         marker.transform.localRotation = Quaternion.identity;
         marker.transform.localScale = Vector3.one;
 
-        // Use the exact same cached material as the landslide guidance ring.
-        Material markerMaterial = GetGuidanceGreenMaterial();
+        // Keep the avalanche clue marker on its own material.
+        Material markerMaterial = MakeMaterial("Çığ İnceleme İşareti", new Color(0.12f, 1f, 0.28f, 1f));
+        if (markerMaterial.HasProperty("_EmissionColor"))
+        {
+            markerMaterial.EnableKeyword("_EMISSION");
+            markerMaterial.SetColor("_EmissionColor", new Color(0.08f, 1f, 0.18f) * 1.4f);
+        }
 
         // Use a compact ring fitted to the visible clue, not its larger interaction trigger.
         const int ringSegments = 40;
@@ -6042,14 +6032,11 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         marker.transform.position = tree.position + Vector3.up * 0.025f;
         marker.transform.rotation = Quaternion.identity;
 
-        // Use the same runtime-created material instance that Play Mode displays.
-        // The editor preview copies this exact instance into the Resources .mat asset.
-        Material markerMaterial = MakeMaterial("Heyelan İnceleme İşareti Yeşil", new Color(0.12f, 1f, 0.28f));
-        if (markerMaterial.HasProperty("_EmissionColor"))
-        {
-            markerMaterial.EnableKeyword("_EMISSION");
-            markerMaterial.SetColor("_EmissionColor", new Color(0.08f, 1f, 0.18f) * 1.4f);
-        }
+        // Keep the Play Mode material at the requested RGB value.
+        // The editor preview copies this exact runtime instance into the single Resources .mat asset.
+        Material markerMaterial = MakeMaterial(
+            "Heyelan İnceleme İşareti Yeşil",
+            new Color32(76, 235, 199, 255));
 
         const int ringSegments = 40;
         const float ringRadius = 0.82f;
