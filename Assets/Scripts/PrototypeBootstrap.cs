@@ -2173,6 +2173,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         trigger.isTrigger = true;
         PrototypeInteractable evidence = root.AddComponent<PrototypeInteractable>();
         evidence.Configure(PrototypeAction.InspectAvalancheWarnings, actionName);
+        evidence.PreserveAuthoredColors();
         evidence.SetGuidanceMarker(CreateAvalancheEvidenceGuidanceMarker(root.transform));
         scenario.AddAvalancheEvidenceTask(evidence);
         return root;
@@ -2184,28 +2185,27 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         if (evidence == null)
             return null;
 
-        GameObject marker = new GameObject("Çığ Görev Noktası - Yeşil Çember");
-        marker.transform.SetParent(evidence, false);
-        marker.transform.localPosition = new Vector3(0f, 0.075f, 0f);
-        marker.transform.localRotation = Quaternion.identity;
+        GameObject marker = new GameObject("Çığ İnceleme Bulgusu - Yeşil Çember");
+        marker.transform.SetParent(evidence, true);
+        marker.transform.position = evidence.position + Vector3.up * 0.025f;
+        marker.transform.rotation = Quaternion.identity;
 
-        Material markerMaterial = MakeMaterial("Çığ Görev İşareti Parlak Yeşil",
-            new Color(0.12f, 1f, 0.28f, 1f));
+        Material markerMaterial = MakeMaterial("Çığ İnceleme Yeşil İşareti", new Color(0.12f, 1f, 0.28f, 1f));
         if (markerMaterial.HasProperty("_EmissionColor"))
         {
             markerMaterial.EnableKeyword("_EMISSION");
-            markerMaterial.SetColor("_EmissionColor", new Color(0.08f, 1f, 0.18f) * 1.4f);
+            markerMaterial.SetColor("_EmissionColor", new Color(0.08f, 1f, 0.18f) * 1.15f);
         }
 
-        const int ringSegments = 48;
-        const float ringRadius = 2.05f;
+        const int ringSegments = 40;
+        const float ringRadius = 0.82f;
         LineRenderer ring = marker.AddComponent<LineRenderer>();
         ring.useWorldSpace = false;
         ring.loop = true;
         ring.positionCount = ringSegments;
-        ring.widthMultiplier = 0.11f;
-        ring.numCornerVertices = 4;
-        ring.numCapVertices = 3;
+        ring.widthMultiplier = 0.085f;
+        ring.numCornerVertices = 3;
+        ring.numCapVertices = 2;
         ring.sharedMaterial = markerMaterial;
         ring.startColor = Color.white;
         ring.endColor = Color.white;
@@ -2214,10 +2214,14 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         for (int i = 0; i < ringSegments; i++)
         {
             float angle = i * Mathf.PI * 2f / ringSegments;
-            ring.SetPosition(i, new Vector3(Mathf.Cos(angle) * ringRadius, 0f,
-                Mathf.Sin(angle) * ringRadius));
+            float x = Mathf.Cos(angle) * ringRadius;
+            float z = Mathf.Sin(angle) * ringRadius;
+            float y = AvalancheSlopeHeight(evidence.position.x + x, evidence.position.z + z)
+                + 0.055f - marker.transform.position.y;
+            ring.SetPosition(i, new Vector3(x, y, z));
         }
 
+        marker.SetActive(false);
         return marker;
     }
 
