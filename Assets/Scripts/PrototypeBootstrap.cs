@@ -2097,7 +2097,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             new Vector3(0.91f, 0.09f, 0.07f), new Vector3(0.34f, 0.12f, 0.26f), snowBright, -34f);
 
         GameObject slabRoot = CreateAvalancheEvidenceRoot("Rüzgârın Yığdığı Kar Tabakası",
-            new Vector3(-3.5f, 0f, 2.8f), new Vector3(4.2f, 1.5f, 3.2f), 2.0f,
+            new Vector3(-3.5f, 0f, 2.8f), new Vector3(4.2f, 1.5f, 3.2f), 2.1f,
             "Kar tabakasına nişan alıp " + PrototypeKeyBindings.GetInteractOrMouseAccusative() + " 2,2 sn basılı tut");
         CreateAvalancheWindSlab(slabRoot.transform, snowBright);
         CreateAvalancheEvidenceBox(slabRoot.transform, "Rüzgâr Birikintisinin Mavi Alt Gölgesi",
