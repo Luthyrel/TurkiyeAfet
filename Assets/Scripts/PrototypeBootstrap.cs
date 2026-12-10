@@ -1862,14 +1862,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             importedTree.transform.localScale = Vector3.one * modelScale;
             importedTree.transform.position = position + Vector3.up * (0.15f * modelScale);
 
-            // A trunk-sized capsule prevents the player CharacterController from passing through the tree.
-            CapsuleCollider trunkCollider = importedTree.GetComponent<CapsuleCollider>();
-            if (trunkCollider == null)
-                trunkCollider = importedTree.AddComponent<CapsuleCollider>();
-            trunkCollider.direction = 1;
-            trunkCollider.center = new Vector3(0f, modelHeight * 0.45f, 0f);
-            trunkCollider.height = modelHeight * 0.9f;
-            trunkCollider.radius = 0.42f;
+            AddAvalancheTreeMeshColliders(importedTree);
 
             Renderer[] renderers = importedTree.GetComponentsInChildren<Renderer>(true);
             for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)
@@ -1922,6 +1915,30 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             cap.transform.localScale = new Vector3(height * (0.115f - level * 0.012f), height * 0.12f, height * (0.115f - level * 0.012f));
             cap.AddComponent<MeshFilter>().sharedMesh = avalancheConeMesh;
             cap.AddComponent<MeshRenderer>().sharedMaterial = snow;
+        }
+
+        AddAvalancheTreeMeshColliders(tree);
+    }
+
+    private void AddAvalancheTreeMeshColliders(GameObject treeRoot)
+    {
+        if (treeRoot == null)
+            return;
+
+        MeshFilter[] meshFilters = treeRoot.GetComponentsInChildren<MeshFilter>(true);
+        for (int i = 0; i < meshFilters.Length; i++)
+        {
+            MeshFilter meshFilter = meshFilters[i];
+            if (meshFilter == null || meshFilter.sharedMesh == null)
+                continue;
+
+            // Keep existing primitive colliders, and give each remaining tree mesh
+            // its own collision shape on that mesh's GameObject.
+            if (meshFilter.GetComponent<Collider>() != null)
+                continue;
+
+            MeshCollider meshCollider = meshFilter.gameObject.AddComponent<MeshCollider>();
+            meshCollider.sharedMesh = meshFilter.sharedMesh;
         }
     }
 
