@@ -1861,6 +1861,16 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             importedTree.transform.rotation = Quaternion.Euler(0f, variation * 31f, 0f);
             importedTree.transform.localScale = Vector3.one * modelScale;
             importedTree.transform.position = position + Vector3.up * (0.15f * modelScale);
+
+            // A trunk-sized capsule prevents the player CharacterController from passing through the tree.
+            CapsuleCollider trunkCollider = importedTree.GetComponent<CapsuleCollider>();
+            if (trunkCollider == null)
+                trunkCollider = importedTree.AddComponent<CapsuleCollider>();
+            trunkCollider.direction = 1;
+            trunkCollider.center = new Vector3(0f, modelHeight * 0.45f, 0f);
+            trunkCollider.height = modelHeight * 0.9f;
+            trunkCollider.radius = 0.42f;
+
             Renderer[] renderers = importedTree.GetComponentsInChildren<Renderer>(true);
             for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)
             {
@@ -1896,7 +1906,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         stem.transform.localPosition = new Vector3(0f, height * 0.32f, 0f);
         stem.transform.localScale = new Vector3(0.17f, height * 0.32f, 0.17f);
         stem.GetComponent<Renderer>().sharedMaterial = trunkMaterial;
-        stem.GetComponent<Collider>().enabled = false;
 
         float[] levels = { 0.22f, 0.39f, 0.56f, 0.73f };
         for (int level = 0; level < levels.Length; level++)
