@@ -352,6 +352,14 @@ public sealed class PrototypePlayerController : MonoBehaviour
 
     private void Update()
     {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+        {
+            PrototypeAudio.PlayUiSelect();
+            PrototypeBootstrap.Instance?.TogglePause();
+            return;
+        }
+
         if (playerCamera == null)
             return;
 
@@ -918,13 +926,6 @@ public sealed class PrototypePlayerController : MonoBehaviour
     {
         Keyboard keyboard = Keyboard.current;
         Mouse mouse = Mouse.current;
-
-        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
-        {
-            PrototypeAudio.PlayUiSelect();
-            PrototypeBootstrap.Instance.TogglePause();
-            return;
-        }
 
         if (keyboard != null && keyboard[PrototypeKeyBindings.GetKey(PrototypeKeyBindings.Action.Crouch)].wasPressedThisFrame)
         {
