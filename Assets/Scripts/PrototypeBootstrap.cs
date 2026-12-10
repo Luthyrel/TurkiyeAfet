@@ -1091,8 +1091,16 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             string rootKey = GetAuthoredMapSegment(rebuiltRoot, rebuiltPreview.transform);
             if (!authoredMap.ContainsKey(rootKey))
             {
-                if (disasterType == GameManager.DisasterType.Landslide
-                    && rebuiltRoot.name != "Heyelan 112 Kırmızı Ahize")
+                bool removeDeletedLandslideRoot = disasterType == GameManager.DisasterType.Landslide
+                    && rebuiltRoot.name != "Heyelan 112 Kırmızı Ahize";
+                bool requiredAvalancheRoot = disasterType == GameManager.DisasterType.Avalanche
+                    && (rebuiltRoot.name == "Çığ Sahnesi Yoğun Kar Yağışı"
+                        || rebuiltRoot.name == "Çığ 112 Telefon Acil Çağrı Tuşu"
+                        || rebuiltRoot.name == "Çığ Telefon Ahizesi Menteşesi");
+                bool removeDeletedAvalancheRoot = disasterType == GameManager.DisasterType.Avalanche
+                    && !requiredAvalancheRoot;
+
+                if (removeDeletedLandslideRoot || removeDeletedAvalancheRoot)
                     removedGeneratedRoots.Add(rebuiltRoot.gameObject);
                 continue;
             }
