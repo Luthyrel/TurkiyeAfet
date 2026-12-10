@@ -3870,8 +3870,8 @@ public sealed class PrototypeScenario : MonoBehaviour
 
             // The serialized task name may contain the default key from preview generation.
             // Rebuild only its interaction phrase from the player's current key binding.
-            int aimPhraseStart = label.IndexOf("nişan alıp ", StringComparison.Ordinal);
-            int holdPhraseStart = label.IndexOf(" 2,2 sn basılı tut", StringComparison.Ordinal);
+            int aimPhraseStart = label.IndexOf("nişan alıp ", System.StringComparison.Ordinal);
+            int holdPhraseStart = label.IndexOf(" 2,2 sn basılı tut", System.StringComparison.Ordinal);
             if (aimPhraseStart >= 0 && holdPhraseStart > aimPhraseStart)
             {
                 int phraseStart = aimPhraseStart + "nişan alıp ".Length;
