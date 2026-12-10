@@ -3597,15 +3597,15 @@ public sealed class PrototypeScenario : MonoBehaviour
             };
             string avalancheTasks = CurrentPhase switch
             {
-                Phase.Preparation => "ÇIĞ ÖNCESİ: YEŞİL ÇEMBERLE İŞARETLİ 2 KAR BULGUSUNU SIRAYLA İNCELE.\n"
-                    + "ÇEMBERİN İÇİNE YAKLAŞ, BULGUYA ORTADAN NİŞAN AL VE "
-                    + PrototypeKeyBindings.GetInteractOrMouseAccusative()
-                    + " 2,2 SANİYE BASILI TUT. İKİ BULGU TAMAMLANINCA DAĞ EVİNE GİR.\n"
+                Phase.Preparation => "ÇIĞ ÖNCESİ HAZIRLIK\n"
                     + AppendAvalancheTasks(),
-                Phase.Avalanche => "ÇIĞDAN UZAKLAŞ\nDağ evinin içine gir. Pencerelerden ve dış duvarlardan uzakta kal; akış durana kadar çıkma."
-                    + (IsPlayerInAvalancheShelter() ? "\n✓ Kapalı güvenli alandasın; burada kal." : "\n○ Dağ evinin içine yürü ve içeride kal."),
-                Phase.Aftershock => "ÇIĞ SONRASI\nDışarı çıkma; kar birikintilerine ve yamaç altına yaklaşma. İçerideki telefondan 112'ye konum ve olası kişileri bildir. Kurtarma girişiminde bulunma.",
-                _ => "Çığ tatbikatı tamamlandı. Resmî ekiplerin talimatlarını bekle."
+                Phase.Avalanche => "ÇIĞ ANI\n"
+                    + (IsPlayerInAvalancheShelter()
+                        ? "✓ Dağ evinin içinde kal; pencerelerden ve dış duvarlardan uzak dur."
+                        : "○ Dağ evinin içine gir; pencerelerden ve dış duvarlardan uzak dur."),
+                Phase.Aftershock => "ÇIĞ SONRASI\n"
+                    + "○ İçerideki telefondan 112'ye konum ve olası kişileri bildir. Dışarı çıkma; kar birikintilerine ve yamaç altına yaklaşma.",
+                _ => "✓ Çığ tatbikatı tamamlandı. Resmî ekiplerin talimatlarını bekle."
             };
             string shelterTask = IsPlayerInAvalancheShelter()
                 ? "✓ Dağ evinin içinde kal"
@@ -3936,6 +3936,30 @@ public sealed class PrototypeScenario : MonoBehaviour
             if (i < tasks.Count - 1)
                 text += "\n";
         }
+    }
+
+    private string AppendAvalancheTasks()
+    {
+        string text = "";
+        for (int i = 0; i < avalancheEvidenceTasks.Count; i++)
+        {
+            PrototypeInteractable task = avalancheEvidenceTasks[i];
+            if (task == null)
+                continue;
+
+            bool active = i == avalanchePreparationIndex && CurrentPhase == Phase.Preparation;
+            task.SetGuidance(active);
+            if (text.Length > 0)
+                text += "\\n";
+
+            text += active
+                ? "<color=#5ED7C4>▶ AKTİF HEDEF: " + task.ActionName + "</color>"
+                : (task.IsComplete ? "✓ " : "○ ") + task.ActionName;
+        }
+
+        if (text.Length == 0)
+            text = "Hazırlık görevleri yüklenemedi.";
+        return text;
     }
 
     private void AppendStormTasks(ref string text, List<PrototypeInteractable> tasks, int activeIndex, bool aftershock)
