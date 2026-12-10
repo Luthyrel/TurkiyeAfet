@@ -2189,6 +2189,21 @@ public sealed class PrototypeBootstrap : MonoBehaviour
     }
 
 
+    private Material GetGuidanceGreenMaterial()
+    {
+        Material sharedMaterial = Resources.Load<Material>("Heyelan İnceleme İşareti Yeşil");
+        if (sharedMaterial != null)
+            return sharedMaterial;
+
+        Material fallback = MakeMaterial("Heyelan İnceleme İşareti Yeşil", new Color(0.12f, 1f, 0.28f));
+        if (fallback.HasProperty("_EmissionColor"))
+        {
+            fallback.EnableKeyword("_EMISSION");
+            fallback.SetColor("_EmissionColor", new Color(0.08f, 1f, 0.18f) * 1.4f);
+        }
+        return fallback;
+    }
+
     private GameObject CreateAvalancheEvidenceGuidanceMarker(Transform evidence, float ringRadius)
     {
         if (evidence == null)
@@ -2203,12 +2218,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         marker.transform.localScale = Vector3.one;
 
         // Use the exact same cached material as the landslide guidance ring.
-        Material markerMaterial = MakeMaterial("Heyelan İnceleme İşareti Yeşil", new Color(0.12f, 1f, 0.28f));
-        if (markerMaterial.HasProperty("_EmissionColor"))
-        {
-            markerMaterial.EnableKeyword("_EMISSION");
-            markerMaterial.SetColor("_EmissionColor", new Color(0.08f, 1f, 0.18f) * 1.4f);
-        }
+        Material markerMaterial = GetGuidanceGreenMaterial();
 
         // Use a compact ring fitted to the visible clue, not its larger interaction trigger.
         const int ringSegments = 40;
