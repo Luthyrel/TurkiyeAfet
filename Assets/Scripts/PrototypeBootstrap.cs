@@ -6031,11 +6031,15 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         marker.transform.position = tree.position + Vector3.up * 0.025f;
         marker.transform.rotation = Quaternion.identity;
 
-        Material markerMaterial = MakeMaterial("Heyelan İnceleme İşareti Yeşil", new Color(0.12f, 1f, 0.28f));
-        if (markerMaterial.HasProperty("_EmissionColor"))
+        Material markerMaterial = Resources.Load<Material>("Heyelan İnceleme İşareti Yeşil");
+        if (markerMaterial == null)
         {
-            markerMaterial.EnableKeyword("_EMISSION");
-            markerMaterial.SetColor("_EmissionColor", new Color(0.08f, 1f, 0.18f) * 1.4f);
+            markerMaterial = MakeMaterial("Heyelan İnceleme İşareti Yeşil", new Color(0.12f, 1f, 0.28f));
+            if (markerMaterial.HasProperty("_EmissionColor"))
+            {
+                markerMaterial.EnableKeyword("_EMISSION");
+                markerMaterial.SetColor("_EmissionColor", new Color(0.08f, 1f, 0.18f) * 1.4f);
+            }
         }
 
         const int ringSegments = 40;
