@@ -3938,30 +3938,6 @@ public sealed class PrototypeScenario : MonoBehaviour
         }
     }
 
-    private string AppendAvalancheTasks()
-    {
-        string text = "";
-        for (int i = 0; i < avalancheEvidenceTasks.Count; i++)
-        {
-            PrototypeInteractable task = avalancheEvidenceTasks[i];
-            if (task == null)
-                continue;
-
-            bool active = i == avalanchePreparationIndex && CurrentPhase == Phase.Preparation;
-            task.SetGuidance(active);
-            if (text.Length > 0)
-                text += "\\n";
-
-            text += active
-                ? "<color=#5ED7C4>▶ AKTİF HEDEF: " + task.ActionName + "</color>"
-                : (task.IsComplete ? "✓ " : "○ ") + task.ActionName;
-        }
-
-        if (text.Length == 0)
-            text = "Hazırlık görevleri yüklenemedi.";
-        return text;
-    }
-
     private void AppendStormTasks(ref string text, List<PrototypeInteractable> tasks, int activeIndex, bool aftershock)
     {
         for (int i = 0; i < tasks.Count; i++)
