@@ -255,7 +255,7 @@ public sealed class PrototypeScenario : MonoBehaviour
                     ? "Masanın diğer tarafına geç. Yerdeki ışıklı halkaya gir."
                     : "Sağlam masanın önündeki ışıklı halkaya yaklaş.";
             }
-            return "Yeşil alanın içindesin. E veya sol tıkla tutun; merkeze yerleşeceksin.";
+            return "Yeşil alanın içindesin. " + PrototypeKeyBindings.GetInteractOrMouseAction() + " tutun; merkeze yerleşeceksin.";
         }
     }
 
@@ -498,39 +498,39 @@ public sealed class PrototypeScenario : MonoBehaviour
         if (!tornadoScenario || target == null)
             return null;
         if (target.Action == PrototypeAction.ToggleTornadoDoor)
-            return "Kapı  •  [E / Sol tık] " + target.ActionName;
+            return "Kapı  •  " + PrototypeKeyBindings.GetInteractBracketLabel() + " " + target.ActionName;
         if (target == CurrentPreparationTarget)
         {
             if (target == tornadoEmergencyBag)
             {
                 if (CurrentPhase == Phase.Preparation && heldBagItem != null)
                     return "Taşınıyor: " + heldBagItem.TargetDisplayName
-                        + "  •  Ön cebe veya iç tabana nişan al, [E] ile yerleştir";
+                        + "  •  Ön cebe veya iç tabana nişan al, " + PrototypeKeyBindings.GetInteractBracketLabel() + " ile yerleştir";
                 if (CurrentPhase == Phase.Preparation && tornadoEmergencyBagOpen
                     && tornadoSupplyPackedCount >= tornadoEmergencySupplies.Count)
-                    return "Acil durum çantası  •  [E / Sol tık] Kapat ve hazırla";
+                    return "Acil durum çantası  •  " + PrototypeKeyBindings.GetInteractBracketLabel() + " Kapat ve hazırla";
                 if (CurrentPhase == Phase.Aftershock && tornadoEmergencyBagOpen)
                     return "Acil durum çantası  •  İlk yardım setini al";
-                return "Acil durum çantası  •  [E / Sol tık] "
+                return "Acil durum çantası  •  " + PrototypeKeyBindings.GetInteractBracketLabel() + " "
                     + (tornadoEmergencyBagOpen ? "Açık" : "Aç");
             }
             if (target.Action == PrototypeAction.CollectBagItem)
                 return heldBagItem != null
-                    ? "Taşınıyor: " + heldBagItem.TargetDisplayName + "  •  Çantaya dönüp [E] ile yerleştir"
-                    : target.TargetDisplayName + "  •  [E / Sol tık] Al";
+                    ? "Taşınıyor: " + heldBagItem.TargetDisplayName + "  •  Çantaya dönüp " + PrototypeKeyBindings.GetInteractBracketLabel() + " ile yerleştir"
+                    : target.TargetDisplayName + "  •  " + PrototypeKeyBindings.GetInteractBracketLabel() + " Al";
             if (target == tornadoSafeRoomTask)
                 return "Penceresiz güvenli oda  •  İçeride kal ve kapıyı kapat";
             if (tornadoGardenItems.Contains(target))
-                return target.TargetDisplayName + "  •  [E / Sol tık] Taşımak için al";
+                return target.TargetDisplayName + "  •  " + PrototypeKeyBindings.GetInteractBracketLabel() + " Taşımak için al";
             if (target == tornadoGardenStorage)
-                return "Alt raf  •  Boş bölüme nişan al, [E / Sol tık] Eşyayı bırak";
+                return "Alt raf  •  Boş bölüme nişan al, " + PrototypeKeyBindings.GetInteractBracketLabel() + " Eşyayı bırak";
             if (CurrentPhase == Phase.Aftershock && target.Action == PrototypeAction.AssistTornadoResident)
                 return tornadoResidentAssessed
                     ? heldBagItem == tornadoFirstAidKit
-                        ? "Yaralı komşu  •  [E / Sol tık] İlk yardımı uygula"
+                        ? "Yaralı komşu  •  " + PrototypeKeyBindings.GetInteractBracketLabel() + " İlk yardımı uygula"
                         : "Yaralı komşu  •  İlk yardım setini getir"
-                    : "Yaralı komşu  •  [E / Sol tık] Durumunu kontrol et";
-            return target.TargetDisplayName + "  •  [E / Sol tık] " + target.ActionName;
+                    : "Yaralı komşu  •  " + PrototypeKeyBindings.GetInteractBracketLabel() + " Durumunu kontrol et";
+            return target.TargetDisplayName + "  •  " + PrototypeKeyBindings.GetInteractBracketLabel() + " " + target.ActionName;
         }
         return null;
     }
@@ -866,7 +866,7 @@ public sealed class PrototypeScenario : MonoBehaviour
         if (CurrentPhase == Phase.Preparation)
         {
             bootstrap.ShowNotice(expected != null
-                ? "Tek tıklama görevi bitirmez. İpucuna nişan al, E veya sol tıkı en az 2,2 saniye basılı tut ve inceleme boyunca nişanı üzerinde tut."
+                ? "Tek tıklama görevi bitirmez. İpucuna nişan al, " + PrototypeKeyBindings.GetInteractOrMouseAccusative() + " en az 2,2 saniye basılı tut ve inceleme boyunca nişanı üzerinde tut."
                 : "Levhalar görev değildir. Taze çatlak izini ve rüzgârın yığdığı kabarık kar tabakasını çevrede ara; bulgulara yaklaşıp incele.");
             RefreshHud();
             return;
@@ -1217,12 +1217,12 @@ public sealed class PrototypeScenario : MonoBehaviour
         {
             if (target == null && expected == tornadoGardenStorage && tornadoHeldGardenItem != null)
             {
-                bootstrap.ShowNotice("Eşyayı alt rafın boş bir bölümüne doğrult ve E veya sol tıka bas.");
+                bootstrap.ShowNotice("Eşyayı alt rafın boş bir bölümüne doğrult ve " + PrototypeKeyBindings.GetInteractOrMouseAction() + " bas.");
                 return;
             }
             if (target == null && expected == tornadoEmergencyBag && heldBagItem != null)
             {
-                bootstrap.ShowNotice("Açık çantanın ön cebine veya boş iç tabanına doğrult ve E veya sol tıka bas.");
+                bootstrap.ShowNotice("Açık çantanın ön cebine veya boş iç tabanına doğrult ve " + PrototypeKeyBindings.GetInteractOrMouseAction() + " bas.");
                 return;
             }
             bootstrap.ShowNotice(expected != null
@@ -1322,7 +1322,7 @@ public sealed class PrototypeScenario : MonoBehaviour
                     heldBagItem = null;
                     PrototypeAudio.PlayBagStore();
                     bootstrap.ShowNotice(tornadoSupplyPackedCount >= tornadoEmergencySupplies.Count
-                        ? "Su, fener ve ilk yardım seti çantada. E ile çantayı kapatıp hazırlığı tamamla."
+                        ? "Su, fener ve ilk yardım seti çantada. " + PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + " ile çantayı kapatıp hazırlığı tamamla."
                         : "Gerekli malzeme çantaya kondu. " + tornadoSupplyPackedCount + "/" + tornadoEmergencySupplies.Count + ". Sıradaki malzemeyi al.");
                     RefreshHud();
                     return;
@@ -2182,7 +2182,7 @@ public sealed class PrototypeScenario : MonoBehaviour
         heldBagItem = item;
         player.HoldBagItem(item);
         PrototypeAudio.PlayItemPickup();
-        bootstrap.ShowNotice("Eşyayı aldın. Çantaya dönüp E veya sol tıkla içine koy.");
+        bootstrap.ShowNotice("Eşyayı aldın. Çantaya dönüp " + PrototypeKeyBindings.GetInteractOrMouseAction() + " içine koy.");
         RefreshHud();
     }
 
@@ -2334,7 +2334,7 @@ public sealed class PrototypeScenario : MonoBehaviour
             body.AddTorque(Random.insideUnitSphere * 2.5f, ForceMode.Impulse);
         }
 
-        bootstrap.ShowNotice("Deprem başladı. Çıkışa koşma. Yeşil güvenli alanın içine girip E veya sol tıkla tutun; merkeze yerleşeceksin.");
+        bootstrap.ShowNotice("Deprem başladı. Çıkışa koşma. Yeşil güvenli alanın içine girip " + PrototypeKeyBindings.GetInteractOrMouseAction() + " tutun; merkeze yerleşeceksin.");
         RefreshHud();
     }
 
@@ -2797,7 +2797,7 @@ public sealed class PrototypeScenario : MonoBehaviour
             Vector3 offset = player.transform.position - HoldZonePosition;
             offset.y = 0f;
             string message = offset.magnitude < 2.6f
-                ? "Yeşil güvenli alanın içine gir, sonra E veya sol tıkla tutun."
+                ? "Yeşil güvenli alanın içine gir, sonra " + PrototypeKeyBindings.GetInteractOrMouseAction() + " tutun."
                 : "Sağlam masanın önündeki yeşil güvenli alana yaklaş.";
             bootstrap.ShowNotice(message);
             return;
@@ -2970,7 +2970,7 @@ public sealed class PrototypeScenario : MonoBehaviour
                     if (!exitHintShown)
                     {
                         exitHintShown = true;
-                        bootstrap.ShowNotice("Kapı kapalı. Giriş kapısına dönüp E veya sol tıkla aç.");
+                        bootstrap.ShowNotice("Kapı kapalı. Giriş kapısına dönüp " + PrototypeKeyBindings.GetInteractOrMouseAction() + " aç.");
                     }
                 }
                 else if (position.x < -10.0f)
@@ -3741,7 +3741,7 @@ public sealed class PrototypeScenario : MonoBehaviour
             else if (CurrentPhase == Phase.Aftershock)
             {
                 phase = "HEYELAN SONRASI";
-                landslideTasks = "GÜVENLİ ALANDAN AYRILMA\nAcil çağrı cihazına yaklaş; E ile 112'yi ara ve konum/mahsur kişi bilgisini ver.";
+                landslideTasks = "GÜVENLİ ALANDAN AYRILMA\nAcil çağrı cihazına yaklaş; " + PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + " ile 112'yi ara ve konum/mahsur kişi bilgisini ver.";
             }
             else
             {
@@ -3769,7 +3769,7 @@ public sealed class PrototypeScenario : MonoBehaviour
             string floodTasks = "";
             if (CurrentPhase == Phase.Preparation)
             {
-                floodTasks = "SEL ÖNCESİ HAZIRLIK\nAktif nesneye yaklaş; E veya sol tıkla etkileş.\n";
+                floodTasks = "SEL ÖNCESİ HAZIRLIK\nAktif nesneye yaklaş; " + PrototypeKeyBindings.GetInteractOrMouseAction() + " etkileş.\n";
                 AppendFloodTasks(ref floodTasks, floodPreparationTasks, floodPreparationIndex);
             }
             else if (CurrentPhase == Phase.Flooding)
@@ -3843,13 +3843,13 @@ public sealed class PrototypeScenario : MonoBehaviour
 
     private string AppendAvalancheTasks()
     {
-        string crack = AvalancheTaskLine(0, "Taze kar çatlağını bul; nişan alıp E veya sol tıkı 2,2 sn basılı tut");
-        string slab = AvalancheTaskLine(1, "Rüzgârın yığdığı kar tabakasını bul; E veya sol tıkı basılı tut");
+        string crack = AvalancheTaskLine(0, "Taze kar çatlağını bul; nişan alıp " + PrototypeKeyBindings.GetInteractOrMouseAccusative() + " 2,2 sn basılı tut");
+        string slab = AvalancheTaskLine(1, "Rüzgârın yığdığı kar tabakasını bul; " + PrototypeKeyBindings.GetInteractOrMouseAccusative() + " basılı tut");
         string shelter = AvalancheTaskLine(2, "Doğrudan dağ evine git; kapıyı açıp içeri gir");
         string progress = avalancheEvidenceHoldTimer > 0f
             ? "\n<color=#FFD166>İpucu inceleniyor: "
                 + Mathf.RoundToInt(Mathf.Clamp01(avalancheEvidenceHoldTimer / AvalancheEvidenceHoldDuration) * 100f)
-                + "% — E veya sol tıkı bırakmadan nişanı sabit tut</color>"
+                + "% — " + PrototypeKeyBindings.GetInteractOrMouseAccusative() + " bırakmadan nişanı sabit tut</color>"
             : string.Empty;
         return crack + "\n" + slab + "\n" + shelter + progress;
     }
