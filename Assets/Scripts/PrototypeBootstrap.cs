@@ -2202,11 +2202,11 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         marker.transform.localRotation = Quaternion.identity;
         marker.transform.localScale = Vector3.one;
 
-        Material markerMaterial = MakeMaterial("Çığ İnceleme Yeşil İşareti", new Color(0.12f, 1f, 0.28f, 1f));
+        Material markerMaterial = MakeMaterial("Çığ İnceleme İşareti", new Color(0.12f, 1f, 0.28f, 1f));
         if (markerMaterial.HasProperty("_EmissionColor"))
         {
             markerMaterial.EnableKeyword("_EMISSION");
-            markerMaterial.SetColor("_EmissionColor", new Color(0.08f, 1f, 0.18f) * 1.15f);
+            markerMaterial.SetColor("_EmissionColor", new Color(0.08f, 1f, 0.18f) * 1.4f);
         }
 
         // Use a compact ring fitted to the visible clue, not its larger interaction trigger.
