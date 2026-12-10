@@ -1870,8 +1870,22 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 {
                     Material original = treeMaterials[materialIndex];
                     if (original == null) continue;
+
+                    // The imported FBX assigns the snow material to trunk_lod1,
+                    // even though the source tree model defines that mesh as bark.
+                    // Resolve the material from the actual mesh part first so the
+                    // trunk always receives the bark texture/material.
+                    string partName = renderers[rendererIndex].gameObject.name.ToLowerInvariant();
+                    MeshFilter meshFilter = renderers[rendererIndex].GetComponent<MeshFilter>();
+                    if (meshFilter != null && meshFilter.sharedMesh != null)
+                        partName += " " + meshFilter.sharedMesh.name.ToLowerInvariant();
+
                     string materialName = original.name.ToLowerInvariant();
-                    string materialKey = materialName.Contains("needles") ? "needles"
+                    string materialKey = partName.Contains("trunk") ? "bark"
+                        : partName.Contains("branch") ? "branch"
+                        : partName.Contains("needles") ? "needles"
+                        : partName.Contains("snow") ? "snow"
+                        : materialName.Contains("needles") ? "needles"
                         : materialName.Contains("snow") ? "snow"
                         : materialName.Contains("branch") ? "branch"
                         : materialName.Contains("bark") ? "bark" : null;
