@@ -4843,7 +4843,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         stormIndoorWaterMesh = new Mesh { name = "Düzensiz Dalgalı İç Mekân Su Yüzeyi" };
         stormIndoorWaterMesh.MarkDynamic();
         waterFilter.sharedMesh = stormIndoorWaterMesh;
-        stormIndoorWaterMesh.uv = stormIndoorWaterUVs;
         waterRenderer.sharedMaterial = waterMaterial;
         waterRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         waterRenderer.receiveShadows = false;
