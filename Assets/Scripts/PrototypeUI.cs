@@ -679,6 +679,9 @@ public sealed class PrototypeUI : MonoBehaviour
             new Vector2(0.35f, 0.22f), new Vector2(0.65f, 0.31f),
             false, owner.RestartToMenu);
 
+        AddButton(pausePage.transform, "Oyundan Çık", "Oyundan Çık",
+            new Vector2(0.35f, 0.11f), new Vector2(0.65f, 0.20f),
+            false, owner.QuitGame);
     }
 
     private void BuildSettingsPage()
