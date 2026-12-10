@@ -2066,7 +2066,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
     {
         GameObject crackRoot = CreateAvalancheEvidenceRoot("Taze Kar Çatlağı", new Vector3(-18f, 0f, 5f),
             new Vector3(4.2f, 1.25f, 2.8f),
-            "Çatlağa nişan alıp E veya sol tıkı 2,2 sn basılı tut");
+            "Çatlağa nişan alıp " + PrototypeKeyBindings.GetInteractOrMouseAccusative() + " 2,2 sn basılı tut");
         Vector3[] crackPositions =
         {
             new Vector3(-1.15f, 0.035f, -0.34f), new Vector3(-0.62f, 0.038f, -0.12f),
@@ -2097,7 +2097,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
         GameObject slabRoot = CreateAvalancheEvidenceRoot("Rüzgârın Yığdığı Kar Tabakası",
             new Vector3(-3.5f, 0f, 2.8f), new Vector3(4.2f, 1.5f, 3.2f),
-            "Kar tabakasına nişan alıp E veya sol tıkı 2,2 sn basılı tut");
+            "Kar tabakasına nişan alıp " + PrototypeKeyBindings.GetInteractOrMouseAccusative() + " 2,2 sn basılı tut");
         CreateAvalancheWindSlab(slabRoot.transform, snowBright);
         CreateAvalancheEvidenceBox(slabRoot.transform, "Rüzgâr Birikintisinin Mavi Alt Gölgesi",
             new Vector3(0f, 0.06f, -0.92f), new Vector3(2.75f, 0.075f, 0.1f), snowShadow, 8f);
@@ -4337,7 +4337,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         doorTargetArea.center = new Vector3(0f, 2.18f, frontZ);
         doorTargetArea.size = new Vector3(1.88f, 2.8f, 0.42f);
         stormDoorInteraction = doorControl.AddComponent<PrototypeInteractable>();
-        stormDoorInteraction.Configure(PrototypeAction.ToggleStormDoor, "E ile kapıyı aç");
+        stormDoorInteraction.Configure(PrototypeAction.ToggleStormDoor, PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + " ile kapıyı aç");
         stormDoorInteraction.ConfigureStormDoor(stormDoorPivot.transform, stormDoorLeaf.GetComponent<Collider>(), false);
         for (int side = -1; side <= 1; side += 2)
         {
@@ -7297,8 +7297,8 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         ui.ShowHud();
         SetPlayerControls(true);
         ShowNotice(worldDisasterType == GameManager.DisasterType.Avalanche
-            ? "İki kar bulgusuna yaklaş; nişan alıp E veya sol tıkı 2,2 saniye basılı tutarak incele."
-            : "Hazırlık görevlerini tamamla. E veya sol tıkla nesnelerle etkileş.");
+            ? "İki kar bulgusuna yaklaş; nişan alıp " + PrototypeKeyBindings.GetInteractOrMouseAccusative() + " 2,2 saniye basılı tutarak incele."
+            : "Hazırlık görevlerini tamamla. " + PrototypeKeyBindings.GetInteractOrMouseAction() + " nesnelerle etkileş.");
     }
 
     public void StartEarthquake()
