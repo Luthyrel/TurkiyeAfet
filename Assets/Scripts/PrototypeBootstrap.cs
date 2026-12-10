@@ -2066,7 +2066,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
     private void BuildAvalancheEvidence(Material crackMaterial, Material snowBright, Material snow, Material snowShadow)
     {
         GameObject crackRoot = CreateAvalancheEvidenceRoot("Taze Kar Çatlağı", new Vector3(-18f, 0f, 5f),
-            new Vector3(4.2f, 1.25f, 2.8f), 1.45f,
+            new Vector3(4.2f, 1.25f, 2.8f), 1.55f,
             "Çatlağa nişan alıp " + PrototypeKeyBindings.GetInteractOrMouseAccusative() + " 2,2 sn basılı tut");
         Vector3[] crackPositions =
         {
