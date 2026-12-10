@@ -498,7 +498,7 @@ public sealed class PrototypeInteractable : MonoBehaviour
     {
         guidanceMarker = marker;
         if (guidanceMarker != null)
-            guidanceMarker.SetActive(!preserveAuthoredColors && !IsComplete);
+            guidanceMarker.SetActive(guidanceActive && !IsComplete);
     }
 
     private void RestoreAuthoredColors()
