@@ -3009,7 +3009,9 @@ public sealed class PrototypeScenario : MonoBehaviour
             return;
 
         PrototypeInteractable evidence = avalancheEvidenceTasks[avalanchePreparationIndex];
-        bool holdingInspect = (Keyboard.current != null && Keyboard.current.eKey.isPressed)
+        Keyboard keyboard = Keyboard.current;
+        Key interactKey = PrototypeKeyBindings.GetKey(PrototypeKeyBindings.Action.Interact);
+        bool holdingInspect = (keyboard != null && interactKey != Key.None && keyboard[interactKey].isPressed)
             || (Mouse.current != null && Mouse.current.leftButton.isPressed);
         bool inRange = evidence != null && IsPlayerNearAvalanchePoint(evidence.transform.position,
             AvalancheEvidenceDiscoveryRadius);
@@ -3574,9 +3576,10 @@ public sealed class PrototypeScenario : MonoBehaviour
         {
             PrototypeInteractable target = CurrentPreparationTarget;
             for (int i = 0; i < avalancheEvidenceTasks.Count; i++)
-                avalancheEvidenceTasks[i]?.SetGuidance(false);
-            if (target != null)
-                target.SetGuidance(CurrentPhase == Phase.Aftershock);
+                avalancheEvidenceTasks[i]?.SetGuidance(CurrentPhase == Phase.Preparation
+                    && i == avalanchePreparationIndex);
+            if (target != null && CurrentPhase == Phase.Aftershock)
+                target.SetGuidance(true);
 
             string phase = CurrentPhase switch
             {
@@ -3587,7 +3590,10 @@ public sealed class PrototypeScenario : MonoBehaviour
             };
             string avalancheTasks = CurrentPhase switch
             {
-                Phase.Preparation => "ÇIĞ RİSKİNİ FARK ET VE GÜVENLİ ALANA GEÇ\n"
+                Phase.Preparation => "ÇIĞ ÖNCESİ: YEŞİL ÇEMBERLE İŞARETLİ 2 KAR BULGUSUNU SIRAYLA İNCELE.\n"
+                    + "ÇEMBERİN İÇİNE YAKLAŞ, BULGUYA ORTADAN NİŞAN AL VE "
+                    + PrototypeKeyBindings.GetInteractOrMouseAccusative()
+                    + " 2,2 SANİYE BASILI TUT. İKİ BULGU TAMAMLANINCA DAĞ EVİNE GİR.\n"
                     + AppendAvalancheTasks(),
                 Phase.Avalanche => "ÇIĞDAN UZAKLAŞ\nDağ evinin içine gir. Pencerelerden ve dış duvarlardan uzakta kal; akış durana kadar çıkma."
                     + (IsPlayerInAvalancheShelter() ? "\n✓ Kapalı güvenli alandasın; burada kal." : "\n○ Dağ evinin içine yürü ve içeride kal."),
@@ -3843,9 +3849,9 @@ public sealed class PrototypeScenario : MonoBehaviour
 
     private string AppendAvalancheTasks()
     {
-        string crack = AvalancheTaskLine(0, "Taze kar çatlağını bul; nişan alıp " + PrototypeKeyBindings.GetInteractOrMouseAccusative() + " 2,2 sn basılı tut");
-        string slab = AvalancheTaskLine(1, "Rüzgârın yığdığı kar tabakasını bul; " + PrototypeKeyBindings.GetInteractOrMouseAccusative() + " basılı tut");
-        string shelter = AvalancheTaskLine(2, "Doğrudan dağ evine git; kapıyı açıp içeri gir");
+        string crack = AvalancheTaskLine(0, "1. YEŞİL ÇEMBERDEKİ TAZE KAR ÇATLAĞINI İNCELE");
+        string slab = AvalancheTaskLine(1, "2. YEŞİL ÇEMBERDEKİ RÜZGÂR KAR TABAKASINI İNCELE");
+        string shelter = AvalancheTaskLine(2, "3. DAĞ EVİNE GİR; KAPALI ALANA GEÇ");
         string progress = avalancheEvidenceHoldTimer > 0f
             ? "\n<color=#FFD166>İpucu inceleniyor: "
                 + Mathf.RoundToInt(Mathf.Clamp01(avalancheEvidenceHoldTimer / AvalancheEvidenceHoldDuration) * 100f)
