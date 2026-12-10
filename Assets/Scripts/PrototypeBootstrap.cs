@@ -2202,7 +2202,8 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         marker.transform.localRotation = Quaternion.identity;
         marker.transform.localScale = Vector3.one;
 
-        Material markerMaterial = MakeMaterial("Çığ İnceleme İşareti", new Color(0.12f, 1f, 0.28f, 1f));
+        // Reuse the exact same material instance as the landslide tree ring.
+        Material markerMaterial = MakeMaterial("Heyelan İnceleme İşareti Yeşil", new Color(0.12f, 1f, 0.28f));
         if (markerMaterial.HasProperty("_EmissionColor"))
         {
             markerMaterial.EnableKeyword("_EMISSION");
