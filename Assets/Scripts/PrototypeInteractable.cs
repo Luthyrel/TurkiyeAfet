@@ -234,7 +234,7 @@ public sealed class PrototypeInteractable : MonoBehaviour
         if (stormDoorPivot == null) return false;
         stormDoorOpen = !stormDoorOpen;
         ApplyStormDoorState();
-        actionName = stormDoorOpen ? "E ile kapıyı kapat" : "E ile kapıyı aç";
+        actionName = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + (stormDoorOpen ? " ile kapıyı kapat" : " ile kapıyı aç");
         return stormDoorOpen;
     }
 
