@@ -3041,6 +3041,9 @@ public sealed class PrototypeScenario : MonoBehaviour
         int inspectedIndex = avalanchePreparationIndex;
         evidence.CompleteAction();
         avalanchePreparationIndex++;
+        for (int i = 0; i < avalancheEvidenceTasks.Count; i++)
+            avalancheEvidenceTasks[i]?.SetGuidance(CurrentPhase == Phase.Preparation
+                && i == avalanchePreparationIndex);
         avalancheEvidenceHoldTask = null;
         avalancheEvidenceHoldTimer = 0f;
         Score += 70;
