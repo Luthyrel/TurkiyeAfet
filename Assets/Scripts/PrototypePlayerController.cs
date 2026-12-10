@@ -1208,7 +1208,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
 
         PrototypeInteractable active = scenario.CurrentPreparationTarget;
         string action = target == active
-            ? target.TargetDisplayName + "  •  [E / Sol tık] " + target.ActionName
+            ? target.TargetDisplayName + "  •  " + PrototypeKeyBindings.GetInteractBracketLabel() + " " + target.ActionName
             : active != null ? "Önce aktif hedef: " + active.TargetDisplayName + "  •  " + active.ActionName
             : "Bu nesne şu an görev hedefi değil.";
         PrototypeBootstrap.Instance.SetPrompt(action);
