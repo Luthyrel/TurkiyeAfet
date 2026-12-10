@@ -147,18 +147,10 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         return false;
     }
 
-    private static void ApplyLandslideTreeGuidancePreviewMaterial(GameObject preview)
+    private static void SaveLandslideTreeGuidancePreviewMaterial(GameObject preview)
     {
         if (preview == null)
             return;
-
-        Material greenMaterial = AssetDatabase.LoadAssetAtPath<Material>(
-            "Assets/Resources/Heyelan İnceleme İşareti Yeşil.mat");
-        if (greenMaterial == null)
-        {
-            Debug.LogError("Heyelan ağacı inceleme çemberinin yeşil Resources materyali bulunamadı.");
-            return;
-        }
 
         Transform[] descendants = preview.GetComponentsInChildren<Transform>(true);
         for (int i = 0; i < descendants.Length; i++)
@@ -168,12 +160,57 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
                 continue;
 
             LineRenderer ring = item.GetComponent<LineRenderer>();
-            if (ring == null)
+            Material sourceInstance = ring != null ? ring.sharedMaterial : null;
+            if (sourceInstance == null)
+            {
+                Debug.LogError("Heyelan çemberinin çalışma anında oluşturulan materyal örneği bulunamadı.");
+                return;
+            }
+
+            const string materialPath = "Assets/Resources/Heyelan İnceleme İşareti Yeşil.mat";
+            Material materialAsset = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+            if (materialAsset == null)
+            {
+                materialAsset = new Material(sourceInstance);
+                materialAsset.name = "Heyelan İnceleme İşareti Yeşil";
+                AssetDatabase.CreateAsset(materialAsset, materialPath);
+            }
+            else if (sourceInstance != materialAsset)
+            {
+                // Copy every serialized shader property and keyword from the actual
+                // runtime-created instance; do not recreate a visually similar material.
+                EditorUtility.CopySerialized(sourceInstance, materialAsset);
+                materialAsset.name = "Heyelan İnceleme İşareti Yeşil";
+                EditorUtility.SetDirty(materialAsset);
+            }
+
+            ring.sharedMaterial = materialAsset;
+            EditorUtility.SetDirty(ring);
+            AssetDatabase.SaveAssets();
+            return;
+        }
+    }
+
+    private static bool HasLegacyLandslideGuidanceMaterial(GameObject preview)
+    {
+        if (preview == null)
+            return true;
+
+        Transform[] descendants = preview.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < descendants.Length; i++)
+        {
+            Transform item = descendants[i];
+            if (item == null || item.name != "Heyelan İnceleme Ağacı - Görsel İşaret")
                 continue;
 
-            ring.sharedMaterial = greenMaterial;
-            EditorUtility.SetDirty(ring);
+            LineRenderer ring = item.GetComponent<LineRenderer>();
+            return ring == null
+                || ring.sharedMaterial == null
+                || AssetDatabase.GetAssetPath(ring.sharedMaterial)
+                    != "Assets/Resources/Heyelan İnceleme İşareti Yeşil.mat";
         }
+
+        return true;
     }
 
     private static void ApplyWildfireHandsetPreviewMaterial(GameObject preview)
@@ -293,7 +330,7 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             if (restoredPreview != null
                 && (GameManager.DisasterType)disasterIndex == GameManager.DisasterType.Landslide)
             {
-                ApplyLandslideTreeGuidancePreviewMaterial(restoredPreview);
+                SaveLandslideTreeGuidancePreviewMaterial(restoredPreview);
                 if (!SavePreviewSnapshot(restoredPreview, GameManager.DisasterType.Landslide))
                     return;
             }
@@ -335,7 +372,7 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             GameObject generatedPreview = GameObject.Find(PreviewRootName);
             if (generatedPreview != null)
             {
-                ApplyLandslideTreeGuidancePreviewMaterial(generatedPreview);
+                SaveLandslideTreeGuidancePreviewMaterial(generatedPreview);
                 if (!SavePreviewSnapshot(generatedPreview, GameManager.DisasterType.Landslide))
                     return;
             }
@@ -656,7 +693,8 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         bool rebuildFromCurrentCode = HasMissingRenderableMesh(savedPreview)
             || HasLegacyProceduralSharedTrees(savedPreview, disasterType)
             || (disasterType == GameManager.DisasterType.Landslide
-                && HasLegacyLandslideRefugeProps(savedPreview))
+                && (HasLegacyLandslideRefugeProps(savedPreview)
+                    || HasLegacyLandslideGuidanceMaterial(savedPreview)))
             // Avalanche's old saved phone hierarchy predates the wildfire-style
             // phone. Rebuild and merge saved map edits so the new phone is applied.
             || disasterType == GameManager.DisasterType.Avalanche;
@@ -666,6 +704,10 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             GameObject refreshedPreview = GameObject.Find(PreviewRootName);
             if (refreshedPreview == null)
                 return false;
+
+            // Capture the generated Play Mode material instance before saving the prefab.
+            if (disasterType == GameManager.DisasterType.Landslide)
+                SaveLandslideTreeGuidancePreviewMaterial(refreshedPreview);
 
             // Rebuild from current scene-generation code, then merge the saved map edits.
             // This keeps prior placements while allowing corrections to reach the preview.
