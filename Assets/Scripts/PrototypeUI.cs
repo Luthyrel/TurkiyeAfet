@@ -190,8 +190,7 @@ public sealed class PrototypeUI : MonoBehaviour
         }
         else if (pausePage.activeSelf)
         {
-            if (keyboard.escapeKey.wasPressedThisFrame ||
-                keyboard.enterKey.wasPressedThisFrame ||
+            if (keyboard.enterKey.wasPressedThisFrame ||
                 keyboard.numpadEnterKey.wasPressedThisFrame)
             {
                 PrototypeAudio.PlayUiSelect();
