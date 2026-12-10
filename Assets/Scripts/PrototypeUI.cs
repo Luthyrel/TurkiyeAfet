@@ -190,7 +190,8 @@ public sealed class PrototypeUI : MonoBehaviour
         }
         else if (pausePage.activeSelf)
         {
-            if (keyboard.enterKey.wasPressedThisFrame ||
+            if (keyboard.escapeKey.wasPressedThisFrame ||
+                keyboard.enterKey.wasPressedThisFrame ||
                 keyboard.numpadEnterKey.wasPressedThisFrame)
             {
                 PrototypeAudio.PlayUiSelect();
@@ -227,16 +228,18 @@ public sealed class PrototypeUI : MonoBehaviour
         AddText(card, "Kart Açıklaması", "İl seçerek afet farkındalık tatbikatına katıl.",
             new Vector2(0.08f, 0.64f), new Vector2(0.92f, 0.79f), 20, Color.white, TextAnchor.UpperLeft);
 
-        AddButton(card, "Yeni Oyun", "YENİ TATBİKAT", new Vector2(0.08f, 0.61f), new Vector2(0.92f, 0.74f), true,
+        AddButton(card, "Yeni Oyun", "YENİ TATBİKAT", new Vector2(0.08f, 0.59f), new Vector2(0.92f, 0.69f), true,
             ShowProvincePage);
-        AddButton(card, "Ayarlar", "AYARLAR", new Vector2(0.08f, 0.45f), new Vector2(0.92f, 0.58f), false,
+        AddButton(card, "Ayarlar", "AYARLAR", new Vector2(0.08f, 0.46f), new Vector2(0.92f, 0.56f), false,
             ShowSettingsFromMainMenu);
-        AddButton(card, "Tuşlar", "TUŞLAR", new Vector2(0.08f, 0.29f), new Vector2(0.92f, 0.42f), false,
+        AddButton(card, "Tuşlar", "TUŞLAR", new Vector2(0.08f, 0.33f), new Vector2(0.92f, 0.43f), false,
             ShowControlsPage);
         resetProgressButton = AddButton(card, "İlerlemeyi Sıfırla", "İLERLEMEYİ SIFIRLA",
-            new Vector2(0.08f, 0.13f), new Vector2(0.92f, 0.26f), false, ResetProgress);
+            new Vector2(0.08f, 0.20f), new Vector2(0.92f, 0.30f), false, ResetProgress);
+        AddButton(card, "Ana Menüden Çıkış", "OYUNDAN ÇIK",
+            new Vector2(0.08f, 0.07f), new Vector2(0.92f, 0.17f), false, owner.QuitGame);
         mainMenuControlSummaryText = AddText(card, "Kısa Kontrol Özeti", GetShortControlsSummary(),
-            new Vector2(0.08f, 0.025f), new Vector2(0.92f, 0.105f), 13, new Color32(175, 193, 208, 255), TextAnchor.MiddleLeft);
+            new Vector2(0.08f, 0.015f), new Vector2(0.92f, 0.06f), 11, new Color32(175, 193, 208, 255), TextAnchor.MiddleLeft);
         AddText(mainPage.transform, "Alt Bilgi", "3D OYNANABİLİR PROTOTİP     •     TÜRKÇE     •     WINDOWS",
             new Vector2(0.07f, 0.035f), new Vector2(0.93f, 0.085f), 15, new Color32(112, 137, 158, 255), TextAnchor.MiddleLeft);
     }
@@ -676,9 +679,6 @@ public sealed class PrototypeUI : MonoBehaviour
             new Vector2(0.35f, 0.22f), new Vector2(0.65f, 0.31f),
             false, owner.RestartToMenu);
 
-        AddButton(pausePage.transform, "Oyundan Çık", "Oyundan Çık",
-            new Vector2(0.35f, 0.11f), new Vector2(0.65f, 0.20f),
-            false, owner.QuitGame);
     }
 
     private void BuildSettingsPage()
