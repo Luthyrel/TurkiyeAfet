@@ -2066,7 +2066,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
     private void BuildAvalancheEvidence(Material crackMaterial, Material snowBright, Material snow, Material snowShadow)
     {
         GameObject crackRoot = CreateAvalancheEvidenceRoot("Taze Kar Çatlağı", new Vector3(-18f, 0f, 5f),
-            new Vector3(4.2f, 1.25f, 2.8f),
+            new Vector3(4.2f, 1.25f, 2.8f), 1.45f,
             "Çatlağa nişan alıp " + PrototypeKeyBindings.GetInteractOrMouseAccusative() + " 2,2 sn basılı tut");
         Vector3[] crackPositions =
         {
@@ -2097,7 +2097,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             new Vector3(0.91f, 0.09f, 0.07f), new Vector3(0.34f, 0.12f, 0.26f), snowBright, -34f);
 
         GameObject slabRoot = CreateAvalancheEvidenceRoot("Rüzgârın Yığdığı Kar Tabakası",
-            new Vector3(-3.5f, 0f, 2.8f), new Vector3(4.2f, 1.5f, 3.2f),
+            new Vector3(-3.5f, 0f, 2.8f), new Vector3(4.2f, 1.5f, 3.2f), 1.75f,
             "Kar tabakasına nişan alıp " + PrototypeKeyBindings.GetInteractOrMouseAccusative() + " 2,2 sn basılı tut");
         CreateAvalancheWindSlab(slabRoot.transform, snowBright);
         CreateAvalancheEvidenceBox(slabRoot.transform, "Rüzgâr Birikintisinin Mavi Alt Gölgesi",
@@ -2164,7 +2164,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
     }
 
     private GameObject CreateAvalancheEvidenceRoot(string objectName, Vector3 position, Vector3 triggerSize,
-        string actionName)
+        float markerRadius, string actionName)
     {
         GameObject root = new GameObject(objectName);
         root.transform.position = position;
@@ -2175,13 +2175,13 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         PrototypeInteractable evidence = root.AddComponent<PrototypeInteractable>();
         evidence.Configure(PrototypeAction.InspectAvalancheWarnings, actionName);
         evidence.PreserveAuthoredColors();
-        evidence.SetGuidanceMarker(CreateAvalancheEvidenceGuidanceMarker(root.transform, triggerSize));
+        evidence.SetGuidanceMarker(CreateAvalancheEvidenceGuidanceMarker(root.transform, markerRadius));
         scenario.AddAvalancheEvidenceTask(evidence);
         return root;
     }
 
 
-    private GameObject CreateAvalancheEvidenceGuidanceMarker(Transform evidence, Vector3 footprintSize)
+    private GameObject CreateAvalancheEvidenceGuidanceMarker(Transform evidence, float ringRadius)
     {
         if (evidence == null)
             return null;
@@ -2201,11 +2201,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             markerMaterial.SetColor("_EmissionColor", new Color(0.08f, 1f, 0.18f) * 1.15f);
         }
 
-        // Encircle the full clue footprint instead of placing a small ring inside it.
-        float halfWidth = footprintSize.x * 0.5f;
-        float halfDepth = footprintSize.z * 0.5f;
-        float ringRadius = Mathf.Sqrt(halfWidth * halfWidth + halfDepth * halfDepth) + 0.18f;
-
+        // Use a compact ring fitted to the visible clue, not its larger interaction trigger.
         const int ringSegments = 40;
         LineRenderer ring = marker.AddComponent<LineRenderer>();
         ring.useWorldSpace = false;
