@@ -2173,8 +2173,52 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         trigger.isTrigger = true;
         PrototypeInteractable evidence = root.AddComponent<PrototypeInteractable>();
         evidence.Configure(PrototypeAction.InspectAvalancheWarnings, actionName);
+        evidence.SetGuidanceMarker(CreateAvalancheEvidenceGuidanceMarker(root.transform));
         scenario.AddAvalancheEvidenceTask(evidence);
         return root;
+    }
+
+
+    private GameObject CreateAvalancheEvidenceGuidanceMarker(Transform evidence)
+    {
+        if (evidence == null)
+            return null;
+
+        GameObject marker = new GameObject("Çığ Görev Noktası - Yeşil Çember");
+        marker.transform.SetParent(evidence, false);
+        marker.transform.localPosition = new Vector3(0f, 0.075f, 0f);
+        marker.transform.localRotation = Quaternion.identity;
+
+        Material markerMaterial = MakeMaterial("Çığ Görev İşareti Parlak Yeşil",
+            new Color(0.12f, 1f, 0.28f, 1f));
+        if (markerMaterial.HasProperty("_EmissionColor"))
+        {
+            markerMaterial.EnableKeyword("_EMISSION");
+            markerMaterial.SetColor("_EmissionColor", new Color(0.08f, 1f, 0.18f) * 1.4f);
+        }
+
+        const int ringSegments = 48;
+        const float ringRadius = 2.05f;
+        LineRenderer ring = marker.AddComponent<LineRenderer>();
+        ring.useWorldSpace = false;
+        ring.loop = true;
+        ring.positionCount = ringSegments;
+        ring.widthMultiplier = 0.11f;
+        ring.numCornerVertices = 4;
+        ring.numCapVertices = 3;
+        ring.sharedMaterial = markerMaterial;
+        ring.startColor = Color.white;
+        ring.endColor = Color.white;
+        ring.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        ring.receiveShadows = false;
+        for (int i = 0; i < ringSegments; i++)
+        {
+            float angle = i * Mathf.PI * 2f / ringSegments;
+            ring.SetPosition(i, new Vector3(Mathf.Cos(angle) * ringRadius, 0f,
+                Mathf.Sin(angle) * ringRadius));
+        }
+
+        return marker;
     }
 
     private GameObject CreateAvalancheEvidenceBox(Transform parent, string objectName, Vector3 localPosition,
