@@ -2227,7 +2227,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
                 Mathf.Sin(angle) * ringRadius));
         }
 
-        marker.SetActive(false);
+        marker.SetActive(true);
         return marker;
     }
 
