@@ -692,9 +692,9 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         // procedural trees so the current shared tree model appears in the preview.
         bool rebuildFromCurrentCode = HasMissingRenderableMesh(savedPreview)
             || HasLegacyProceduralSharedTrees(savedPreview, disasterType)
-            || (disasterType == GameManager.DisasterType.Landslide
-                && (HasLegacyLandslideRefugeProps(savedPreview)
-                    || HasLegacyLandslideGuidanceMaterial(savedPreview)))
+            // Landslide's ring material is generated at runtime; rebuild on every preview
+            // selection so the actual generated instance is copied into the persistent .mat.
+            || disasterType == GameManager.DisasterType.Landslide
             // Avalanche's old saved phone hierarchy predates the wildfire-style
             // phone. Rebuild and merge saved map edits so the new phone is applied.
             || disasterType == GameManager.DisasterType.Avalanche;
