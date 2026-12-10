@@ -977,7 +977,7 @@ public sealed class PrototypeUI : MonoBehaviour
             : storm ? "Fırtına: dışarıdaki eşyaları sabitle, sağlam yapıda korun"
             : selected.trainingScenarioTitle;
         introScenarioInfo.text = avalanche
-            ? "Levhaları görev olarak kullanma: yamaçtan uzak güvenli alanda taze kar çatlağını ve rüzgârın yığdığı kabarık kar tabakasını çevrede ara. Her bulguya yakından nişan alıp E veya sol tıkı 2,2 saniye basılı tutarak incele. Taze çatlaklar ve rüzgârla biriken kar, tabakaların kararsız olabileceğine işaret edebilir; yamaca çıkma ve bulguları kurcalama. İki ipucunu inceledikten sonra doğrudan dağ evine git, kapıyı aç ve içeri gir. Çığ hareket ederken içeride, pencerelerden ve dış duvarlardan uzakta kal. Olaydan sonra kar kütlesine veya yamaç altına yaklaşma; güvenli bir noktadan 112'ye konum ve olası kişileri bildir, kendi başına arama-kurtarma yapma ve ekiplerin talimatlarını bekle.\n\nBu, " + selected.name + " için afet farkındalık tatbikatıdır; il için tehlike tahmini veya resmî risk sınıflaması değildir."
+            ? "Levhaları görev olarak kullanma: yamaçtan uzak güvenli alanda taze kar çatlağını ve rüzgârın yığdığı kabarık kar tabakasını çevrede ara. Her bulguya yakından nişan alıp " + PrototypeKeyBindings.GetInteractOrMouseAccusative() + " 2,2 saniye basılı tutarak incele. Taze çatlaklar ve rüzgârla biriken kar, tabakaların kararsız olabileceğine işaret edebilir; yamaca çıkma ve bulguları kurcalama. İki ipucunu inceledikten sonra doğrudan dağ evine git, kapıyı aç ve içeri gir. Çığ hareket ederken içeride, pencerelerden ve dış duvarlardan uzakta kal. Olaydan sonra kar kütlesine veya yamaç altına yaklaşma; güvenli bir noktadan 112'ye konum ve olası kişileri bildir, kendi başına arama-kurtarma yapma ve ekiplerin talimatlarını bekle.\n\nBu, " + selected.name + " için afet farkındalık tatbikatıdır; il için tehlike tahmini veya resmî risk sınıflaması değildir."
             : tornado
             ? "Hortum uyarısı öncesinde ilk yardım setini ve acil çantayı pencerelerden uzak iç bölüme taşı; bahçe sandalyesi ve masasını eve al.\n\nHORTUM UYARISI – GÜVENLİ ALANA GEÇİN! Hortumun mahalle yolundan geçişini güvenli iç bölümde bekle; başını ve boynunu koru, resmî güvenli uyarısı gelene kadar çıkma.\n\nHortum sonrasında hasarlı yapılar ve kopmuş hatlar için güvenli mesafeden kontrol yap; 112'ye bilgi ver ve tehlikesiz biçimde yardım bekleyen kişiyi yönlendir.\n\nBu, il için tehlike tahmini değil; afet farkındalık tatbikatıdır."
             : flood
@@ -1130,11 +1130,11 @@ public sealed class PrototypeUI : MonoBehaviour
             bool crouchDone = scenario != null && scenario.CrouchConditionComplete;
             bool holdDone = scenario != null && scenario.TableHoldConditionComplete;
             bool holding = scenario != null && scenario.IsTableHoldActive;
-            string crouch = (crouchDone ? "✓" : "○") + " Çökme: güvenli bölgede C ile çök";
+            string crouch = (crouchDone ? "✓" : "○") + " Çökme: güvenli bölgede " + PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Crouch) + " ile çök";
             string hold = holdDone
                 ? "✓ Masaya tutunma: tamamlandı"
                 : holding ? "◉ Masaya tutunma: sürüyor"
-                : "○ Masaya tutunma: E veya sol tıkla başlat";
+                : "○ Masaya tutunma: " + PrototypeKeyBindings.GetInteractOrMouseAction() + " başlat";
             string progress = holdProgress > 0f && !holdDone
                 ? "\nGüvenli pozisyonu koru: " + Mathf.RoundToInt(holdProgress * 100f) + "%"
                 : string.Empty;
