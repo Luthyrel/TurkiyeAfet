@@ -72,6 +72,16 @@ public static class PrototypeKeyBindings
         return GetLabel(Action.Interact) + " veya sol tık";
     }
 
+    public static string GetInteractOrMouseAction()
+    {
+        return GetLabel(Action.Interact) + " veya sol tıkla";
+    }
+
+    public static string GetInteractOrMouseAccusative()
+    {
+        return GetLabel(Action.Interact) + " veya sol tıkı";
+    }
+
     public static string GetLabel(Action action)
     {
         Key key = GetKey(action);
