@@ -55,18 +55,24 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             bool needsLandslideRefresh = preview != null
                 && (GameManager.DisasterType)previewDisaster == GameManager.DisasterType.Landslide
                 && HasLegacyLandslideRefugeProps(preview);
+            bool canRefreshLandslideMaterial = preview != null
+                && previewDisaster == (int)GameManager.DisasterType.Landslide
+                && selectedDisaster == (int)GameManager.DisasterType.Landslide;
             bool samePreviewIsReady = preview != null && previewDisaster == selectedDisaster
                 && !needsLandslideRefresh;
 
             using (new EditorGUI.DisabledScope(EditorApplication.isPlaying))
             {
-                using (new EditorGUI.DisabledScope(isGeneratingPreview || samePreviewIsReady))
+                using (new EditorGUI.DisabledScope(
+                    isGeneratingPreview || (samePreviewIsReady && !canRefreshLandslideMaterial)))
                 {
-                    string buttonLabel = needsLandslideRefresh
-                        ? "Heyelan önizlemesini düzelt ve yenile"
-                        : preview == null
-                            ? "Harita önizlemesini oluştur"
-                            : "Önizlemeyi seçilen afetle değiştir";
+                    string buttonLabel = canRefreshLandslideMaterial
+                        ? "Heyelan önizlemesini gerçek materyalle yenile"
+                        : needsLandslideRefresh
+                            ? "Heyelan önizlemesini düzelt ve yenile"
+                            : preview == null
+                                ? "Harita önizlemesini oluştur"
+                                : "Önizlemeyi seçilen afetle değiştir";
                     if (GUILayout.Button(buttonLabel, GUILayout.Height(32f)))
                         GeneratePreview(selectedDisaster);
                 }
