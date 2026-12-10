@@ -3856,24 +3856,44 @@ public sealed class PrototypeScenario : MonoBehaviour
 
     private string AppendAvalancheTasks()
     {
-        string crack = AvalancheTaskLine(0, "1. Yeşil çemberdeki taze kar çatlağını incele");
-        string slab = AvalancheTaskLine(1, "2. Yeşil çemberdeki rüzgâr kar tabakasını incele");
-        string shelter = AvalancheTaskLine(2, "3. Dağ evine gir; kapalı alana geç");
-        string progress = avalancheEvidenceHoldTimer > 0f
-            ? "\n<color=#FFD166>İpucu inceleniyor: "
-                + Mathf.RoundToInt(Mathf.Clamp01(avalancheEvidenceHoldTimer / AvalancheEvidenceHoldDuration) * 100f)
-                + "% — " + PrototypeKeyBindings.GetInteractOrMouseAccusative() + " bırakmadan nişanı sabit tut</color>"
-            : string.Empty;
-        return crack + "\n" + slab + "\n" + shelter + progress;
-    }
+        string text = string.Empty;
+        for (int i = 0; i < avalancheEvidenceTasks.Count; i++)
+        {
+            PrototypeInteractable task = avalancheEvidenceTasks[i];
+            if (task == null)
+                continue;
 
-    private string AvalancheTaskLine(int stage, string label)
-    {
-        if (avalanchePreparationIndex > stage)
-            return "✓ " + label;
-        if (avalanchePreparationIndex == stage)
-            return "<color=#5ED7C4>▶ Aktif: " + label + "</color>";
-        return "○ " + label;
+            bool active = CurrentPhase == Phase.Preparation && i == avalanchePreparationIndex;
+            string label = string.IsNullOrWhiteSpace(task.ActionName)
+                ? task.TargetDisplayName
+                : task.ActionName;
+
+            if (text.Length > 0)
+                text += "\n";
+
+            text += active
+                ? "<color=#5ED7C4>▶ Aktif: " + label + "</color>"
+                : (task.IsComplete ? "✓ " : "○ ") + label;
+        }
+
+        int shelterStage = avalancheEvidenceTasks.Count;
+        bool shelterActive = CurrentPhase == Phase.Preparation
+            && avalanchePreparationIndex == shelterStage;
+        bool shelterComplete = avalanchePreparationIndex > shelterStage;
+        if (text.Length > 0)
+            text += "\n";
+        text += shelterActive
+            ? "<color=#5ED7C4>▶ Aktif: Dağ evine gir; kapalı alana geç</color>"
+            : (shelterComplete ? "✓ " : "○ ") + "Dağ evine gir; kapalı alana geç";
+
+        if (avalancheEvidenceHoldTimer > 0f)
+        {
+            text += "\n<color=#FFD166>İpucu inceleniyor: "
+                + Mathf.RoundToInt(Mathf.Clamp01(avalancheEvidenceHoldTimer / AvalancheEvidenceHoldDuration) * 100f)
+                + "% — " + PrototypeKeyBindings.GetInteractOrMouseAccusative() + " bırakmadan nişanı sabit tut</color>";
+        }
+
+        return text;
     }
 
     private static string AppendTornadoTaskLines(List<PrototypeInteractable> tasks, int activeIndex, int observedIndex = -1)
