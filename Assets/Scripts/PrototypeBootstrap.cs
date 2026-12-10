@@ -542,6 +542,13 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
         }
 
+        if (worldDisasterType == GameManager.DisasterType.Landslide)
+        {
+            GameObject[] landslideSceneRoots = SceneManager.GetActiveScene().GetRootGameObjects();
+            for (int i = 0; i < landslideSceneRoots.Length; i++)
+                ApplyLandslideTreeGuidanceMarkerMaterial(landslideSceneRoots[i]);
+        }
+
         // The saved avalanche preview contains an older phone setup. Re-apply the
         // wildfire-style geometry and materials after authored-map restoration.
         if (worldDisasterType == GameManager.DisasterType.Avalanche)
@@ -1146,6 +1153,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         {
             MoveLandslideRefugeToConfiguredPosition(sourcePreview);
             AttachLandslideWindowToMovingFrontWall(sourcePreview);
+            ApplyLandslideTreeGuidanceMarkerMaterial(rebuiltPreview);
         }
         else if (disasterType == GameManager.DisasterType.Avalanche)
         {
@@ -2202,6 +2210,27 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             fallback.SetColor("_EmissionColor", new Color(0.08f, 1f, 0.18f) * 1.4f);
         }
         return fallback;
+    }
+
+    private static void ApplyLandslideTreeGuidanceMarkerMaterial(GameObject root)
+    {
+        if (root == null)
+            return;
+
+        Material originalMaterial = Resources.Load<Material>("Heyelan İnceleme İşareti Yeşil");
+        if (originalMaterial == null)
+            return;
+
+        Transform[] markers = root.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < markers.Length; i++)
+        {
+            if (markers[i] == null || markers[i].name != "Heyelan İnceleme Ağacı - Görsel İşaret")
+                continue;
+
+            LineRenderer ring = markers[i].GetComponent<LineRenderer>();
+            if (ring != null)
+                ring.sharedMaterial = originalMaterial;
+        }
     }
 
     private GameObject CreateAvalancheEvidenceGuidanceMarker(Transform evidence, float ringRadius)
