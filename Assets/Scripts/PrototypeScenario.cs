@@ -2863,7 +2863,11 @@ public sealed class PrototypeScenario : MonoBehaviour
         if (tornadoScenario && CurrentPhase == Phase.Preparation && !preparationCountdownStarted)
             UpdateTornadoSafeRoomPreparation();
         if (avalancheScenario && CurrentPhase == Phase.Preparation && !preparationCountdownStarted)
+        {
             UpdateAvalanchePreparation();
+            if (!preparationCountdownStarted && Time.frameCount % 10 == 0)
+                RefreshHud();
+        }
 
         if (CurrentPhase == Phase.Preparation && preparationCountdownStarted)
         {
