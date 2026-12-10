@@ -147,6 +147,35 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         return false;
     }
 
+    private static void ApplyLandslideTreeGuidancePreviewMaterial(GameObject preview)
+    {
+        if (preview == null)
+            return;
+
+        Material greenMaterial = AssetDatabase.LoadAssetAtPath<Material>(
+            "Assets/Resources/Heyelan İnceleme İşareti Yeşil.mat");
+        if (greenMaterial == null)
+        {
+            Debug.LogError("Heyelan ağacı inceleme çemberinin yeşil Resources materyali bulunamadı.");
+            return;
+        }
+
+        Transform[] descendants = preview.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < descendants.Length; i++)
+        {
+            Transform item = descendants[i];
+            if (item == null || item.name != "Heyelan İnceleme Ağacı - Görsel İşaret")
+                continue;
+
+            LineRenderer ring = item.GetComponent<LineRenderer>();
+            if (ring == null)
+                continue;
+
+            ring.sharedMaterial = greenMaterial;
+            EditorUtility.SetDirty(ring);
+        }
+    }
+
     private static void ApplyWildfireHandsetPreviewMaterial(GameObject preview)
     {
         if (preview == null)
@@ -262,6 +291,14 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         {
             GameObject restoredPreview = GameObject.Find(PreviewRootName);
             if (restoredPreview != null
+                && (GameManager.DisasterType)disasterIndex == GameManager.DisasterType.Landslide)
+            {
+                ApplyLandslideTreeGuidancePreviewMaterial(restoredPreview);
+                if (!SavePreviewSnapshot(restoredPreview, GameManager.DisasterType.Landslide))
+                    return;
+            }
+
+            if (restoredPreview != null
                 && (GameManager.DisasterType)disasterIndex == GameManager.DisasterType.Wildfire)
             {
                 RemoveLegacyWildfireGroundShrubs(restoredPreview);
@@ -292,6 +329,17 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
 
         if (!generated)
             return;
+
+        if ((GameManager.DisasterType)disasterIndex == GameManager.DisasterType.Landslide)
+        {
+            GameObject generatedPreview = GameObject.Find(PreviewRootName);
+            if (generatedPreview != null)
+            {
+                ApplyLandslideTreeGuidancePreviewMaterial(generatedPreview);
+                if (!SavePreviewSnapshot(generatedPreview, GameManager.DisasterType.Landslide))
+                    return;
+            }
+        }
 
         if ((GameManager.DisasterType)disasterIndex == GameManager.DisasterType.Wildfire)
         {
