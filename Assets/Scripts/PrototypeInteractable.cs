@@ -139,7 +139,7 @@ public sealed class PrototypeInteractable : MonoBehaviour
         stormDoorPivot = pivot;
         stormDoorCollider = doorCollider;
         stormDoorOpen = initiallyOpen;
-        actionName = stormDoorOpen ? "E ile kapıyı kapat" : "E ile kapıyı aç";
+        actionName = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + (stormDoorOpen ? " ile kapıyı kapat" : " ile kapıyı aç");
         ApplyStormDoorState();
     }
 
@@ -184,7 +184,7 @@ public sealed class PrototypeInteractable : MonoBehaviour
 
     private void UpdateAvalancheDoorActionName()
     {
-        actionName = avalancheDoorOpen ? "E / sol tıkla kapıyı kapat" : "E / sol tıkla kapıyı aç";
+        actionName = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + (avalancheDoorOpen ? " ile kapıyı kapat" : " ile kapıyı aç");
     }
 
     private void ApplyAvalancheDoorState()
@@ -212,7 +212,7 @@ public sealed class PrototypeInteractable : MonoBehaviour
 
     private void UpdateTornadoDoorActionName()
     {
-        actionName = tornadoDoorOpen ? "E ile kapıyı kapat" : "E ile kapıyı aç";
+        actionName = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + (tornadoDoorOpen ? " ile kapıyı kapat" : " ile kapıyı aç");
     }
 
     private void ApplyTornadoDoorState()
