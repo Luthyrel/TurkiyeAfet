@@ -140,7 +140,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
     private static bool IsAvalancheTreeRoot(Transform item)
     {
-        return item != null && item.name.StartsWith("Karlı Dağ Çamı ");
+        return item != null && item.name.StartsWith("Karlı Dağ Çamı", StringComparison.Ordinal);
     }
 
     private static bool IsSharedBirchTreeRoot(Transform item, GameManager.DisasterType disasterType)
@@ -548,7 +548,10 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         // The saved avalanche preview contains an older phone setup. Re-apply the
         // wildfire-style geometry and materials after authored-map restoration.
         if (worldDisasterType == GameManager.DisasterType.Avalanche)
+        {
             ApplyAvalancheEmergencyPhoneAppearance();
+            AddAvalancheCollidersToAllNamedTrees();
+        }
 
         // The authored map preview can restore the handset's saved material after
         // BuildWildfireWorld. Apply an isolated red material only after that restore.
@@ -1920,11 +1923,36 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         AddAvalancheTreeMeshColliders(tree);
     }
 
+    private void AddAvalancheCollidersToAllNamedTrees()
+    {
+        if (worldDisasterType != GameManager.DisasterType.Avalanche)
+            return;
+
+        GameObject[] sceneRoots = SceneManager.GetActiveScene().GetRootGameObjects();
+        for (int rootIndex = 0; rootIndex < sceneRoots.Length; rootIndex++)
+        {
+            if (sceneRoots[rootIndex] == null)
+                continue;
+
+            Transform[] sceneTransforms = sceneRoots[rootIndex].GetComponentsInChildren<Transform>(true);
+            for (int transformIndex = 0; transformIndex < sceneTransforms.Length; transformIndex++)
+            {
+                Transform item = sceneTransforms[transformIndex];
+                if (!IsAvalancheTreeRoot(item))
+                    continue;
+
+                AddAvalancheTreeMeshColliders(item.gameObject);
+            }
+        }
+    }
+
     private void AddAvalancheTreeMeshColliders(GameObject treeRoot)
     {
         if (treeRoot == null)
             return;
 
+        // Add a non-convex collider for every mesh object in the tree hierarchy.
+        // The foliage/needle meshes are included just like the trunk and branches.
         MeshFilter[] meshFilters = treeRoot.GetComponentsInChildren<MeshFilter>(true);
         for (int i = 0; i < meshFilters.Length; i++)
         {
@@ -1932,13 +1960,67 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             if (meshFilter == null || meshFilter.sharedMesh == null)
                 continue;
 
-            // Keep existing primitive colliders, and give each remaining tree mesh
-            // its own collision shape on that mesh's GameObject.
-            if (meshFilter.GetComponent<Collider>() != null)
+            MeshCollider meshCollider = meshFilter.GetComponent<MeshCollider>();
+            if (meshCollider == null)
+                meshCollider = meshFilter.gameObject.AddComponent<MeshCollider>();
+
+            meshCollider.enabled = true;
+            meshCollider.convex = false;
+            meshCollider.isTrigger = false;
+            meshCollider.sharedMesh = null;
+            meshCollider.sharedMesh = meshFilter.sharedMesh;
+        }
+
+        // Support any foliage or branch parts imported as skinned meshes as well.
+        SkinnedMeshRenderer[] skinnedMeshes = treeRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        for (int i = 0; i < skinnedMeshes.Length; i++)
+        {
+            SkinnedMeshRenderer skinned = skinnedMeshes[i];
+            if (skinned == null || skinned.sharedMesh == null)
                 continue;
 
-            MeshCollider meshCollider = meshFilter.gameObject.AddComponent<MeshCollider>();
-            meshCollider.sharedMesh = meshFilter.sharedMesh;
+            Mesh bakedMesh = new Mesh { name = skinned.name + " Çarpışma Meshi" };
+            skinned.BakeMesh(bakedMesh);
+
+            MeshCollider meshCollider = skinned.GetComponent<MeshCollider>();
+            if (meshCollider == null)
+                meshCollider = skinned.gameObject.AddComponent<MeshCollider>();
+
+            meshCollider.enabled = true;
+            meshCollider.convex = false;
+            meshCollider.isTrigger = false;
+            meshCollider.sharedMesh = null;
+            meshCollider.sharedMesh = bakedMesh;
+        }
+
+        // If an imported visible part has a Renderer but no accessible mesh component,
+        // use that part's own bounds so it still blocks the player.
+        Renderer[] renderers = treeRoot.GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            Renderer treeRenderer = renderers[i];
+            if (treeRenderer == null
+                || treeRenderer.GetComponent<MeshFilter>() != null
+                || treeRenderer is SkinnedMeshRenderer)
+                continue;
+
+            BoxCollider boxCollider = treeRenderer.GetComponent<BoxCollider>();
+            if (boxCollider == null)
+                boxCollider = treeRenderer.gameObject.AddComponent<BoxCollider>();
+
+            Bounds bounds = treeRenderer.bounds;
+            Transform partTransform = treeRenderer.transform;
+            boxCollider.center = partTransform.InverseTransformPoint(bounds.center);
+            Vector3 halfExtents = bounds.extents;
+            Vector3 localX = partTransform.InverseTransformVector(Vector3.right * halfExtents.x);
+            Vector3 localY = partTransform.InverseTransformVector(Vector3.up * halfExtents.y);
+            Vector3 localZ = partTransform.InverseTransformVector(Vector3.forward * halfExtents.z);
+            Vector3 localHalfExtents = new Vector3(
+                Mathf.Abs(localX.x) + Mathf.Abs(localY.x) + Mathf.Abs(localZ.x),
+                Mathf.Abs(localX.y) + Mathf.Abs(localY.y) + Mathf.Abs(localZ.y),
+                Mathf.Abs(localX.z) + Mathf.Abs(localY.z) + Mathf.Abs(localZ.z));
+            boxCollider.size = localHalfExtents * 2f;
+            boxCollider.enabled = true;
         }
     }
 
