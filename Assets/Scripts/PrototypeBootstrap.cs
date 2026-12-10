@@ -1179,6 +1179,14 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         Renderer[] renderers = previewRoot.GetComponentsInChildren<Renderer>(true);
         for (int i = 0; i < renderers.Length; i++)
         {
+            // Preserve the freshly generated runtime material on the landslide
+            // guidance ring until PrototypeMapAuthoringWindow copies that exact
+            // instance into the persistent Resources .mat asset. Reusing an older
+            // PreviewMaterials asset here would destroy the source instance first.
+            if (renderers[i] is LineRenderer
+                && renderers[i].gameObject.name == "Heyelan İnceleme Ağacı - Görsel İşaret")
+                continue;
+
             Material[] sharedMaterials = renderers[i].sharedMaterials;
             bool changed = false;
             for (int materialIndex = 0; materialIndex < sharedMaterials.Length; materialIndex++)
