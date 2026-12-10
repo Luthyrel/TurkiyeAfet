@@ -32351,7 +32351,7 @@ LineRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c0c452c7461effb4b87562fa330e673a, type: 2}
+  - {fileID: 2100000, guid: 9b1c4e7a6d2f4a8c9e5b3d1f7a6c2048, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
