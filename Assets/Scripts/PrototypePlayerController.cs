@@ -930,7 +930,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
         {
             bool wasHoldingTable = holdingTable;
             if (wasHoldingTable && scenario != null)
-                scenario.CancelTableHold("Tutunmayı bıraktın. Sarsıntı sürerken yeniden güvenli konuma geçip E veya sol tıkla tutun.");
+                scenario.CancelTableHold("Tutunmayı bıraktın. Sarsıntı sürerken yeniden güvenli konuma geçip " + PrototypeKeyBindings.GetInteractOrMouseAction() + " tutun.");
             bool tryingToStand = crouched;
             if (tryingToStand && !HasStandingClearance())
             {
@@ -1165,9 +1165,9 @@ public sealed class PrototypePlayerController : MonoBehaviour
         if (target.Action == PrototypeAction.PrepareDisasterBag)
         {
             string bagPrompt = !scenario.IsDisasterBagOpen
-                ? "Afet çantası  •  [E / Sol tık] Aç"
+                ? "Afet çantası  •  " + PrototypeKeyBindings.GetInteractBracketLabel() + " Aç"
                 : scenario.HasItemInHand
-                    ? "Afet çantası  •  [E / Sol tık] İçine koy"
+                    ? "Afet çantası  •  " + PrototypeKeyBindings.GetInteractBracketLabel() + " İçine koy"
                     : "Afet çantası  •  Eşya koy veya tekrar etkileşip bonusu atla";
             PrototypeBootstrap.Instance.SetPrompt(bagPrompt);
             return;
@@ -1179,7 +1179,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
                 ? "Önce elindekini çantaya koy."
                 : !scenario.IsDisasterBagOpen
                     ? target.TargetDisplayName + "  •  Önce afet çantasını aç"
-                    : target.TargetDisplayName + "  •  [E / Sol tık] Al";
+                    : target.TargetDisplayName + "  •  " + PrototypeKeyBindings.GetInteractBracketLabel() + " Al";
             PrototypeBootstrap.Instance.SetPrompt(itemPrompt);
             return;
         }
@@ -1187,21 +1187,21 @@ public sealed class PrototypePlayerController : MonoBehaviour
         if (target.Action == PrototypeAction.OpenExitDoor)
         {
             PrototypeBootstrap.Instance.SetPrompt(scenario.IsPostQuake
-                ? target.TargetDisplayName + "  •  [E / Sol tık] Aç"
+                ? target.TargetDisplayName + "  •  " + PrototypeKeyBindings.GetInteractBracketLabel() + " Aç"
                 : "Kapı deprem bittikten sonra açılabilir.");
             return;
         }
 
         if (target.Action == PrototypeAction.ToggleStormDoor)
         {
-            PrototypeBootstrap.Instance.SetPrompt("Giriş kapısı  •  [E / Sol tık] " + target.ActionName);
+            PrototypeBootstrap.Instance.SetPrompt("Giriş kapısı  •  " + PrototypeKeyBindings.GetInteractBracketLabel() + " " + target.ActionName);
             return;
         }
 
         if (target.Action == PrototypeAction.ShutGasValve || target.Action == PrototypeAction.OpenWindows)
         {
             PrototypeBootstrap.Instance.SetPrompt(scenario.IsPostQuake
-                ? target.TargetDisplayName + "  •  [E / Sol tık] " + target.ActionName
+                ? target.TargetDisplayName + "  •  " + PrototypeKeyBindings.GetInteractBracketLabel() + " " + target.ActionName
                 : "Bu görev sarsıntı durduktan sonra açılır.");
             return;
         }
@@ -1255,7 +1255,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
         {
             targetPosition = scenario.HoldZonePosition;
             targetName = "Sağlam masa";
-            action = "Yeşil alanın içindeyken E veya sol tıkla tutun";
+            action = "Yeşil alanın içindeyken " + PrototypeKeyBindings.GetInteractOrMouseAction() + " tutun";
         }
         else
         {
