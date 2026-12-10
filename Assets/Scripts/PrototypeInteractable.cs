@@ -451,9 +451,9 @@ public sealed class PrototypeInteractable : MonoBehaviour
                 RestoreAuthoredColors();
 
             guidanceActive = active;
-            // Avalanche evidence keeps its world-space ring visible until that clue is completed.
+            // Only the currently selected avalanche clue shows its world-space ring.
             if (guidanceMarker != null)
-                guidanceMarker.SetActive(!IsComplete);
+                guidanceMarker.SetActive(active && !IsComplete);
             return;
         }
         if (guidanceActive == active || IsComplete)
@@ -498,7 +498,7 @@ public sealed class PrototypeInteractable : MonoBehaviour
     {
         guidanceMarker = marker;
         if (guidanceMarker != null)
-            guidanceMarker.SetActive(!IsComplete);
+            guidanceMarker.SetActive(!preserveAuthoredColors && !IsComplete);
     }
 
     private void RestoreAuthoredColors()
