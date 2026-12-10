@@ -57,6 +57,21 @@ public static class PrototypeKeyBindings
         return true;
     }
 
+    public static string GetInteractLabel()
+    {
+        return GetLabel(Action.Interact) + " / Sol tık";
+    }
+
+    public static string GetInteractBracketLabel()
+    {
+        return "[" + GetInteractLabel() + "]";
+    }
+
+    public static string GetInteractOrMousePhrase()
+    {
+        return GetLabel(Action.Interact) + " veya sol tık";
+    }
+
     public static string GetLabel(Action action)
     {
         Key key = GetKey(action);
