@@ -2202,13 +2202,23 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         marker.transform.localRotation = Quaternion.identity;
         marker.transform.localScale = Vector3.one;
 
-        // Reuse the exact same material instance as the landslide tree ring.
-        Material markerMaterial = MakeMaterial("Heyelan İnceleme İşareti Yeşil", new Color(0.12f, 1f, 0.28f));
-        if (markerMaterial.HasProperty("_EmissionColor"))
-        {
-            markerMaterial.EnableKeyword("_EMISSION");
-            markerMaterial.SetColor("_EmissionColor", new Color(0.08f, 1f, 0.18f) * 1.4f);
-        }
+        // This is a separate disaster scene, so MakeMaterial's instance cache cannot
+        // share the landslide scene's material. Use an unlit green so snow-scene
+        // lighting cannot darken or tint the guidance ring.
+        Shader markerShader = Shader.Find("Universal Render Pipeline/Unlit");
+        if (markerShader == null)
+            markerShader = Shader.Find("Unlit/Color");
+        if (markerShader == null)
+            markerShader = Shader.Find("Sprites/Default");
+
+        Material markerMaterial = new Material(markerShader);
+        markerMaterial.name = "Heyelan İnceleme İşareti Yeşil";
+        Color guidanceGreen = new Color(0.12f, 1f, 0.28f, 1f);
+        markerMaterial.color = guidanceGreen;
+        if (markerMaterial.HasProperty("_BaseColor"))
+            markerMaterial.SetColor("_BaseColor", guidanceGreen);
+        if (markerMaterial.HasProperty("_Color"))
+            markerMaterial.SetColor("_Color", guidanceGreen);
 
         // Use a compact ring fitted to the visible clue, not its larger interaction trigger.
         const int ringSegments = 40;
