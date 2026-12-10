@@ -451,8 +451,9 @@ public sealed class PrototypeInteractable : MonoBehaviour
                 RestoreAuthoredColors();
 
             guidanceActive = active;
+            // Avalanche evidence keeps its world-space ring visible until that clue is completed.
             if (guidanceMarker != null)
-                guidanceMarker.SetActive(active && !IsComplete);
+                guidanceMarker.SetActive(!IsComplete);
             return;
         }
         if (guidanceActive == active || IsComplete)
@@ -497,7 +498,7 @@ public sealed class PrototypeInteractable : MonoBehaviour
     {
         guidanceMarker = marker;
         if (guidanceMarker != null)
-            guidanceMarker.SetActive(guidanceActive && !IsComplete);
+            guidanceMarker.SetActive(!IsComplete);
     }
 
     private void RestoreAuthoredColors()
@@ -524,6 +525,8 @@ public sealed class PrototypeInteractable : MonoBehaviour
 
         SetGuidance(false);
         IsComplete = true;
+        if (guidanceMarker != null)
+            guidanceMarker.SetActive(false);
         if (action == PrototypeAction.CloseStormShutters && stormShutterSlats != null
             && stormShutterClosedPositions != null && stormShutterSlats.Length == stormShutterClosedPositions.Length)
             StartCoroutine(CloseStormShutterSlats());
