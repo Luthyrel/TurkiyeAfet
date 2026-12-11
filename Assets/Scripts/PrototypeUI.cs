@@ -15,7 +15,7 @@ public sealed class PrototypeUI : MonoBehaviour
     private GameObject keyBindingsPage;
     private Text moveForwardKeyLabel, moveBackwardKeyLabel, moveLeftKeyLabel, moveRightKeyLabel;
     private Text runKeyLabel, crouchKeyLabel, interactKeyLabel, rebindStatusText;
-    private Text tableHoldKeyLabel, mainMenuControlSummaryText;
+    private Text tableHoldKeyLabel;
     private Text[] rebindValueLabels = new Text[7];
     private PrototypeKeyBindings.Action? waitingForKey;
     private GameObject provincePage;
@@ -237,8 +237,6 @@ public sealed class PrototypeUI : MonoBehaviour
             new Vector2(0.08f, 0.20f), new Vector2(0.92f, 0.30f), false, ResetProgress);
         AddButton(card, "Ana Menüden Çıkış", "OYUNDAN ÇIK",
             new Vector2(0.08f, 0.07f), new Vector2(0.92f, 0.17f), false, owner.QuitGame);
-        mainMenuControlSummaryText = AddText(card, "Kısa Kontrol Özeti", GetShortControlsSummary(),
-            new Vector2(0.08f, 0.015f), new Vector2(0.92f, 0.06f), 11, new Color32(175, 193, 208, 255), TextAnchor.MiddleLeft);
         AddText(mainPage.transform, "Alt Bilgi", "3D OYNANABİLİR PROTOTİP     •     TÜRKÇE     •     WINDOWS",
             new Vector2(0.07f, 0.035f), new Vector2(0.93f, 0.085f), 15, new Color32(112, 137, 158, 255), TextAnchor.MiddleLeft);
     }
@@ -813,14 +811,6 @@ public sealed class PrototypeUI : MonoBehaviour
             + PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.MoveRight);
     }
 
-    private string GetShortControlsSummary()
-    {
-        return GetMovementKeysLabel() + " hareket  •  "
-            + PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + " / Sol tık etkileşim\n"
-            + PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Run) + " koş  •  "
-            + PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Crouch) + " çömel  •  Esc duraklat";
-    }
-
     private void RefreshControlsPageLabels()
     {
         if (moveForwardKeyLabel != null) moveForwardKeyLabel.text = GetMovementKeysLabel();
@@ -828,7 +818,6 @@ public sealed class PrototypeUI : MonoBehaviour
         if (crouchKeyLabel != null) crouchKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Crouch);
         if (interactKeyLabel != null) interactKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + " / SOL TIK";
         if (tableHoldKeyLabel != null) tableHoldKeyLabel.text = PrototypeKeyBindings.GetLabel(PrototypeKeyBindings.Action.Interact) + " / SOL TIK";
-        if (mainMenuControlSummaryText != null) mainMenuControlSummaryText.text = GetShortControlsSummary();
     }
 
     private void ShowKeyBindingsPage()
