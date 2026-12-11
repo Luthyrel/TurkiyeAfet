@@ -271,9 +271,8 @@ public sealed class PrototypeInteractable : MonoBehaviour
     public void ConfigureStormPhoneVisual(Transform handset)
     {
         ConfigureFloodPhoneVisual(handset);
-        // The storm phone's mounting orientation makes the usual lift direction
-        // appear reversed, so invert both its vertical travel and tilt.
-        floodPhoneRaiseVerticalDirection = -1f;
+        // Lift the storm handset upward and tilt its outer end upward as it rises.
+        floodPhoneRaiseVerticalDirection = 1f;
         floodPhoneRaiseRotationDegrees = 26f;
     }
 
