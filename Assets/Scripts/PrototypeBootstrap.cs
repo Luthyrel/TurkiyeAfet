@@ -6526,22 +6526,29 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         shape.shapeType = ParticleSystemShapeType.Box;
         shape.scale = new Vector3(16f, 1.4f, 2.5f);
         ParticleSystemRenderer renderer = landslideDust.GetComponent<ParticleSystemRenderer>();
-        Shader dustShader = Shader.Find("TurkiyeAfet/LandslideDust");
-        if (dustShader != null)
-        {
-            Material dustMaterial = new Material(dustShader);
-            dustMaterial.name = "Heyelan Tozu - Prosedürel Yumuşak Doku";
-            dustMaterial.SetColor("_Tint", new Color32(156, 130, 104, 210));
-            dustMaterial.SetFloat("_Softness", 0.30f);
-            dustMaterial.SetFloat("_NoiseScale", 7f);
-            dustMaterial.SetFloat("_Density", 1.0f);
-            // Eski heyelan toz materyalini tamamen değiştir; yeni shader'ı bu Particle System'e ata.
-            renderer.sharedMaterial = null;
-            renderer.sharedMaterial = dustMaterial;
-
-        }
-        else
         renderer.renderMode = ParticleSystemRenderMode.Billboard;
+
+        // Use a real Resources material so the shader is retained in builds and the
+        // same material survives editor preview prefab save/reload cycles.
+        Material dustMaterial = Resources.Load<Material>("MapAuthoring/GeneratedPreviews/LandslideDust");
+        if (dustMaterial == null)
+        {
+            Shader dustShader = Shader.Find("TurkiyeAfet/LandslideDust");
+            if (dustShader != null)
+            {
+                dustMaterial = new Material(dustShader);
+                dustMaterial.name = "Heyelan Tozu - Prosedürel Yumuşak Doku";
+                dustMaterial.SetColor("_Tint", new Color32(156, 130, 104, 210));
+                dustMaterial.SetFloat("_Softness", 0.30f);
+                dustMaterial.SetFloat("_NoiseScale", 7f);
+                dustMaterial.SetFloat("_Density", 1.0f);
+            }
+        }
+
+        // Never let Unity's default opaque particle material appear as flying brown squares.
+        renderer.enabled = dustMaterial != null;
+        if (dustMaterial != null)
+            renderer.sharedMaterial = dustMaterial;
     }
 
     public void BeginLandslideVisual()
