@@ -164,7 +164,8 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         bool generatedTornadoPart = item != null
             && disasterType == GameManager.DisasterType.Tornado
             && (item.name == "Hortum VFX - Dönen Hacimli Toz ve Moloz Sütunu"
-                || item.name == "Bahçe Saksısı");
+                || item.name == "Bahçe Saksısı"
+                || item.name == "Hortum Sonrası Acil Yardım Telefonu");
         bool generatedAvalancheSnow = item != null
             && disasterType == GameManager.DisasterType.Avalanche
             && item.name == "Çığ Sahnesi Yoğun Kar Yağışı";
@@ -3177,13 +3178,74 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         PrototypeInteractable safeRoomTask = safeRoomTaskObject.AddComponent<PrototypeInteractable>();
         safeRoomTask.Configure(PrototypeAction.TornadoPreparation, "Penceresiz güvenli odaya gir ve kapıyı kapat");
 
-        // A wired telephone is mounted inside the refuge, not at an empty marker in the garden.
+        // A wired emergency telephone is mounted inside the refuge, with a readable
+        // green 112 display, speaker grille, physical keypad and a separate call key.
+        Material phoneScreenGreen = MakeMaterial("Hortum 112 Telefon Yeşil Ekran", new Color32(35, 151, 100, 255));
+        Material phoneScreenGlow = MakeMaterial("Hortum 112 Telefon Ekran Işığı", new Color32(135, 255, 190, 255));
+        Material phoneKeyBase = MakeMaterial("Hortum 112 Telefon Tuş Paneli", new Color32(39, 45, 46, 255));
+        Material phoneKeyCap = MakeMaterial("Hortum 112 Telefon Tuşları", new Color32(104, 113, 111, 255));
+        Material phoneGrille = MakeMaterial("Hortum 112 Telefon Hoparlör Izgarası", new Color32(24, 30, 31, 255));
+        if (phoneScreenGreen.HasProperty("_EmissionColor"))
+        {
+            phoneScreenGreen.EnableKeyword("_EMISSION");
+            phoneScreenGreen.SetColor("_EmissionColor", new Color(0.08f, 0.75f, 0.38f) * 1.15f);
+        }
+        if (phoneScreenGlow.HasProperty("_EmissionColor"))
+        {
+            phoneScreenGlow.EnableKeyword("_EMISSION");
+            phoneScreenGlow.SetColor("_EmissionColor", new Color(0.35f, 1f, 0.62f) * 1.6f);
+        }
+
         GameObject phone = CreateTornadoProp("Hortum Sonrası Acil Yardım Telefonu", new Vector3(-10.55f, 0.84f, -9.05f),
             new Vector3(0.48f, 0.72f, 0.18f));
         CreateTornadoPropPart(phone.transform, PrimitiveType.Cube, "Duvar Telefonu Gövdesi", new Vector3(0f, 0.34f, 0f),
             new Vector3(0.42f, 0.65f, 0.12f), metal);
-        CreateTornadoPropPart(phone.transform, PrimitiveType.Cube, "Telefon Tuş Takımı", new Vector3(0f, 0.27f, -0.075f),
-            new Vector3(0.23f, 0.25f, 0.035f), cleanWhite);
+
+        // Upper display: dark bezel, lit green panel and a physical seven-segment 112 readout.
+        CreateTornadoPropPart(phone.transform, PrimitiveType.Cube, "Telefon Ekran Çerçevesi",
+            new Vector3(0f, 0.48f, -0.074f), new Vector3(0.30f, 0.16f, 0.025f), darkPlastic);
+        CreateTornadoPropPart(phone.transform, PrimitiveType.Cube, "Telefon Yeşil Ekranı",
+            new Vector3(0f, 0.48f, -0.090f), new Vector3(0.265f, 0.122f, 0.008f), phoneScreenGreen);
+        CreateTornadoPhoneDigit(phone.transform, "Ekran 112 - 1", 1,
+            new Vector3(-0.075f, 0.48f, -0.096f), phoneScreenGlow);
+        CreateTornadoPhoneDigit(phone.transform, "Ekran 112 - 2", 1,
+            new Vector3(0f, 0.48f, -0.096f), phoneScreenGlow);
+        CreateTornadoPhoneDigit(phone.transform, "Ekran 112 - 3", 2,
+            new Vector3(0.075f, 0.48f, -0.096f), phoneScreenGlow);
+        CreateTornadoPropPart(phone.transform, PrimitiveType.Cube, "Telefon Ekranı Durum Işığı",
+            new Vector3(0.135f, 0.568f, -0.092f), new Vector3(0.018f, 0.012f, 0.006f), phoneScreenGlow);
+
+        // The speaker grille sits between the screen and the existing red handset.
+        CreateTornadoPropPart(phone.transform, PrimitiveType.Cube, "Telefon Hoparlör Izgarası Tabanı",
+            new Vector3(0f, 0.585f, -0.072f), new Vector3(0.16f, 0.025f, 0.018f), phoneGrille);
+        for (int grilleLine = 0; grilleLine < 4; grilleLine++)
+            CreateTornadoPropPart(phone.transform, PrimitiveType.Cube, "Telefon Hoparlör Izgarası Çizgisi " + (grilleLine + 1),
+                new Vector3(-0.045f + grilleLine * 0.03f, 0.585f, -0.083f),
+                new Vector3(0.012f, 0.012f, 0.004f), phoneKeyCap);
+
+        // Replace the old blank white plate with a dark keypad and twelve raised keys.
+        CreateTornadoPropPart(phone.transform, PrimitiveType.Cube, "Telefon Tuş Takımı",
+            new Vector3(0f, 0.27f, -0.075f), new Vector3(0.23f, 0.25f, 0.035f), phoneKeyBase);
+        int keyNumber = 1;
+        for (int row = 0; row < 4; row++)
+        {
+            for (int column = 0; column < 3; column++)
+            {
+                float x = -0.068f + column * 0.068f;
+                float y = 0.355f - row * 0.058f;
+                CreateTornadoPropPart(phone.transform, PrimitiveType.Cube, "Telefon Tuşu " + keyNumber,
+                    new Vector3(x, y, -0.098f), new Vector3(0.047f, 0.034f, 0.012f), phoneKeyCap);
+                CreateTornadoPropPart(phone.transform, PrimitiveType.Cube, "Telefon Tuşu İşareti " + keyNumber,
+                    new Vector3(x, y, -0.105f), new Vector3(0.012f, 0.003f, 0.002f), cleanWhite);
+                keyNumber++;
+            }
+        }
+        CreateTornadoPropPart(phone.transform, PrimitiveType.Cube, "Telefon Kırmızı Acil Çağrı Tuşu",
+            new Vector3(0.15f, 0.145f, -0.086f), new Vector3(0.052f, 0.042f, 0.018f), medicalRed);
+        CreateTornadoPropPart(phone.transform, PrimitiveType.Cube, "Telefon Acil Tuş İşareti",
+            new Vector3(0.15f, 0.145f, -0.097f), new Vector3(0.020f, 0.005f, 0.003f), cleanWhite);
+
+        // Keep the existing handset model and its motion exactly as before.
         GameObject handset = new GameObject("Hortum Ahize Yuvası");
         handset.transform.SetParent(phone.transform, false);
         handset.transform.localPosition = new Vector3(0f, 0.66f, -0.11f);
@@ -3307,6 +3369,42 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         scenario.AddTornadoAfterTask(assist);
         tornadoDamageProps.Add(phone);
         tornadoDamageProps.Add(survivor);
+    }
+
+    private void CreateTornadoPhoneDigit(Transform parent, string digitName, int digit,
+        Vector3 center, Material segmentMaterial)
+    {
+        bool[] segments = digit == 1
+            ? new[] { false, false, true, false, false, true, false }
+            : new[] { true, false, true, true, true, false, true };
+
+        const float horizontalWidth = 0.024f;
+        const float horizontalHeight = 0.0045f;
+        const float verticalWidth = 0.0045f;
+        const float verticalHeight = 0.020f;
+        const float z = 0f;
+
+        if (segments[0])
+            CreateTornadoPropPart(parent, PrimitiveType.Cube, digitName + " Üst",
+                center + new Vector3(0f, 0.024f, z), new Vector3(horizontalWidth, horizontalHeight, 0.003f), segmentMaterial);
+        if (segments[1])
+            CreateTornadoPropPart(parent, PrimitiveType.Cube, digitName + " Sol Üst",
+                center + new Vector3(-0.012f, 0.012f, z), new Vector3(verticalWidth, verticalHeight, 0.003f), segmentMaterial);
+        if (segments[2])
+            CreateTornadoPropPart(parent, PrimitiveType.Cube, digitName + " Sağ Üst",
+                center + new Vector3(0.012f, 0.012f, z), new Vector3(verticalWidth, verticalHeight, 0.003f), segmentMaterial);
+        if (segments[3])
+            CreateTornadoPropPart(parent, PrimitiveType.Cube, digitName + " Orta",
+                center + new Vector3(0f, 0f, z), new Vector3(horizontalWidth, horizontalHeight, 0.003f), segmentMaterial);
+        if (segments[4])
+            CreateTornadoPropPart(parent, PrimitiveType.Cube, digitName + " Sol Alt",
+                center + new Vector3(-0.012f, -0.012f, z), new Vector3(verticalWidth, verticalHeight, 0.003f), segmentMaterial);
+        if (segments[5])
+            CreateTornadoPropPart(parent, PrimitiveType.Cube, digitName + " Sağ Alt",
+                center + new Vector3(0.012f, -0.012f, z), new Vector3(verticalWidth, verticalHeight, 0.003f), segmentMaterial);
+        if (segments[6])
+            CreateTornadoPropPart(parent, PrimitiveType.Cube, digitName + " Alt",
+                center + new Vector3(0f, -0.024f, z), new Vector3(horizontalWidth, horizontalHeight, 0.003f), segmentMaterial);
     }
 
     private PrototypeInteractable CreateTornadoDoor(string name, Vector3 hinge, float width, float height,
