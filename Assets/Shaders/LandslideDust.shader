@@ -91,6 +91,10 @@ Shader "TurkiyeAfet/LandslideDust"
                 alpha *= lerp(0.48, 1.0, cloudTexture);
                 alpha *= _Tint.a * input.color.a * _Density;
 
+                // Fully discard the outside of the irregular cloud so a billboard's
+                // rectangular corners can never show as opaque brown squares.
+                clip(alpha - 0.008);
+
                 half3 color = _Tint.rgb * input.color.rgb;
                 color *= lerp(0.72, 1.18, broad * 0.65 + cloudTexture * 0.35);
                 return half4(color, saturate(alpha));
