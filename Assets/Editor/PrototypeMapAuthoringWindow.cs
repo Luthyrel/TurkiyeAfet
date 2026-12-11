@@ -204,6 +204,7 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         Material material = renderer != null ? renderer.sharedMaterial : null;
         return renderer != null
             && renderer.renderMode == ParticleSystemRenderMode.Billboard
+            && !renderer.enableGPUInstancing
             && material != null
             && material.shader != null
             && material.shader.name == "TurkiyeAfet/LandslideDust"
@@ -242,6 +243,7 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         EditorUtility.SetDirty(dustMaterial);
 
         renderer.renderMode = ParticleSystemRenderMode.Billboard;
+        renderer.enableGPUInstancing = false;
         renderer.enabled = true;
         renderer.sharedMaterial = dustMaterial;
         EditorUtility.SetDirty(renderer);
