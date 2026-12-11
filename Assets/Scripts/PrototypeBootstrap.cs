@@ -1626,8 +1626,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
     {
         GameObject snowObject = new GameObject("Çığ Sahnesi Yoğun Kar Yağışı");
         snowObject.transform.position = new Vector3(0f, 0f, 7f);
-        ParticleSystem particles = snowObject.AddComponent<ParticleSystem>();
-        particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
         Material snowParticleMaterial = CreateStormParticleMaterial(
             "Çığ Kar Yağışı Beyaz Damla Materyali", new Color(0.94f, 0.97f, 1f, 0.82f));
@@ -1636,9 +1634,9 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         // exclusion zone above and around the cabin roof (x: 6.55..15.45,
         // z: 3.55..10.45). The extra margin accounts for wind drift.
         const float totalArea = 2706f;
-        CreateAvalancheFallingSnowEmitter(particles,
-            new Vector3(30f, 0.12f, 54f), 1620f, totalArea, 2994, snowParticleMaterial);
-
+        CreateAvalancheFallingSnowEmitter(snowObject.transform, "Kar Yağışı - Batı Dış Bölge",
+            new Vector3(-12f, 0f, 0f), new Vector3(30f, 0.12f, 54f),
+            1620f, totalArea, 2994, snowParticleMaterial);
         CreateAvalancheFallingSnowEmitter(snowObject.transform, "Kar Yağışı - Doğu Dış Bölge",
             new Vector3(22.5f, 0f, 0f), new Vector3(9f, 0.12f, 54f),
             486f, totalArea, 898, snowParticleMaterial);
@@ -1662,14 +1660,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         emitterObject.transform.SetParent(parent, false);
         emitterObject.transform.localPosition = localPosition;
         ParticleSystem particles = emitterObject.AddComponent<ParticleSystem>();
-        ConfigureAvalancheFallingSnowEmitter(particles, boxSize, area, totalArea,
-            maxParticles, snowParticleMaterial);
-    }
-
-    private void CreateAvalancheFallingSnowEmitter(ParticleSystem particles,
-        Vector3 boxSize, float area, float totalArea, int maxParticles,
-        Material snowParticleMaterial)
-    {
         ConfigureAvalancheFallingSnowEmitter(particles, boxSize, area, totalArea,
             maxParticles, snowParticleMaterial);
     }
