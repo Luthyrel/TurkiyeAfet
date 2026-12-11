@@ -175,8 +175,13 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         bool generatedWildfireFlame = item != null
             && disasterType == GameManager.DisasterType.Wildfire
             && item.name.StartsWith("Orman Yangını Alev Cephesi Dalgası ");
+        // The saved authored preview can contain the old opaque particle material.
+        // Keep the current generated dust renderer/material instead of restoring that stale override.
+        bool generatedLandslideDust = item != null
+            && disasterType == GameManager.DisasterType.Landslide
+            && item.name == "Heyelan Toz ve Toprak Bulutu";
         return generatedTree || generatedTornadoPart || generatedAvalancheSnow || generatedAvalanchePhone
-            || generatedWildfireFlame;
+            || generatedWildfireFlame || generatedLandslideDust;
     }
 
     private static int GetAuthoredMapNameIndex(Transform item, Transform parent)
@@ -6527,6 +6532,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         shape.scale = new Vector3(16f, 1.4f, 2.5f);
         ParticleSystemRenderer renderer = landslideDust.GetComponent<ParticleSystemRenderer>();
         renderer.renderMode = ParticleSystemRenderMode.Billboard;
+        renderer.enableGPUInstancing = false;
 
         // Use a real Resources material so the shader is retained in builds and the
         // same material survives editor preview prefab save/reload cycles.
