@@ -69,7 +69,7 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
                     string buttonLabel = needsLandslideRefresh
                         ? "Heyelan önizlemesini düzelt ve yenile"
                         : needsTornadoPhoneRefresh
-                            ? "Hortum 112 telefonunu düzelt ve önizlemeyi yenile"
+                            ? "Hortum 112 telefonunun ön yüzünü düzelt ve önizlemeyi yenile"
                             : preview == null
                                 ? "Harita önizlemesini oluştur"
                                 : "Önizlemeyi seçilen afetle değiştir";
@@ -158,10 +158,9 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         if (preview == null)
             return false;
 
-        bool hasGreenScreen = false;
-        bool hasSpeakerGrille = false;
-        bool hasCallButton = false;
-        bool hasKeypadKey = false;
+        bool hasGreenScreenOnFront = false;
+        bool hasCallButtonOnFront = false;
+        bool hasOldOverDetailedParts = false;
         Transform[] descendants = preview.GetComponentsInChildren<Transform>(true);
         for (int i = 0; i < descendants.Length; i++)
         {
@@ -169,13 +168,18 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             if (item == null)
                 continue;
 
-            hasGreenScreen |= item.name == "Telefon Yeşil Ekranı";
-            hasSpeakerGrille |= item.name == "Telefon Hoparlör Izgarası Tabanı";
-            hasCallButton |= item.name == "Telefon Kırmızı Acil Çağrı Tuşu";
-            hasKeypadKey |= item.name == "Telefon Tuşu 12";
+            if (item.name == "Telefon Yeşil Ekranı")
+                hasGreenScreenOnFront = item.localPosition.z > 0f;
+            else if (item.name == "Telefon Kırmızı Acil Çağrı Tuşu")
+                hasCallButtonOnFront = item.localPosition.z > 0f;
+
+            if (item.name == "Telefon Hoparlör Izgarası Tabanı"
+                || item.name == "Telefon Tuşu 12"
+                || item.name.StartsWith("Ekran 112 - "))
+                hasOldOverDetailedParts = true;
         }
 
-        return hasGreenScreen && hasSpeakerGrille && hasCallButton && hasKeypadKey;
+        return hasGreenScreenOnFront && hasCallButtonOnFront && !hasOldOverDetailedParts;
     }
 
     private static void SaveLandslideTreeGuidancePreviewMaterial(GameObject preview)
