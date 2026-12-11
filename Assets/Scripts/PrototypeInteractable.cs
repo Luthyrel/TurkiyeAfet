@@ -83,6 +83,8 @@ public sealed class PrototypeInteractable : MonoBehaviour
 
     private Vector3 floodPhoneRestPosition;
     private Quaternion floodPhoneRestRotation;
+    private float floodPhoneRaiseVerticalDirection = 1f;
+    private float floodPhoneRaiseRotationDegrees = -26f;
     private Coroutine floodPhoneMotion;
 
     public PrototypeAction Action => action;
@@ -257,11 +259,22 @@ public sealed class PrototypeInteractable : MonoBehaviour
     public void ConfigureFloodPhoneVisual(Transform handset)
     {
         floodPhoneHandset = handset;
+        floodPhoneRaiseVerticalDirection = 1f;
+        floodPhoneRaiseRotationDegrees = -26f;
         if (floodPhoneHandset != null)
         {
             floodPhoneRestPosition = floodPhoneHandset.localPosition;
             floodPhoneRestRotation = floodPhoneHandset.localRotation;
         }
+    }
+
+    public void ConfigureStormPhoneVisual(Transform handset)
+    {
+        ConfigureFloodPhoneVisual(handset);
+        // The storm phone's mounting orientation makes the usual lift direction
+        // appear reversed, so invert both its vertical travel and tilt.
+        floodPhoneRaiseVerticalDirection = -1f;
+        floodPhoneRaiseRotationDegrees = 26f;
     }
 
     public void ConfigureTornadoPhoneVisual(Transform handset)
@@ -284,10 +297,10 @@ public sealed class PrototypeInteractable : MonoBehaviour
         Vector3 startPosition = floodPhoneHandset.localPosition;
         Quaternion startRotation = floodPhoneHandset.localRotation;
         Vector3 targetPosition = raised
-            ? floodPhoneRestPosition + new Vector3(0f, 0.18f, 0.04f)
+            ? floodPhoneRestPosition + new Vector3(0f, 0.18f * floodPhoneRaiseVerticalDirection, 0.04f)
             : floodPhoneRestPosition;
         Quaternion targetRotation = raised
-            ? floodPhoneRestRotation * Quaternion.Euler(0f, 0f, -26f)
+            ? floodPhoneRestRotation * Quaternion.Euler(0f, 0f, floodPhoneRaiseRotationDegrees)
             : floodPhoneRestRotation;
         const float duration = 0.24f;
         float elapsed = 0f;
