@@ -12,6 +12,8 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
     private const string PlacementRootName = "Sahneye Yerleştirilen Harita Varlıkları";
     private const string SavedPreviewFolder = "Assets/Resources/MapAuthoring/GeneratedPreviews";
     private const string LegacySavedPreviewFolder = "Assets/MapAuthoring/GeneratedPreviews";
+    private const string LandslideDustMaterialPath = SavedPreviewFolder + "/LandslideDust.mat";
+    private const string LandslideDustShaderPath = "Assets/Shaders/LandslideDust.shader";
     private const string EarthquakeTerrainRootName = "Deprem Haritası";
     private const string SelectedDisasterKey = "TurkiyeAfet.MapAuthoring.SelectedDisaster";
     private const string PreviewDisasterKey = "TurkiyeAfet.MapAuthoring.PreviewDisaster";
@@ -54,7 +56,7 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             EditorPrefs.SetInt(SelectedDisasterKey, selectedDisaster);
             bool needsLandslideRefresh = preview != null
                 && (GameManager.DisasterType)previewDisaster == GameManager.DisasterType.Landslide
-                && HasLegacyLandslideRefugeProps(preview);
+                && (HasLegacyLandslideRefugeProps(preview) || !HasLandslideDustMaterial(preview));
             bool needsTornadoPhoneRefresh = preview != null
                 && (GameManager.DisasterType)selectedDisaster == GameManager.DisasterType.Tornado
                 && (GameManager.DisasterType)previewDisaster == GameManager.DisasterType.Tornado
@@ -180,6 +182,72 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         }
 
         return hasGreenScreenOnFront && hasCallButtonOnFront && !hasOldOverDetailedParts;
+    }
+
+    private static ParticleSystem FindLandslideDustSystem(GameObject preview)
+    {
+        if (preview == null)
+            return null;
+
+        ParticleSystem[] systems = preview.GetComponentsInChildren<ParticleSystem>(true);
+        for (int i = 0; i < systems.Length; i++)
+            if (systems[i] != null && systems[i].gameObject.name == "Heyelan Toz ve Toprak Bulutu")
+                return systems[i];
+
+        return null;
+    }
+
+    private static bool HasLandslideDustMaterial(GameObject preview)
+    {
+        ParticleSystem dust = FindLandslideDustSystem(preview);
+        ParticleSystemRenderer renderer = dust != null ? dust.GetComponent<ParticleSystemRenderer>() : null;
+        Material material = renderer != null ? renderer.sharedMaterial : null;
+        return renderer != null
+            && renderer.renderMode == ParticleSystemRenderMode.Billboard
+            && material != null
+            && material.shader != null
+            && material.shader.name == "TurkiyeAfet/LandslideDust"
+            && AssetDatabase.GetAssetPath(material) == LandslideDustMaterialPath;
+    }
+
+    private static bool ApplyLandslideDustPreviewMaterial(GameObject preview)
+    {
+        ParticleSystem dust = FindLandslideDustSystem(preview);
+        ParticleSystemRenderer renderer = dust != null ? dust.GetComponent<ParticleSystemRenderer>() : null;
+        if (renderer == null)
+            return false;
+
+        Shader dustShader = AssetDatabase.LoadAssetAtPath<Shader>(LandslideDustShaderPath);
+        if (dustShader == null)
+            dustShader = Shader.Find("TurkiyeAfet/LandslideDust");
+        if (dustShader == null)
+            return false;
+
+        Material dustMaterial = AssetDatabase.LoadAssetAtPath<Material>(LandslideDustMaterialPath);
+        if (dustMaterial == null)
+        {
+            dustMaterial = new Material(dustShader);
+            dustMaterial.name = "LandslideDust";
+            AssetDatabase.CreateAsset(dustMaterial, LandslideDustMaterialPath);
+        }
+        else if (dustMaterial.shader != dustShader)
+        {
+            dustMaterial.shader = dustShader;
+        }
+
+        dustMaterial.SetColor("_Tint", new Color32(156, 130, 104, 210));
+        dustMaterial.SetFloat("_Softness", 0.30f);
+        dustMaterial.SetFloat("_NoiseScale", 7f);
+        dustMaterial.SetFloat("_Density", 1.0f);
+        EditorUtility.SetDirty(dustMaterial);
+
+        renderer.renderMode = ParticleSystemRenderMode.Billboard;
+        renderer.enabled = true;
+        renderer.sharedMaterial = dustMaterial;
+        EditorUtility.SetDirty(renderer);
+        EditorUtility.SetDirty(dust);
+        AssetDatabase.SaveAssets();
+        return true;
     }
 
     private static void SaveLandslideTreeGuidancePreviewMaterial(GameObject preview)
@@ -638,6 +706,15 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             return false;
 
         EnsureSavedPreviewFolder();
+        if (disasterType == GameManager.DisasterType.Landslide
+            && !ApplyLandslideDustPreviewMaterial(preview))
+        {
+            EditorUtility.DisplayDialog(
+                "Heyelan önizlemesi düzeltilemedi",
+                "Heyelan toz parçacık sistemi veya LandslideDust shader materyali bulunamadı. Önizleme kaydı korunmuştur.",
+                "Tamam");
+            return false;
+        }
         if (!SaveTransientPreviewMeshes(preview, disasterType))
             return false;
 
