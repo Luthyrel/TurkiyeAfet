@@ -3763,7 +3763,9 @@ public sealed class PrototypeScenario : MonoBehaviour
             }
 
             string safeTask = CurrentPhase == Phase.Preparation
-                ? "○ Heyelan belirtilerini doğru tespit et"
+                ? (landslidePreparationTasks.Count > 0 && landslidePreparationIndex >= landslidePreparationTasks.Count
+                    ? "✓ Heyelan belirtilerini doğru tespit et"
+                    : "○ Heyelan belirtilerini doğru tespit et")
                 : landslideEvacuated && IsPlayerInLandslideSafeZone() ? "✓ Akış hattının dışındaki güvenli çayırda kal"
                 : "○ Akış hattından yana kaçıp güvenli çayıra ulaş";
             string responseTask = CurrentPhase == Phase.Aftershock
