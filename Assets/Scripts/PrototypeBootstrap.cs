@@ -556,6 +556,10 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         {
             EnableTornadoStorageCollisionsInScene();
         }
+        else if (worldDisasterType == GameManager.DisasterType.Storm)
+        {
+            ApplyStormEmergencyPhoneAppearance();
+        }
 
         // The authored map preview can restore the handset's saved material after
         // BuildWildfireWorld. Apply an isolated red material only after that restore.
@@ -1540,6 +1544,28 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         PrototypeInteractable callTask = phone.GetComponent<PrototypeInteractable>();
         if (callTask != null)
             callTask.ConfigureFloodPhoneVisual(handsetPivot.transform);
+    }
+
+    private void ApplyStormEmergencyPhoneAppearance()
+    {
+        if (worldDisasterType != GameManager.DisasterType.Storm)
+            return;
+
+        Material handsetRed = MakeMaterial(
+            "Fırtına Acil Telefon Ahizesi Kırmızı", new Color32(190, 30, 32, 255));
+
+        GameObject handset = GameObject.Find("Fırtına Telefonu Ahizesi");
+        Renderer handsetRenderer = handset != null ? handset.GetComponent<Renderer>() : null;
+        if (handsetRenderer != null)
+            handsetRenderer.sharedMaterial = handsetRed;
+
+        // Rebind after authored-preview restoration so the animation always targets
+        // the live handset pivot rather than a transform replaced by the saved hierarchy.
+        GameObject phone = GameObject.Find("Fırtına Sonrası 112 Acil Telefonu");
+        GameObject handsetPivot = GameObject.Find("Fırtına Telefonu Ahize Menteşesi");
+        PrototypeInteractable call = phone != null ? phone.GetComponent<PrototypeInteractable>() : null;
+        if (call != null && handsetPivot != null)
+            call.ConfigureStormPhoneVisual(handsetPivot.transform);
     }
 
     private void BuildAvalancheWorld()
@@ -4660,6 +4686,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
         // An in-world emergency phone lets the player report a downed line after the storm.
         Vector3 phonePosition = new Vector3(-1.55f, 1.18f, 5.35f);
+        Material stormHandsetRed = MakeMaterial("Fırtına Acil Telefon Ahizesi Kırmızı", new Color32(190, 30, 32, 255));
         CreateBox("Fırtına Acil Telefon Sehpası Ayağı", phonePosition + new Vector3(0f, -0.60f, 0.14f), new Vector3(0.16f, 1.08f, 0.16f), timber);
         CreateBox("Fırtına Acil Telefon Sehpası Tabanı", phonePosition + new Vector3(0f, -1.14f, 0.14f), new Vector3(0.64f, 0.12f, 0.44f), timber);
         CreateBox("Fırtına Acil Telefon Duvar Montajı", phonePosition + new Vector3(-0.32f, 0f, 0.14f), new Vector3(0.78f, 0.96f, 0.24f), metal);
@@ -4668,13 +4695,13 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         CreateBox("Telefon Acil Çağrı Tuşu", phonePosition + new Vector3(0f, -0.12f, -0.14f), new Vector3(0.17f, 0.13f, 0.035f), emergency);
         GameObject handsetPivot = new GameObject("Fırtına Telefonu Ahize Menteşesi");
         handsetPivot.transform.position = phonePosition + new Vector3(0f, 0.52f, -0.16f);
-        GameObject handset = CreateBox("Fırtına Telefonu Ahizesi", handsetPivot.transform.position, new Vector3(0.46f, 0.09f, 0.10f), metal);
+        GameObject handset = CreateBox("Fırtına Telefonu Ahizesi", handsetPivot.transform.position, new Vector3(0.46f, 0.09f, 0.10f), stormHandsetRed);
         handset.transform.SetParent(handsetPivot.transform, false);
         handset.transform.localPosition = Vector3.zero;
         handset.transform.localScale = new Vector3(0.46f, 0.09f, 0.10f);
         PrototypeInteractable call = phone.AddComponent<PrototypeInteractable>();
         call.Configure(PrototypeAction.CallForStormHelp, "112'yi ara; kopmuş hattı ve konumu bildir");
-        call.ConfigureFloodPhoneVisual(handsetPivot.transform);
+        call.ConfigureStormPhoneVisual(handsetPivot.transform);
         foreach (Collider visual in new[] { handset.GetComponent<Collider>() })
             if (visual != null) visual.enabled = false;
         scenario.SetStormAfterTask(call);
