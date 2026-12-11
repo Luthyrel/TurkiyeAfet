@@ -1114,6 +1114,7 @@ public sealed class PrototypeUI : MonoBehaviour
         if (phase.StartsWith("DEPREM ÖNCESİ"))
             fullTasks = tasks;
         else if (phase.StartsWith("SEL") || phase.StartsWith("ORMAN YANGINI") || phase.StartsWith("FIRTINA") || phase.StartsWith("HORTUM") || phase.StartsWith("ÇIĞ")
+            || phase.StartsWith("HEYELAN")
             || (owner != null && owner.Scenario != null && owner.Scenario.IsAvalancheScenario))
             fullTasks = tasks;
         else if (phase.StartsWith("DEPREM ANI"))
