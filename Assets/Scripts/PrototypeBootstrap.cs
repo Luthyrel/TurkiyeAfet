@@ -1629,23 +1629,75 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         ParticleSystem particles = snowObject.AddComponent<ParticleSystem>();
         particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
+        Material snowParticleMaterial = CreateStormParticleMaterial(
+            "Çığ Kar Yağışı Beyaz Damla Materyali", new Color(0.94f, 0.97f, 1f, 0.82f));
+
+        // Keep the original 54 x 54 m snowfall footprint, but leave a clear
+        // exclusion zone above and around the cabin roof (x: 6.55..15.45,
+        // z: 3.55..10.45). The extra margin accounts for wind drift.
+        const float totalArea = 2706f;
+        CreateAvalancheFallingSnowEmitter(particles,
+            new Vector3(30f, 0.12f, 54f), 1620f, totalArea, 2994, snowParticleMaterial);
+
+        CreateAvalancheFallingSnowEmitter(snowObject.transform, "Kar Yağışı - Doğu Dış Bölge",
+            new Vector3(22.5f, 0f, 0f), new Vector3(9f, 0.12f, 54f),
+            486f, totalArea, 898, snowParticleMaterial);
+        CreateAvalancheFallingSnowEmitter(snowObject.transform, "Kar Yağışı - Kapı Önü Dış Bölge",
+            new Vector3(10.5f, 0f, -17f), new Vector3(15f, 0.12f, 20f),
+            300f, totalArea, 554, snowParticleMaterial);
+        CreateAvalancheFallingSnowEmitter(snowObject.transform, "Kar Yağışı - Arka Dış Bölge",
+            new Vector3(10.5f, 0f, 17f), new Vector3(15f, 0.12f, 20f),
+            300f, totalArea, 554, snowParticleMaterial);
+
+        ParticleSystem[] snowEmitters = snowObject.GetComponentsInChildren<ParticleSystem>(true);
+        for (int i = 0; i < snowEmitters.Length; i++)
+            snowEmitters[i].Play();
+    }
+
+    private void CreateAvalancheFallingSnowEmitter(Transform parent, string emitterName,
+        Vector3 localPosition, Vector3 boxSize, float area, float totalArea,
+        int maxParticles, Material snowParticleMaterial)
+    {
+        GameObject emitterObject = new GameObject(emitterName);
+        emitterObject.transform.SetParent(parent, false);
+        emitterObject.transform.localPosition = localPosition;
+        ParticleSystem particles = emitterObject.AddComponent<ParticleSystem>();
+        ConfigureAvalancheFallingSnowEmitter(particles, boxSize, area, totalArea,
+            maxParticles, snowParticleMaterial);
+    }
+
+    private void CreateAvalancheFallingSnowEmitter(ParticleSystem particles,
+        Vector3 boxSize, float area, float totalArea, int maxParticles,
+        Material snowParticleMaterial)
+    {
+        ConfigureAvalancheFallingSnowEmitter(particles, boxSize, area, totalArea,
+            maxParticles, snowParticleMaterial);
+    }
+
+    private void ConfigureAvalancheFallingSnowEmitter(ParticleSystem particles,
+        Vector3 boxSize, float area, float totalArea, int maxParticles,
+        Material snowParticleMaterial)
+    {
+        particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
         ParticleSystem.MainModule main = particles.main;
         main.loop = true;
+        main.playOnAwake = false;
         main.duration = 8f;
         main.startLifetime = new ParticleSystem.MinMaxCurve(1.1f, 1.7f);
         main.startSpeed = 0f;
         main.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.045f);
         main.startColor = new ParticleSystem.MinMaxGradient(new Color32(246, 250, 255, 235));
         main.simulationSpace = ParticleSystemSimulationSpace.World;
-        main.maxParticles = 5000;
+        main.maxParticles = maxParticles;
         main.gravityModifier = 0f;
 
         ParticleSystem.EmissionModule emission = particles.emission;
-        emission.rateOverTime = 1250f;
+        emission.rateOverTime = 1250f * (area / totalArea);
 
         ParticleSystem.ShapeModule shape = particles.shape;
         shape.shapeType = ParticleSystemShapeType.Box;
-        shape.scale = new Vector3(54f, 0.12f, 54f);
+        shape.scale = boxSize;
         shape.position = new Vector3(0f, 18f, 0f);
 
         ParticleSystem.VelocityOverLifetimeModule velocity = particles.velocityOverLifetime;
@@ -1658,10 +1710,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         renderer.renderMode = ParticleSystemRenderMode.Stretch;
         renderer.lengthScale = 0.55f;
         renderer.velocityScale = 0.018f;
-        Material snowParticleMaterial = CreateStormParticleMaterial(
-            "Çığ Kar Yağışı Beyaz Damla Materyali", new Color(0.94f, 0.97f, 1f, 0.82f));
         renderer.sharedMaterial = snowParticleMaterial;
-        particles.Play(true);
     }
 
     private void BuildAvalancheMountain(Material rock, Material rockLight, Material snow,
