@@ -217,7 +217,7 @@ public sealed class PrototypeUI : MonoBehaviour
         AddText(mainPage.transform, "Başlık", "Hazırlık hayat kurtarır.",
             new Vector2(0.07f, 0.56f), new Vector2(0.72f, 0.82f), 58, Color.white, TextAnchor.MiddleLeft);
         AddText(mainPage.transform, "Açıklama",
-            "Türkiye'deki afetlere hazırlık için etkileşimli 3D eğitim.\nEvini güvenli hâle getir, sarsıntıda doğru davran, güvenli alana ulaş.",
+            "Türkiye'deki afetlere hazırlık için etkileşimli 3D eğitim.\nAfetlere karşı hazırlıklı ol, doğru kararlar ver ve hem kendini hem çevreni koru.",
             new Vector2(0.07f, 0.38f), new Vector2(0.72f, 0.55f), 25, new Color32(198, 211, 224, 255), TextAnchor.UpperLeft);
 
         RectTransform card = MakeRect(mainPage.transform, "Menü Kartı", new Vector2(0.70f, 0.13f), new Vector2(0.95f, 0.87f));
