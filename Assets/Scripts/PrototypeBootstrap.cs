@@ -2921,7 +2921,7 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         for (int side = -1; side <= 1; side += 2)
             CreateTornadoPropPart(storage.transform, PrimitiveType.Cube, "Raf Yan Desteği",
                 new Vector3(0.38f, 0.78f, side * 1.62f), new Vector3(1.18f, 1.30f, 0.10f), trim);
-        GameObject storageLabel = CreateTornadoPropPart(storage.transform, PrimitiveType.Cube, "Raf Sabitleme Levhası",
+        CreateTornadoPropPart(storage.transform, PrimitiveType.Cube, "Raf Sabitleme Levhası",
             new Vector3(0.20f, 1.72f, 0f), new Vector3(0.10f, 0.30f, 1.65f), warning);
         CreateTornadoPropPart(storage.transform, PrimitiveType.Cube, "Raf Levhası Siyah Şerit",
             new Vector3(0.26f, 1.72f, 0f), new Vector3(0.02f, 0.08f, 1.45f), darkPlastic);
