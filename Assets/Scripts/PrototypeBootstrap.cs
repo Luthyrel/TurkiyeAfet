@@ -552,6 +552,10 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             ApplyAvalancheEmergencyPhoneAppearance();
             AddAvalancheCollidersToAllNamedTrees();
         }
+        else if (worldDisasterType == GameManager.DisasterType.Tornado)
+        {
+            EnableTornadoStorageCollisionsInScene();
+        }
 
         // The authored map preview can restore the handset's saved material after
         // BuildWildfireWorld. Apply an isolated red material only after that restore.
@@ -2902,8 +2906,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
 
         GameObject storage = CreateTornadoProp("Eşya Sabitleme Rafı", new Vector3(-11.55f, 0f, -2.8f),
             new Vector3(0.44f, 1.5f, 0.62f));
-        Collider storageBodyCollider = storage.GetComponent<Collider>();
-        if (storageBodyCollider != null) storageBodyCollider.enabled = false;
         CreateTornadoPropPart(storage.transform, PrimitiveType.Cube, "Raf Arka Paneli", new Vector3(0f, 0.92f, 0f),
             new Vector3(0.12f, 1.82f, 3.4f), trim);
         CreateTornadoPropPart(storage.transform, PrimitiveType.Cube, "Raf Üst Tabla", new Vector3(0.38f, 1.48f, 0f),
@@ -2914,17 +2916,16 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         if (lowerShelfCollider != null)
         {
             lowerShelfCollider.enabled = true;
-            lowerShelfCollider.isTrigger = true;
+            lowerShelfCollider.isTrigger = false;
         }
         for (int side = -1; side <= 1; side += 2)
             CreateTornadoPropPart(storage.transform, PrimitiveType.Cube, "Raf Yan Desteği",
                 new Vector3(0.38f, 0.78f, side * 1.62f), new Vector3(1.18f, 1.30f, 0.10f), trim);
         GameObject storageLabel = CreateTornadoPropPart(storage.transform, PrimitiveType.Cube, "Raf Sabitleme Levhası",
             new Vector3(0.20f, 1.72f, 0f), new Vector3(0.10f, 0.30f, 1.65f), warning);
-        BoxCollider storageLabelCollider = storageLabel.GetComponent<BoxCollider>();
-        if (storageLabelCollider != null) storageLabelCollider.enabled = false;
         CreateTornadoPropPart(storage.transform, PrimitiveType.Cube, "Raf Levhası Siyah Şerit",
             new Vector3(0.26f, 1.72f, 0f), new Vector3(0.02f, 0.08f, 1.45f), darkPlastic);
+        EnableTornadoStorageColliders(storage);
         PrototypeInteractable gardenStorage = storage.AddComponent<PrototypeInteractable>();
         gardenStorage.Configure(PrototypeAction.TornadoPreparation, "Bahçedeki üç eşyayı güvenli rafa taşı (0/3)");
 
@@ -3824,6 +3825,48 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         tornadoLooseObjectHomeRotations.Add(item.rotation);
         tornadoLooseObjectVelocities.Add(Vector3.zero);
         tornadoLooseObjectPreparationTasks.Add(preparationTask);
+    }
+
+    private void EnableTornadoStorageCollisionsInScene()
+    {
+        if (worldDisasterType != GameManager.DisasterType.Tornado)
+            return;
+
+        GameObject[] sceneRoots = SceneManager.GetActiveScene().GetRootGameObjects();
+        for (int rootIndex = 0; rootIndex < sceneRoots.Length; rootIndex++)
+        {
+            if (sceneRoots[rootIndex] == null)
+                continue;
+
+            Transform[] sceneTransforms = sceneRoots[rootIndex].GetComponentsInChildren<Transform>(true);
+            for (int transformIndex = 0; transformIndex < sceneTransforms.Length; transformIndex++)
+            {
+                Transform item = sceneTransforms[transformIndex];
+                if (item == null || !string.Equals(item.name, "Eşya Sabitleme Rafı", StringComparison.Ordinal))
+                    continue;
+
+                EnableTornadoStorageColliders(item.gameObject);
+            }
+        }
+    }
+
+    private void EnableTornadoStorageColliders(GameObject storage)
+    {
+        if (storage == null)
+            return;
+
+        // Every shelf part is created with its own primitive collider.
+        // Enable all of them as solid colliders, including the root and the lower shelf.
+        Collider[] colliders = storage.GetComponentsInChildren<Collider>(true);
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            Collider shelfCollider = colliders[i];
+            if (shelfCollider == null)
+                continue;
+
+            shelfCollider.enabled = true;
+            shelfCollider.isTrigger = false;
+        }
     }
 
     private void BuildTornadoVfx()
