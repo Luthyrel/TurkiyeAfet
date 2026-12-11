@@ -56,6 +56,7 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
                 && (GameManager.DisasterType)previewDisaster == GameManager.DisasterType.Landslide
                 && HasLegacyLandslideRefugeProps(preview);
             bool needsTornadoPhoneRefresh = preview != null
+                && (GameManager.DisasterType)selectedDisaster == GameManager.DisasterType.Tornado
                 && (GameManager.DisasterType)previewDisaster == GameManager.DisasterType.Tornado
                 && !HasTornadoPhoneVisuals(preview);
             bool samePreviewIsReady = preview != null && previewDisaster == selectedDisaster
