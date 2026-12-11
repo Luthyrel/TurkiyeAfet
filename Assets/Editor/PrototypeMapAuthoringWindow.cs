@@ -55,8 +55,11 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             bool needsLandslideRefresh = preview != null
                 && (GameManager.DisasterType)previewDisaster == GameManager.DisasterType.Landslide
                 && HasLegacyLandslideRefugeProps(preview);
+            bool needsTornadoPhoneRefresh = preview != null
+                && (GameManager.DisasterType)previewDisaster == GameManager.DisasterType.Tornado
+                && !HasTornadoPhoneVisuals(preview);
             bool samePreviewIsReady = preview != null && previewDisaster == selectedDisaster
-                && !needsLandslideRefresh;
+                && !needsLandslideRefresh && !needsTornadoPhoneRefresh;
 
             using (new EditorGUI.DisabledScope(EditorApplication.isPlaying))
             {
@@ -64,9 +67,11 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
                 {
                     string buttonLabel = needsLandslideRefresh
                         ? "Heyelan önizlemesini düzelt ve yenile"
-                        : preview == null
-                            ? "Harita önizlemesini oluştur"
-                            : "Önizlemeyi seçilen afetle değiştir";
+                        : needsTornadoPhoneRefresh
+                            ? "Hortum 112 telefonunu düzelt ve önizlemeyi yenile"
+                            : preview == null
+                                ? "Harita önizlemesini oluştur"
+                                : "Önizlemeyi seçilen afetle değiştir";
                     if (GUILayout.Button(buttonLabel, GUILayout.Height(32f)))
                         GeneratePreview(selectedDisaster);
                 }
@@ -145,6 +150,31 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         }
 
         return false;
+    }
+
+    private static bool HasTornadoPhoneVisuals(GameObject preview)
+    {
+        if (preview == null)
+            return false;
+
+        bool hasGreenScreen = false;
+        bool hasSpeakerGrille = false;
+        bool hasCallButton = false;
+        bool hasKeypadKey = false;
+        Transform[] descendants = preview.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < descendants.Length; i++)
+        {
+            Transform item = descendants[i];
+            if (item == null)
+                continue;
+
+            hasGreenScreen |= item.name == "Telefon Yeşil Ekranı";
+            hasSpeakerGrille |= item.name == "Telefon Hoparlör Izgarası Tabanı";
+            hasCallButton |= item.name == "Telefon Kırmızı Acil Çağrı Tuşu";
+            hasKeypadKey |= item.name == "Telefon Tuşu 12";
+        }
+
+        return hasGreenScreen && hasSpeakerGrille && hasCallButton && hasKeypadKey;
     }
 
     private static void SaveLandslideTreeGuidancePreviewMaterial(GameObject preview)
@@ -809,6 +839,9 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             // Landslide's ring material is generated at runtime; rebuild on every preview
             // selection so the actual generated instance is copied into the persistent .mat.
             || disasterType == GameManager.DisasterType.Landslide
+            // Refresh the old tornado phone once so the new screen and physical keypad
+            // are merged into the saved preview without losing authored object placement.
+            || disasterType == GameManager.DisasterType.Tornado
             // Avalanche's old saved phone hierarchy predates the wildfire-style
             // phone. Rebuild and merge saved map edits so the new phone is applied.
             || disasterType == GameManager.DisasterType.Avalanche;
