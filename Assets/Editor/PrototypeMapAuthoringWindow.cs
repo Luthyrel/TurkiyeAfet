@@ -292,6 +292,101 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
         AssetDatabase.SaveAssets();
     }
 
+    private static void ApplyStormHandsetPreviewMaterial(GameObject preview)
+    {
+        if (preview == null)
+            return;
+
+        Transform handset = null;
+        Transform handsetPivot = null;
+        Transform phone = null;
+        Transform[] descendants = preview.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < descendants.Length; i++)
+        {
+            Transform item = descendants[i];
+            if (item == null)
+                continue;
+
+            if (item.name == "Fırtına Telefonu Ahizesi")
+                handset = item;
+            else if (item.name == "Fırtına Telefonu Ahize Menteşesi")
+                handsetPivot = item;
+            else if (item.name == "Fırtına Sonrası 112 Acil Telefonu")
+                phone = item;
+        }
+
+        if (handset == null)
+            return;
+
+        // Use a real project material asset so the red handset survives preview
+        // prefab saves/reloads and does not depend on a transient runtime material.
+        const string materialFolder = "Assets/Resources/MapAuthoring/GeneratedPreviews";
+        const string materialPath = materialFolder + "/StormHandsetRed.mat";
+        if (!AssetDatabase.IsValidFolder("Assets/Resources"))
+            AssetDatabase.CreateFolder("Assets", "Resources");
+        if (!AssetDatabase.IsValidFolder("Assets/Resources/MapAuthoring"))
+            AssetDatabase.CreateFolder("Assets/Resources", "MapAuthoring");
+        if (!AssetDatabase.IsValidFolder(materialFolder))
+            AssetDatabase.CreateFolder("Assets/Resources/MapAuthoring", "GeneratedPreviews");
+
+        Shader redShader = Shader.Find("Universal Render Pipeline/Lit");
+        if (redShader == null)
+            redShader = Shader.Find("Standard");
+        if (redShader == null)
+        {
+            Debug.LogError("Fırtına ahizesi önizleme materyali için kullanılabilir shader bulunamadı.");
+            return;
+        }
+
+        Material redMaterial = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+        if (redMaterial == null)
+        {
+            redMaterial = new Material(redShader);
+            redMaterial.name = "StormHandsetRed";
+            AssetDatabase.CreateAsset(redMaterial, materialPath);
+        }
+        else if (redMaterial.shader != redShader)
+        {
+            redMaterial.shader = redShader;
+        }
+
+        Color red = new Color32(190, 30, 32, 255);
+        if (redMaterial.HasProperty("_BaseColor"))
+            redMaterial.SetColor("_BaseColor", red);
+        if (redMaterial.HasProperty("_Color"))
+            redMaterial.SetColor("_Color", red);
+        if (redMaterial.HasProperty("_Metallic"))
+            redMaterial.SetFloat("_Metallic", 0f);
+        if (redMaterial.HasProperty("_Smoothness"))
+            redMaterial.SetFloat("_Smoothness", 0.18f);
+        EditorUtility.SetDirty(redMaterial);
+
+        Renderer[] handsetRenderers = handset.GetComponentsInChildren<Renderer>(true);
+        for (int rendererIndex = 0; rendererIndex < handsetRenderers.Length; rendererIndex++)
+        {
+            Renderer handsetRenderer = handsetRenderers[rendererIndex];
+            if (handsetRenderer == null)
+                continue;
+
+            Material[] materials = handsetRenderer.sharedMaterials;
+            if (materials.Length == 0)
+                materials = new Material[1];
+            for (int materialIndex = 0; materialIndex < materials.Length; materialIndex++)
+                materials[materialIndex] = redMaterial;
+            handsetRenderer.sharedMaterials = materials;
+            EditorUtility.SetDirty(handsetRenderer);
+        }
+
+        PrototypeInteractable call = phone != null ? phone.GetComponent<PrototypeInteractable>() : null;
+        if (call != null && handsetPivot != null)
+        {
+            call.ConfigureStormPhoneVisual(handsetPivot);
+            EditorUtility.SetDirty(call);
+        }
+
+        AssetDatabase.SaveAssets();
+    }
+
     private static void GeneratePreview(int disasterIndex)
     {
         if (EditorApplication.isPlaying || isGeneratingPreview)
@@ -344,6 +439,14 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
                     return;
             }
 
+            if (restoredPreview != null
+                && (GameManager.DisasterType)disasterIndex == GameManager.DisasterType.Storm)
+            {
+                ApplyStormHandsetPreviewMaterial(restoredPreview);
+                if (!SavePreviewSnapshot(restoredPreview, GameManager.DisasterType.Storm))
+                    return;
+            }
+
             EditorPrefs.SetInt(PreviewDisasterKey, disasterIndex);
             GameObject restoredPlacementRoot = FindPlacementRoot();
             if (restoredPlacementRoot != null)
@@ -385,6 +488,17 @@ internal sealed class PrototypeMapAuthoringWindow : EditorWindow
             {
                 ApplyWildfireHandsetPreviewMaterial(generatedPreview);
                 if (!SavePreviewSnapshot(generatedPreview, GameManager.DisasterType.Wildfire))
+                    return;
+            }
+        }
+
+        if ((GameManager.DisasterType)disasterIndex == GameManager.DisasterType.Storm)
+        {
+            GameObject generatedPreview = GameObject.Find(PreviewRootName);
+            if (generatedPreview != null)
+            {
+                ApplyStormHandsetPreviewMaterial(generatedPreview);
+                if (!SavePreviewSnapshot(generatedPreview, GameManager.DisasterType.Storm))
                     return;
             }
         }
