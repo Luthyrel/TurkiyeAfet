@@ -7008,7 +7008,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
         if (crossHorizontalCollider != null) crossHorizontalCollider.enabled = false;
         PrototypeInteractable documentsTask = documents.AddComponent<PrototypeInteractable>();
         documentsTask.Configure(PrototypeAction.RaiseFloodValuables, "Önemli evrak ve ilaçları üst kata kaldır");
-        documentsTask.ConfigureMove(documents.transform, new Vector3(-9.45f, 3.36f, -5.18f));
         scenario.AddFloodPreparationTask(documentsTask);
 
         Material modemMat = MakeMaterial("Modem Gövdesi", new Color32(52, 66, 74, 255));
@@ -7044,7 +7043,6 @@ public sealed class PrototypeBootstrap : MonoBehaviour
             new Vector3(0.08f, 0.22f, 0.46f), shelfMat);
         PrototypeInteractable modemTask = modem.AddComponent<PrototypeInteractable>();
         modemTask.Configure(PrototypeAction.RaiseFloodElectronics, "Modemi alt kattan kuru üst kata taşı");
-        modemTask.ConfigureMove(modem.transform, new Vector3(-4.35f, 3.22f, -0.35f));
         scenario.AddFloodPreparationTask(modemTask);
 
         floodSafePosition = new Vector3(-7f, 2.88f, -2f);

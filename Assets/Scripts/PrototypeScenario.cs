@@ -90,6 +90,9 @@ public sealed class PrototypeScenario : MonoBehaviour
     private PrototypePlayerController player;
     private PrototypeInteractable disasterBag;
     private PrototypeInteractable heldBagItem;
+    private PrototypeInteractable heldFloodItem;
+    private Quaternion heldFloodItemRotation;
+    private float heldFloodItemGroundingOffset;
     private Vector3 safeTablePosition;
     private float quakeTimer;
     private float holdTimer;
@@ -224,6 +227,7 @@ public sealed class PrototypeScenario : MonoBehaviour
     public int TrappedQuestionCount => TrappedQuestions.Length;
     public bool IsPostQuake => CurrentPhase == Phase.Aftershock;
     public bool IsDisasterBagOpen => disasterBagOpen;
+    public bool HasFloodItemInHand => heldFloodItem != null;
     public bool IsTornadoEmergencyBagOpen => tornadoEmergencyBagOpen;
     public bool HasItemInHand => heldBagItem != null;
     public int BaggedItemCount => baggedItemCount;
@@ -1743,8 +1747,32 @@ public sealed class PrototypeScenario : MonoBehaviour
 
     private void TryInteractFlood(PrototypeInteractable target)
     {
-        if (target == null)
+        bool placingHeldFloodItem = false;
+        if (CurrentPhase == Phase.Preparation && heldFloodItem != null)
+        {
+            if (!IsPlayerInFloodSafeZone)
+            {
+                bootstrap.ShowNotice("Eşyayı bırakmak için merdivenlerden üst kata çık. Aşağı kattan üst kata yerleştiremezsin.");
+                return;
+            }
+
+            if (player == null || !player.TryGetFloodUpperFloorDropPoint(floodSafeCenter.y - 0.15f, out Vector3 floorPoint))
+            {
+                bootstrap.ShowNotice("Eşyayı bırakmak için üst katın zeminine nişan al ve "
+                    + PrototypeKeyBindings.GetInteractOrMouseAction() + " bas.");
+                return;
+            }
+
+            target = heldFloodItem;
+            Vector3 restingPosition = floorPoint + Vector3.up * heldFloodItemGroundingOffset;
+            player.ReleaseBagItem(target, restingPosition, heldFloodItemRotation);
+            heldFloodItem = null;
+            placingHeldFloodItem = true;
+        }
+        else if (target == null)
+        {
             return;
+        }
 
         PrototypeInteractable expected = CurrentPreparationTarget;
         if (target != expected)
@@ -1754,6 +1782,23 @@ public sealed class PrototypeScenario : MonoBehaviour
                 : CurrentPhase == Phase.Flooding
                     ? "Su yükseliyor. Eşyalarla oyalanma; üst kata çık."
                     : "Bu hedef şu an aktif değil.");
+            return;
+        }
+
+        if (!placingHeldFloodItem && CurrentPhase == Phase.Preparation
+            && (target.Action == PrototypeAction.RaiseFloodValuables
+                || target.Action == PrototypeAction.RaiseFloodElectronics))
+        {
+            heldFloodItem = target;
+            heldFloodItemRotation = target.transform.rotation;
+            Vector3 originalSize = target.OriginalVisualBoundsSize;
+            Vector3 originalCenterOffset = target.OriginalVisualCenterOffset;
+            heldFloodItemGroundingOffset = originalSize.y * 0.5f - originalCenterOffset.y;
+            player.HoldBagItem(target, useLowerRightSlot: true);
+            PrototypeAudio.PlayItemPickup();
+            bootstrap.ShowNotice(target.TargetDisplayName + " alındı. Üst kata taşı; üst kat zeminine bakıp "
+                + PrototypeKeyBindings.GetInteractOrMouseAction() + " ile bırak.");
+            RefreshHud();
             return;
         }
 
@@ -1790,7 +1835,10 @@ public sealed class PrototypeScenario : MonoBehaviour
         {
             Score += 75;
             floodPreparationIndex++;
-            bootstrap.ShowNotice("Sel hazırlık adımı tamamlandı. +75 puan.");
+            bootstrap.ShowNotice(target.Action == PrototypeAction.RaiseFloodValuables
+                    || target.Action == PrototypeAction.RaiseFloodElectronics
+                ? "Eşyayı üst katın zeminine bıraktın. +75 puan."
+                : "Sel hazırlık adımı tamamlandı. +75 puan.");
             if (floodPreparationIndex >= floodPreparationTasks.Count)
                 StartPreparationCountdown();
         }

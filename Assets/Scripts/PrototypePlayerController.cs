@@ -40,6 +40,9 @@ public sealed class PrototypePlayerController : MonoBehaviour
     private Transform firstPersonMiddleRoot;
     private Transform firstPersonRingRoot;
     private Transform firstPersonPinkyRoot;
+    private Transform[] firstPersonFingerBones;
+    private Quaternion[] firstPersonFingerRestRotations;
+    private bool phoneGripPoseActive;
     private Transform rightHandBone;
     private Transform rightLowerArmBone;
     private PrototypeInteractable heldBagItem;
@@ -125,6 +128,41 @@ public sealed class PrototypePlayerController : MonoBehaviour
 
     public Vector3 CameraPosition => playerCamera != null ? playerCamera.transform.position : transform.position;
 
+    public bool TryGetFloodUpperFloorDropPoint(float minimumFloorHeight, out Vector3 point)
+    {
+        point = Vector3.zero;
+        if (playerCamera == null)
+            return false;
+
+        Ray ray = playerCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        RaycastHit[] hits = Physics.RaycastAll(ray, 30f, Physics.DefaultRaycastLayers,
+            QueryTriggerInteraction.Ignore);
+        bool foundHit = false;
+        float nearestDistance = float.MaxValue;
+        RaycastHit nearestHit = default;
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider hitCollider = hits[i].collider;
+            if (hitCollider == null || hitCollider.transform == transform
+                || hitCollider.transform.IsChildOf(transform)
+                || hits[i].distance >= nearestDistance)
+                continue;
+
+            foundHit = true;
+            nearestDistance = hits[i].distance;
+            nearestHit = hits[i];
+        }
+
+        if (!foundHit
+            || !nearestHit.collider.name.StartsWith("Sel Evi Üst Kat Döşemesi", System.StringComparison.OrdinalIgnoreCase)
+            || nearestHit.normal.y < 0.65f
+            || nearestHit.point.y < minimumFloorHeight)
+            return false;
+
+        point = nearestHit.point;
+        return true;
+    }
+
     public void HoldBagItem(PrototypeInteractable item, bool useLowerRightSlot = false)
     {
         if (item == null)
@@ -134,6 +172,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
         item.CacheOriginalVisualSize();
         item.SetHeld(true);
         heldBagItem = item;
+        SetPhoneGripPose(string.Equals(item.ActionName, "Cep telefonu", System.StringComparison.OrdinalIgnoreCase));
         heldItemInLowerRightSlot = useLowerRightSlot;
         heldGardenChairLocalCarryRotationCached = false;
         if (item.ActionName.IndexOf("Bahçe sandalyesi", System.StringComparison.OrdinalIgnoreCase) >= 0)
@@ -160,6 +199,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
         heldBagItem = null;
         heldItemInLowerRightSlot = false;
         heldGardenChairLocalCarryRotationCached = false;
+        SetPhoneGripPose(false);
         item.RestoreFromCarry(worldPosition, worldRotation);
         if (firstPersonHandVisual != null)
             firstPersonHandVisual.SetActive(false);
@@ -497,6 +537,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
         }
 
         PoseFirstPersonHandGrip(firstPersonHandVisual.transform);
+        CacheFirstPersonFingerRestPose();
 
         Vector3 wristRoot = firstPersonHandVisual.transform.InverseTransformPoint(firstPersonWristBone.position);
         Vector3 elbowRoot = firstPersonHandVisual.transform.InverseTransformPoint(forearmBone.position);
@@ -602,6 +643,44 @@ public sealed class PrototypePlayerController : MonoBehaviour
         ApplyFingerCurl(handRoot, "finger_thumb", 18f, 26f, 14f);
     }
 
+    private void CacheFirstPersonFingerRestPose()
+    {
+        if (firstPersonHandVisual == null)
+            return;
+
+        Transform[] allBones = firstPersonHandVisual.GetComponentsInChildren<Transform>(true);
+        int fingerCount = 0;
+        for (int i = 0; i < allBones.Length; i++)
+            if (allBones[i].name.StartsWith("finger_", System.StringComparison.Ordinal))
+                fingerCount++;
+
+        firstPersonFingerBones = new Transform[fingerCount];
+        firstPersonFingerRestRotations = new Quaternion[fingerCount];
+        int fingerIndex = 0;
+        for (int i = 0; i < allBones.Length; i++)
+        {
+            if (!allBones[i].name.StartsWith("finger_", System.StringComparison.Ordinal))
+                continue;
+
+            firstPersonFingerBones[fingerIndex] = allBones[i];
+            firstPersonFingerRestRotations[fingerIndex] = allBones[i].localRotation;
+            fingerIndex++;
+        }
+    }
+
+    private void SetPhoneGripPose(bool active)
+    {
+        if (phoneGripPoseActive == active || firstPersonFingerBones == null
+            || firstPersonFingerRestRotations == null)
+            return;
+
+        for (int i = 0; i < firstPersonFingerBones.Length; i++)
+            if (firstPersonFingerBones[i] != null)
+                firstPersonFingerBones[i].localRotation = firstPersonFingerRestRotations[i];
+
+        phoneGripPoseActive = active;
+    }
+
     private void ApplyFingerCurl(Transform handRoot, string fingerName, float first, float second, float third)
     {
         ApplyBoneCurl(handRoot, fingerName + "1.r", first);
@@ -630,7 +709,9 @@ public sealed class PrototypePlayerController : MonoBehaviour
         bool thirdPerson = crouched || holdingTable;
         if (heldItemInLowerRightSlot)
         {
-            if (thirdPerson && rightHandBone != null)
+            bool isFloodCarryItem = heldBagItem.Action == PrototypeAction.RaiseFloodValuables
+                || heldBagItem.Action == PrototypeAction.RaiseFloodElectronics;
+            if (thirdPerson && rightHandBone != null && !isFloodCarryItem)
             {
                 if (heldBagItem.transform.parent != null || forceReparent)
                     heldBagItem.transform.SetParent(null, true);
@@ -700,15 +781,25 @@ public sealed class PrototypePlayerController : MonoBehaviour
             }
 
             Transform largeItemHolder = firstPersonLargeCarryAnchor != null ? firstPersonLargeCarryAnchor : playerCamera.transform;
+            if (firstPersonLargeCarryAnchor != null)
+            {
+                firstPersonLargeCarryAnchor.localPosition = heldBagItem.Action == PrototypeAction.RaiseFloodValuables
+                    ? new Vector3(0.95f, -0.48f, 0.90f)
+                    : new Vector3(0.55f, -0.39f, 0.90f);
+            }
             if (heldBagItem.transform.parent != largeItemHolder || forceReparent)
                 heldBagItem.transform.SetParent(largeItemHolder, false);
 
             float largeOriginalSize = heldBagItem.CacheOriginalVisualSize();
             float largeInheritedScale = Mathf.Max(Mathf.Abs(largeItemHolder.lossyScale.x), Mathf.Abs(largeItemHolder.lossyScale.y),
                 Mathf.Abs(largeItemHolder.lossyScale.z), 0.001f);
-            float displaySize = heldBagItem.ActionName.IndexOf("Bahçe masası", System.StringComparison.OrdinalIgnoreCase) >= 0
-                ? 0.52f
-                : 0.48f;
+            float displaySize = heldBagItem.Action == PrototypeAction.RaiseFloodValuables
+                ? 0.27f
+                : isFloodCarryItem
+                    ? 0.54f
+                : heldBagItem.ActionName.IndexOf("Bahçe masası", System.StringComparison.OrdinalIgnoreCase) >= 0
+                    ? 0.52f
+                    : 0.48f;
             float largeLocalScale = displaySize / (largeOriginalSize * largeInheritedScale);
             heldBagItem.transform.localScale = Vector3.one * largeLocalScale;
             bool isFirstPersonGardenChair = heldBagItem.ActionName.IndexOf("Bahçe sandalyesi", System.StringComparison.OrdinalIgnoreCase) >= 0;
@@ -832,7 +923,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
             else if (string.Equals(heldBagItem.ActionName, "Acil durum radyosu", System.StringComparison.OrdinalIgnoreCase))
                 palmAdvanceRatio = 0.25f;
             else if (string.Equals(heldBagItem.ActionName, "Cep telefonu", System.StringComparison.OrdinalIgnoreCase))
-                palmAdvanceRatio = 0.10f;
+                palmAdvanceRatio = 0.08f;
             else if (string.Equals(heldBagItem.ActionName, "Düdük", System.StringComparison.OrdinalIgnoreCase))
                 palmAdvanceRatio = 0.16f;
             bool isPlanter = heldBagItem.ActionName.IndexOf("Saksı", System.StringComparison.OrdinalIgnoreCase) >= 0;
@@ -846,8 +937,14 @@ public sealed class PrototypePlayerController : MonoBehaviour
             if (string.Equals(heldBagItem.ActionName, "Acil durum radyosu", System.StringComparison.OrdinalIgnoreCase))
                 firstPersonItemAnchor.position += playerCamera.transform.right * 0.04f;
             else if (string.Equals(heldBagItem.ActionName, "Cep telefonu", System.StringComparison.OrdinalIgnoreCase))
+            {
+                firstPersonItemAnchor.position += playerCamera.transform.right * 0.032f;
+                firstPersonItemAnchor.position -= playerCamera.transform.up * 0.008f;
                 firstPersonItemAnchor.position -= playerCamera.transform.forward * 0.055f;
+            }
             firstPersonItemAnchor.localRotation *= gripCorrection;
+            if (string.Equals(heldBagItem.ActionName, "Cep telefonu", System.StringComparison.OrdinalIgnoreCase))
+                firstPersonItemAnchor.localRotation *= Quaternion.Euler(0f, 0f, -12f);
         }
 
         // The item is a child of the corrected anchor, so this local offset stays in model axes.
@@ -893,9 +990,9 @@ public sealed class PrototypePlayerController : MonoBehaviour
         if (actionName.IndexOf("İlk yardım seti", System.StringComparison.OrdinalIgnoreCase) >= 0)
             return 0.12f;
         if (string.Equals(actionName, "Cep telefonu", System.StringComparison.OrdinalIgnoreCase))
-            return 0.15f;
+            return 0.12f;
         if (string.Equals(actionName, "Su şişesi", System.StringComparison.OrdinalIgnoreCase))
-            return 0.10f;
+            return 0.12f;
         if (string.Equals(actionName, "Düdük", System.StringComparison.OrdinalIgnoreCase))
             return 0.13f;
         if (string.Equals(actionName, "İlk yardım çantası", System.StringComparison.OrdinalIgnoreCase))
@@ -1125,6 +1222,14 @@ public sealed class PrototypePlayerController : MonoBehaviour
             PrototypeBootstrap.Instance.SetPrompt(scenario.IsLandslideEvacuated
                 ? "Güvenli alanda kal; heyelan geçene kadar bekle."
                 : "Akış hattına dik yönde ilerle; yeşil güvenli alana koş.");
+            return;
+        }
+        else if (scenario.IsFloodScenario && scenario.HasFloodItemInHand)
+        {
+            string floodCarryPrompt = scenario.IsPlayerInFloodSafeZone
+                ? "Üst katın zeminine nişan al  •  " + PrototypeKeyBindings.GetInteractBracketLabel() + " Bırak"
+                : "Eşyayı bırakmak için merdivenlerden üst kata çık.";
+            PrototypeBootstrap.Instance.SetPrompt(floodCarryPrompt);
             return;
         }
         else if (scenario.IsFloodScenario && (scenario.IsFlooding

@@ -212,7 +212,7 @@ public sealed class PrototypeUI : MonoBehaviour
     private void BuildMainPage()
     {
         mainPage = MakePage("Ana Menü", new Color32(10, 20, 32, 255));
-        AddText(mainPage.transform, "Eyebrow", "T Ü R K İ Y E   A F E T   /   E Ğ İ T İ M   T A T B İ K A T I",
+        AddText(mainPage.transform, "Eyebrow", "D O Ğ A Y A   K A R Ş I",
             new Vector2(0.07f, 0.84f), new Vector2(0.90f, 0.94f), 22, new Color32(94, 215, 196, 255), TextAnchor.MiddleLeft);
         AddText(mainPage.transform, "Başlık", "Hazırlık hayat kurtarır.",
             new Vector2(0.07f, 0.56f), new Vector2(0.72f, 0.82f), 58, Color.white, TextAnchor.MiddleLeft);
@@ -237,8 +237,6 @@ public sealed class PrototypeUI : MonoBehaviour
             new Vector2(0.08f, 0.20f), new Vector2(0.92f, 0.30f), false, ResetProgress);
         AddButton(card, "Ana Menüden Çıkış", "OYUNDAN ÇIK",
             new Vector2(0.08f, 0.07f), new Vector2(0.92f, 0.17f), false, owner.QuitGame);
-        AddText(mainPage.transform, "Alt Bilgi", "3D OYNANABİLİR PROTOTİP     •     TÜRKÇE     •     WINDOWS",
-            new Vector2(0.07f, 0.035f), new Vector2(0.93f, 0.085f), 15, new Color32(112, 137, 158, 255), TextAnchor.MiddleLeft);
     }
 
     private void BuildControlsPage()
